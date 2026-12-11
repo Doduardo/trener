@@ -85,6 +85,26 @@ export function volumeOf(sets: WorkoutSet[]): number {
   return sets.reduce((sum, s) => (s.completed && s.set_type !== 'warm_up' ? sum + (s.weight_kg ?? 0) * (s.reps ?? 0) : sum), 0)
 }
 
+async function toHistoryItem(workout: Workout): Promise<HistoryItem> {
+  const wes = await db.workout_exercises
+    .where('[workout_id+position]')
+    .between([workout.id, Dexie.minKey], [workout.id, Dexie.maxKey])
+    .toArray()
+  const sets = await db.workout_sets.where('workout_id').equals(workout.id).toArray()
+  const exercises = await db.exercises.bulkGet(wes.map((w) => w.exercise_id))
+  const rows = wes.flatMap((we, i) =>
+    exercises[i]
+      ? [
+          {
+            exercise: exercises[i],
+            sets: sets.filter((s) => s.workout_exercise_id === we.id && s.completed).sort((a, b) => a.position - b.position),
+          },
+        ]
+      : [],
+  )
+  return { workout, exercises: rows, setCount: sets.filter((s) => s.completed).length, volumeKg: volumeOf(sets) }
+}
+
 export async function listWorkouts(clientId: string, limit = 50): Promise<HistoryItem[]> {
   const workouts = await db.workouts
     .where('[client_id+started_at]')
@@ -94,25 +114,20 @@ export async function listWorkouts(clientId: string, limit = 50): Promise<Histor
     .limit(limit)
     .toArray()
   const items: HistoryItem[] = []
-  for (const workout of workouts) {
-    const wes = await db.workout_exercises
-      .where('[workout_id+position]')
-      .between([workout.id, Dexie.minKey], [workout.id, Dexie.maxKey])
-      .toArray()
-    const sets = await db.workout_sets.where('workout_id').equals(workout.id).toArray()
-    const exercises = await db.exercises.bulkGet(wes.map((w) => w.exercise_id))
-    const rows = wes.flatMap((we, i) =>
-      exercises[i]
-        ? [
-            {
-              exercise: exercises[i],
-              sets: sets.filter((s) => s.workout_exercise_id === we.id && s.completed).sort((a, b) => a.position - b.position),
-            },
-          ]
-        : [],
-    )
-    items.push({ workout, exercises: rows, setCount: sets.filter((s) => s.completed).length, volumeKg: volumeOf(sets) })
-  }
+  for (const workout of workouts) items.push(await toHistoryItem(workout))
+  return items
+}
+
+/** Finished workouts of every client, newest first. For the coach's overall history. */
+export async function listAllWorkouts(limit = 50): Promise<HistoryItem[]> {
+  const workouts = await db.workouts
+    .orderBy('started_at')
+    .reverse()
+    .filter((w) => w.status === 'done')
+    .limit(limit)
+    .toArray()
+  const items: HistoryItem[] = []
+  for (const workout of workouts) items.push(await toHistoryItem(workout))
   return items
 }
 

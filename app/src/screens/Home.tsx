@@ -2,14 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, ClipboardList, Play, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getCredit, listClients, setCurrentClient } from '../data/clients'
 import { listWorkouts, startWorkout } from '../data/workouts'
 import { useActiveWorkout, useAgenda, useCredit, useCurrentClient, useStartRoutine, useUnit } from '../hooks'
 import { fmtDate, fmtDayMonth, fmtDuration, fmtTime, fmtVolume, plural, WEEKDAY_SHORT } from '../lib/format'
 import { Button } from '../ui/Button'
-import { BottomSheet, ClientSwitcher } from '../ui/Chrome'
+import { ClientPicker } from '../ui/ClientPicker'
 import { ClientRoutines } from '../ui/ClientRoutines'
-import { CreditBadge, CreditCard } from '../ui/Credit'
+import { CreditCard } from '../ui/Credit'
 import { formatClock, useTick } from '../ui/Workout'
 
 /** S01: start a workout, or carry on with the one in progress. */
@@ -19,11 +18,6 @@ export function Home() {
   const active = useActiveWorkout()
   const unit = useUnit()
   const credit = useCredit(client?.id)
-  const [picking, setPicking] = useState(false)
-  const choices = useLiveQuery(async () => {
-    const clients = await listClients()
-    return Promise.all(clients.map(async (c) => ({ client: c, credit: await getCredit(c.id) })))
-  }, [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const last = useLiveQuery(async () => (client ? (await listWorkouts(client.id, 1))[0] : undefined), [client?.id])
@@ -48,12 +42,7 @@ export function Home() {
     <main className="pt-4">
       <header className="mb-6 flex items-center justify-between">
         <h1 className="text-[34px] font-bold leading-10">Tréning</h1>
-        <ClientSwitcher
-          name={client?.name ?? ''}
-          single={choices != null && choices.length < 2}
-          locked={active != null}
-          onOpen={() => setPicking(true)}
-        />
+        <ClientPicker />
       </header>
 
       {active ? (
@@ -170,29 +159,6 @@ export function Home() {
           </Link>
         </section>
       )}
-      <BottomSheet open={picking} onClose={() => setPicking(false)} title="Pre koho trénuješ?">
-        <ul className="flex flex-col gap-2">
-          {choices?.map(({ client: c, credit: cr }) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                aria-current={c.id === client?.id ? 'true' : undefined}
-                onClick={async () => {
-                  await setCurrentClient(c.id)
-                  setPicking(false)
-                }}
-                className={[
-                  'flex min-h-14 w-full items-center justify-between gap-3 rounded-lg p-3 text-left',
-                  c.id === client?.id ? 'bg-accent-soft text-accent' : 'bg-surface-2',
-                ].join(' ')}
-              >
-                <span className="min-w-0 truncate text-base font-semibold">{c.is_self ? c.name + ' (tvoj tréning)' : c.name}</span>
-                {!c.is_self && <CreditBadge credit={cr} />}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </BottomSheet>
     </main>
   )
 }

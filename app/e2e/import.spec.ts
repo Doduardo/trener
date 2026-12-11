@@ -58,6 +58,7 @@ test('after an import, a plan can be made from the client history', async ({ pag
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Plánový Klient.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
   await page.getByRole('button', { name: 'Importovať' }).click()
   await page.getByRole('link', { name: 'Otvoriť klienta' }).click()
+  await page.getByRole('tab', { name: 'Rutiny' }).click()
   await expect(page.getByRole('heading', { name: 'Rutiny' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Plán A/ })).toBeVisible()
   await page.getByRole('button', { name: 'Plán z histórie' }).click()
@@ -78,4 +79,41 @@ test('the Workout tab lists routines by client, and starting one trains that cli
   await page.getByRole('region', { name: 'Rutiny: Klient Domovský' }).getByRole('button', { name: 'Začať rutinu' }).first().click()
   await expect(page).toHaveURL(/#\/workout$/)
   await expect(page.getByText('Klient Domovský').first()).toBeVisible()
+})
+
+test('History shows every client and can be narrowed to one, and the client page has the same history in a tab', async ({ page }) => {
+  await page.goto('/#/profile')
+  for (const [name, body] of [
+    ['Ala Prvá', CSV],
+    ['Boris Druhý', CSV.replace(/Plán A/g, 'Plán C').replace(/Plán B/g, 'Plán D')],
+  ] as const) {
+    await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: name + '.csv', mimeType: 'text/csv', buffer: Buffer.from(body) })
+    await page.getByRole('button', { name: 'Importovať' }).click()
+    await expect(page.getByText(/Hotovo/)).toBeVisible()
+    await page.goto('/#/profile')
+  }
+
+  await page.goto('/#/history')
+  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Všetci' })).toHaveAttribute('aria-pressed', 'true')
+  // four workouts, each card says whose it is
+  await expect(page.getByRole('link', { name: /Plán A/ })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: /Plán C/ })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: /Ala Prvá/ })).toHaveCount(2)
+  await expectAccessible(page)
+
+  await page.getByRole('button', { name: 'Boris Druhý' }).click()
+  await expect(page.getByRole('link', { name: /Plán C/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Plán A/ })).toHaveCount(0)
+  // the choice is remembered
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Boris Druhý' })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.goto('/#/clients')
+  await page.getByRole('link', { name: /Ala Prvá/ }).click()
+  await expect(page.getByText(/2 tréningy · naposledy/)).toBeVisible()
+  await page.getByRole('tab', { name: 'História' }).click()
+  await expect(page.getByRole('link', { name: /Plán A/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Plán C/ })).toHaveCount(0)
+  await expectAccessible(page)
 })

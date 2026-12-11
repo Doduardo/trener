@@ -10,6 +10,7 @@ import { useCurrentClient, useRoutines, useStartRoutine } from '../hooks'
 import { plural } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState } from '../ui/Chrome'
+import { ClientPicker } from '../ui/ClientPicker'
 import { Field } from '../ui/Inputs'
 
 type Sheet =
@@ -191,7 +192,6 @@ export function Routines() {
       <header className="mb-4 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-xl font-bold">Rutiny</h1>
-          {client && <p className="truncate text-sm text-muted">{client.is_self ? 'Tvoje rutiny' : client.name}</p>}
         </div>
         <div className="flex gap-1">
           <Button variant="secondary" size="icon" aria-label="Nový priečinok" onClick={() => setSheet({ kind: 'newFolder' })}>
@@ -202,6 +202,9 @@ export function Routines() {
           </Button>
         </div>
       </header>
+      <div className="mb-4">
+        <ClientPicker />
+      </div>
 
       {error && (
         <p role="alert" className="mb-3 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={clearError}>

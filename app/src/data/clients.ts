@@ -193,6 +193,18 @@ export async function getActivity(clientId: string, at = now()): Promise<Activit
   return { lastAt, last7: done.filter((w) => w.started_at > at - 7 * 86_400_000).length }
 }
 
+export interface ClientStats {
+  workouts: number
+  /** Start of the last finished workout, null when there is none. */
+  lastAt: number | null
+}
+
+/** How many workouts a client has done in all, and when the last one was. For the top of the client page. */
+export async function getClientStats(clientId: string): Promise<ClientStats> {
+  const done = (await db.workouts.where('[client_id+started_at]').between([clientId, 0], [clientId, Infinity]).toArray()).filter((w) => w.status === 'done')
+  return { workouts: done.length, lastAt: done.reduce<number | null>((m, w) => (m == null || w.started_at > m ? w.started_at : m), null) }
+}
+
 export interface ErasedCounts {
   workouts: number
   sets: number

@@ -1,13 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, FileText, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, FileText, MoreHorizontal, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   addPayment,
   archiveClient,
   ClientError,
   deletePayment,
   eraseClient,
+  getClientStats,
   getFootprint,
   listLedger,
   parseMoney,
@@ -19,15 +20,20 @@ import { db } from '../data/db'
 import { listPlans, PlanError, planFromHistory } from '../data/plans'
 import { listRoutines } from '../data/routines'
 import type { PlanStatus } from '../data/plans'
-import { useCredit } from '../hooks'
-import { fmtDate, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput } from '../lib/format'
+import { listWorkouts } from '../data/workouts'
+import { useCredit, useUnit } from '../hooks'
+import { fmtAgo, fmtDate, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, Toast } from '../ui/Chrome'
 import { ClientForm } from '../ui/ClientForm'
 import { CreditCard } from '../ui/Credit'
 import { Field, SegmentedControl } from '../ui/Inputs'
+import { TabPanel, Tabs } from '../ui/Tabs'
+import { WorkoutCard, WorkoutList } from '../ui/WorkoutList'
 
 type Kind = 'payment' | 'writeoff'
+type TabId = 'prehlad' | 'rutiny' | 'historia' | 'platby'
+const TAB_IDS: readonly string[] = ['prehlad', 'rutiny', 'historia', 'platby']
 
 function PaymentForm({ priceCents, onSubmit }: { priceCents: number; onSubmit: (cents: number, note: string, paidAt: number) => Promise<void> }) {
   const [kind, setKind] = useState<Kind>('payment')
@@ -184,7 +190,14 @@ export function ClientDetail() {
   const ledger = useLiveQuery(() => listLedger(id), [id])
   const plans = useLiveQuery(() => listPlans(id), [id])
   const routines = useLiveQuery(() => listRoutines(id), [id])
-  const [sheet, setSheet] = useState<'payment' | 'edit' | 'archive' | 'erase' | null>(null)
+  const [sheet, setSheet] = useState<'payment' | 'edit' | 'archive' | 'erase' | 'more' | null>(null)
+  const [params, setParams] = useSearchParams()
+  const unit = useUnit()
+  const stats = useLiveQuery(() => getClientStats(id), [id])
+  const [histLimit, setHistLimit] = useState(50)
+  const asked = params.get('tab') ?? ''
+  const rawTab: TabId = TAB_IDS.includes(asked) ? (asked as TabId) : 'prehlad'
+  const recent = useLiveQuery(() => listWorkouts(id, rawTab === 'historia' ? histLimit : 3), [id, rawTab, histLimit])
   const [toDelete, setToDelete] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [planNote, setPlanNote] = useState<string | undefined>()
@@ -220,141 +233,235 @@ export function ClientDetail() {
     }
   }
 
+  const tab: TabId = client.is_self && rawTab === 'platby' ? 'prehlad' : rawTab
+  const tabOptions: { value: TabId; label: string }[] = [
+    { value: 'prehlad', label: 'Prehľad' },
+    { value: 'rutiny', label: 'Rutiny' },
+    { value: 'historia', label: 'História' },
+    ...(client.is_self ? [] : [{ value: 'platby' as const, label: 'Platby' }]),
+  ]
+  function setTab(t: TabId) {
+    setParams(t === 'prehlad' ? {} : { tab: t }, { replace: true })
+  }
+  const statsText = stats === undefined ? ' ' : stats.workouts === 0 ? 'Zatiaľ bez tréningu' : stats.workouts + ' ' + plural(stats.workouts, 'tréning', 'tréningy', 'tréningov') + ' · naposledy ' + fmtAgo(stats.lastAt ?? 0)
+  const running = plans?.find((p) => p.status === 'running')
+  const showCredit = credit != null && (credit.priceCents > 0 || credit.paidCents > 0 || credit.chargedCents > 0)
+  const iconLink = 'inline-flex size-11 items-center justify-center rounded-md bg-surface-2 text-text'
+
   return (
     <main className="pt-2">
       <Link to="/clients" className="inline-flex min-h-11 items-center gap-1 text-accent">
         <ChevronLeft className="size-4" aria-hidden /> Klienti
       </Link>
-      <header className="mb-4 flex items-start justify-between gap-2">
-        <h1 className="min-w-0 break-words text-xl font-bold">{client.name}</h1>
-        <Button variant="secondary" size="icon" aria-label="Upraviť klienta" onClick={() => setSheet('edit')}>
-          <Pencil className="size-4" aria-hidden />
-        </Button>
-      </header>
-
-      {!client.is_self && credit && <CreditCard credit={credit} />}
-
-      <div className="mt-3 flex flex-col gap-2">
-        {!client.is_self && (
-          <Button size="lg" onClick={() => setSheet('payment')}>
-            <Plus className="size-4" aria-hidden /> Pridať platbu
+      <header className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="break-words text-[28px] font-bold leading-9">{client.name}</h1>
+          <p className="tnum text-sm text-muted">{statsText}</p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Link to={'/clients/' + id + '/report'} className={iconLink} aria-label="Report a tlač do PDF">
+            <FileText className="size-5" aria-hidden />
+          </Link>
+          <Button variant="secondary" size="icon" aria-label="Upraviť klienta" onClick={() => setSheet('edit')}>
+            <Pencil className="size-5" aria-hidden />
           </Button>
-        )}
-        {client.archived ? (
-          <p className="rounded-lg bg-surface-2 p-3 text-sm text-muted">Klient je archivovaný. Obnov ho, ak s ním chceš znova trénovať.</p>
-        ) : (
-          <Button variant="secondary" size="lg" onClick={train}>
-            <Play className="size-4" aria-hidden /> Trénovať{client.is_self ? '' : ' tohto klienta'}
-          </Button>
-        )}
-        <Link to={'/clients/' + id + '/report'} className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-md bg-surface-2 px-6 font-semibold text-text">
-          <FileText className="size-4" aria-hidden /> Report a tlač do PDF
-        </Link>
-      </div>
-
-      {client.notes && (
-        <section className="mt-6" aria-labelledby="notes-title">
-          <h2 id="notes-title" className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted">
-            Poznámky
-          </h2>
-          <p className="whitespace-pre-wrap rounded-lg bg-surface p-3 shadow-card">{client.notes}</p>
-        </section>
-      )}
-
-      <section className="mt-6" aria-labelledby="routines-title">
-        <h2 id="routines-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
-          Rutiny
-        </h2>
-        {routines && routines.routines.length === 0 ? (
-          <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadna rutina. Vzniknú pri importe tréningov alebo v záložke Rutiny.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {routines?.routines.map((r) => (
-              <li key={r.routine.id}>
-                <Link to={'/routines/' + r.routine.id} className="block min-h-14 rounded-lg bg-surface p-3 shadow-card">
-                  <span className="block break-words font-semibold">{r.routine.name}</span>
-                  <span className="block text-sm text-muted">
-                    {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
-                    {r.exerciseNames.length > 0 && ' · ' + r.exerciseNames.slice(0, 3).join(', ') + (r.exerciseCount > 3 ? ', …' : '')}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="mt-6" aria-labelledby="plans-title">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 id="plans-title" className="text-sm font-semibold uppercase tracking-wide text-muted">
-            Plány
-          </h2>
-          {!client.archived && (
-            <div className="flex items-center gap-3">
-              <button type="button" onClick={() => void makePlanFromHistory()} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
-                Plán z histórie
-              </button>
-              <Link to={'/clients/' + id + '/plans/new'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
-                <Plus className="size-4" aria-hidden /> Nový plán
-              </Link>
-            </div>
+          {!client.is_self && (
+            <Button variant="secondary" size="icon" aria-label="Ďalšie možnosti" onClick={() => setSheet('more')}>
+              <MoreHorizontal className="size-5" aria-hidden />
+            </Button>
           )}
         </div>
-        {planNote && (
-          <p role="alert" className="mb-2 text-sm text-danger">
-            {planNote}
-          </p>
-        )}
-        {plans && plans.length === 0 ? (
-          <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {plans?.map((p) => (
-              <li key={p.plan.id}>
-                <Link to={'/plans/' + p.plan.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface p-3 shadow-card">
-                  <span className="min-w-0">
-                    <span className="block truncate text-base font-semibold">{p.plan.name}</span>
-                    <span className="block text-sm text-muted">
-                      {p.plan.weeks} {plural(p.plan.weeks, 'týždeň', 'týždne', 'týždňov')} · {p.sessions} {plural(p.sessions, 'tréning', 'tréningy', 'tréningov')}
-                    </span>
-                  </span>
-                  <span className={['shrink-0 text-sm', p.status === 'running' ? 'font-semibold text-accent' : 'text-muted'].join(' ')}>{planLabel(p.status, p.week, p.plan.weeks)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      </header>
 
-      {!client.is_self && (
-        <section className="mt-6" aria-labelledby="ledger-title">
-          <h2 id="ledger-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
-            Platby a tréningy
-          </h2>
-          {ledger && ledger.length === 0 ? (
-            <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadna platba ani odpočítaný tréning.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">{ledger?.map((e) => <LedgerRow key={e.kind + e.id} entry={e} onDelete={setToDelete} />)}</ul>
-          )}
-        </section>
+      {client.archived ? (
+        <div className="flex flex-col gap-2 rounded-lg bg-surface-2 p-3">
+          <p className="text-sm text-muted">Klient je archivovaný. Obnov ho, ak s ním chceš znova trénovať.</p>
+          <Button variant="secondary" onClick={() => void archiveClient(id, false)}>
+            Obnoviť klienta
+          </Button>
+        </div>
+      ) : (
+        <Button size="lg" className="w-full" onClick={train}>
+          <Play className="size-4" aria-hidden /> Začať tréning
+        </Button>
       )}
 
-      {!client.is_self && (
-        <div className="mt-8 flex flex-col items-start gap-1">
-          {client.archived ? (
-            <Button variant="secondary" onClick={() => void archiveClient(id, false)}>
-              Obnoviť klienta
-            </Button>
+      <div className="mt-4">
+        <Tabs label="Sekcie klienta" value={tab} options={tabOptions} onChange={setTab} />
+      </div>
+
+      {tab === 'prehlad' && (
+        <TabPanel id="prehlad">
+          {client.notes && (
+            <section className="mb-6" aria-labelledby="notes-title">
+              <h2 id="notes-title" className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted">
+                Poznámky
+              </h2>
+              <p className="whitespace-pre-wrap rounded-lg bg-surface p-3 shadow-card">{client.notes}</p>
+            </section>
+          )}
+          {!client.is_self && showCredit && credit && (
+            <div className="mb-6">
+              <CreditCard credit={credit} />
+            </div>
+          )}
+          {running && (
+            <section className="mb-6" aria-labelledby="running-title">
+              <h2 id="running-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+                Aktuálny plán
+              </h2>
+              <Link to={'/plans/' + running.plan.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-accent-soft p-3">
+                <span className="min-w-0 truncate font-semibold text-accent">{running.plan.name}</span>
+                <span className="shrink-0 text-sm text-accent">{planLabel(running.status, running.week, running.plan.weeks)}</span>
+              </Link>
+            </section>
+          )}
+          <section aria-labelledby="recent-title">
+            <h2 id="recent-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+              Posledné tréningy
+            </h2>
+            {recent === undefined ? (
+              <div className="h-28 animate-pulse rounded-lg bg-surface-2" aria-busy="true" aria-label="Načítavam tréningy" />
+            ) : recent.length === 0 ? (
+              <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadny odcvičený tréning.</p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {recent.slice(0, 3).map((it) => (
+                  <WorkoutCard key={it.workout.id} item={it} unit={unit} />
+                ))}
+                {stats && stats.workouts > 3 && (
+                  <Button variant="secondary" onClick={() => setTab('historia')}>
+                    Všetky tréningy ({stats.workouts})
+                  </Button>
+                )}
+              </div>
+            )}
+          </section>
+        </TabPanel>
+      )}
+
+      {tab === 'rutiny' && (
+        <TabPanel id="rutiny">
+          <section aria-labelledby="routines-title">
+            <h2 id="routines-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+              Rutiny
+            </h2>
+            {routines && routines.routines.length === 0 ? (
+              <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadna rutina. Vzniknú pri importe tréningov alebo v záložke Rutiny.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {routines?.routines.map((r) => (
+                  <li key={r.routine.id}>
+                    <Link to={'/routines/' + r.routine.id} className="block min-h-14 rounded-lg bg-surface p-3 shadow-card">
+                      <span className="block break-words font-semibold">{r.routine.name}</span>
+                      <span className="block text-sm text-muted">
+                        {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
+                        {r.exerciseNames.length > 0 && ' · ' + r.exerciseNames.slice(0, 3).join(', ') + (r.exerciseCount > 3 ? ', …' : '')}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="mt-6" aria-labelledby="plans-title">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 id="plans-title" className="text-sm font-semibold uppercase tracking-wide text-muted">
+                Plány
+              </h2>
+              {!client.archived && (
+                <div className="flex items-center gap-3">
+                  <button type="button" onClick={() => void makePlanFromHistory()} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+                    Plán z histórie
+                  </button>
+                  <Link to={'/clients/' + id + '/plans/new'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
+                    <Plus className="size-4" aria-hidden /> Nový plán
+                  </Link>
+                </div>
+              )}
+            </div>
+            {planNote && (
+              <p role="alert" className="mb-2 text-sm text-danger">
+                {planNote}
+              </p>
+            )}
+            {plans && plans.length === 0 ? (
+              <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {plans?.map((p) => (
+                  <li key={p.plan.id}>
+                    <Link to={'/plans/' + p.plan.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface p-3 shadow-card">
+                      <span className="min-w-0">
+                        <span className="block truncate text-base font-semibold">{p.plan.name}</span>
+                        <span className="block text-sm text-muted">
+                          {p.plan.weeks} {plural(p.plan.weeks, 'týždeň', 'týždne', 'týždňov')} · {p.sessions} {plural(p.sessions, 'tréning', 'tréningy', 'tréningov')}
+                        </span>
+                      </span>
+                      <span className={['shrink-0 text-sm', p.status === 'running' ? 'font-semibold text-accent' : 'text-muted'].join(' ')}>{planLabel(p.status, p.week, p.plan.weeks)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </TabPanel>
+      )}
+
+      {tab === 'historia' && (
+        <TabPanel id="historia">
+          {recent === undefined ? (
+            <div className="h-28 animate-pulse rounded-lg bg-surface-2" aria-busy="true" aria-label="Načítavam históriu" />
+          ) : recent.length === 0 ? (
+            <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadny odcvičený tréning.</p>
           ) : (
-            <Button variant="ghost" onClick={() => setSheet('archive')}>
+            <>
+              <WorkoutList items={recent} unit={unit} headingLevel={2} />
+              {recent.length === histLimit && (
+                <Button variant="secondary" className="w-full" onClick={() => setHistLimit(histLimit + 50)}>
+                  Zobraziť staršie
+                </Button>
+              )}
+            </>
+          )}
+        </TabPanel>
+      )}
+
+      {tab === 'platby' && !client.is_self && (
+        <TabPanel id="platby">
+          {credit && <CreditCard credit={credit} />}
+          <Button size="lg" className="mt-3 w-full" onClick={() => setSheet('payment')}>
+            <Plus className="size-4" aria-hidden /> Pridať platbu
+          </Button>
+          <section className="mt-6" aria-labelledby="ledger-title">
+            <h2 id="ledger-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+              Platby a tréningy
+            </h2>
+            {ledger && ledger.length === 0 ? (
+              <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadna platba ani odpočítaný tréning.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">{ledger?.map((e) => <LedgerRow key={e.kind + e.id} entry={e} onDelete={setToDelete} />)}</ul>
+            )}
+          </section>
+        </TabPanel>
+      )}
+
+      <BottomSheet open={sheet === 'more'} onClose={() => setSheet(null)} title={client.name}>
+        <div className="flex flex-col gap-2">
+          {!client.archived && (
+            <Button variant="secondary" size="lg" onClick={() => setSheet('archive')}>
               Archivovať klienta
             </Button>
           )}
-          <Button variant="ghost" className="text-danger" onClick={() => setSheet('erase')}>
+          <Button variant="danger" size="lg" onClick={() => setSheet('erase')}>
             Zmazať klienta natrvalo
           </Button>
+          <Button variant="ghost" size="lg" onClick={() => setSheet(null)}>
+            Zavrieť
+          </Button>
         </div>
-      )}
+      </BottomSheet>
 
       <BottomSheet open={sheet === 'payment'} onClose={() => setSheet(null)} title="Nová platba">
         {sheet === 'payment' && (

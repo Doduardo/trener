@@ -13,6 +13,7 @@ async function addClient(page: Page, name: string, price = '20') {
 }
 
 async function pay(page: Page, amount: string) {
+  await page.getByRole('tab', { name: 'Platby' }).click()
   await page.getByRole('button', { name: 'Pridať platbu' }).click()
   const sheet = page.getByRole('dialog')
   await sheet.getByLabel('Suma (€)').fill(amount)
@@ -22,7 +23,7 @@ async function pay(page: Page, amount: string) {
 
 /** Make the client on the open page the current one, and wait until the app has gone home. */
 async function switchTo(page: Page) {
-  await page.getByRole('button', { name: /^Trénovať/ }).click()
+  await page.getByRole('button', { name: /^Začať tréning/ }).click()
   await expect(page.getByRole('heading', { name: 'Tréning', level: 1, exact: true })).toBeVisible()
 }
 
@@ -35,7 +36,7 @@ async function tickFirstSet(page: Page) {
 
 /** Switch to the client on the open page, then build a one-exercise routine for them. */
 async function addRoutine(page: Page, name: string) {
-  await page.getByRole('button', { name: /^Trénovať/ }).click()
+  await page.getByRole('button', { name: /^Začať tréning/ }).click()
   await expect(page.getByRole('heading', { name: 'Tréning', level: 1 })).toBeVisible()
   await page.goto('/#/routines/new')
   await page.getByLabel('Názov rutiny').fill(name)
@@ -74,6 +75,7 @@ test('F10: a plan for today shows on Home, in the coach overview, and is ticked 
   // the plan: starts this week, one session today
   await page.goto('/#/clients')
   await page.getByRole('link', { name: /Beáta Plán/ }).click()
+  await page.getByRole('tab', { name: 'Rutiny' }).click()
   await page.getByRole('link', { name: 'Nový plán' }).click()
   await page.getByLabel('Názov plánu').fill('Sila')
   await page.getByLabel('Začiatok plánu').fill(await page.evaluate(() => new Date().toLocaleDateString('sv-SE')))
@@ -141,6 +143,7 @@ test('isolation: a second client sees none of the first client\'s routines, and 
 
 test('erasing a client needs the typed name and removes them', async ({ page }) => {
   await addClient(page, 'Emil Preč')
+  await page.getByRole('button', { name: 'Ďalšie možnosti' }).click()
   await page.getByRole('button', { name: 'Zmazať klienta natrvalo' }).click()
   const erase = page.getByRole('dialog').getByRole('button', { name: 'Zmazať natrvalo' })
   await expect(erase).toBeDisabled()
@@ -183,6 +186,7 @@ test('double tap on a save button makes one client, not two', async ({ page }) =
 
 test('two taps on "add payment" in the same instant record one payment', async ({ page }) => {
   await addClient(page, 'Platba Dvakrát')
+  await page.getByRole('tab', { name: 'Platby' }).click()
   await page.getByRole('button', { name: 'Pridať platbu' }).click()
   const sheet = page.getByRole('dialog')
   await sheet.getByLabel('Suma (€)').fill('50')
@@ -240,6 +244,7 @@ test('accessibility scan of the screens that need data', async ({ page }) => {
   await expectAccessible(page) // report
   await page.goto('/#/clients')
   await page.getByRole('link', { name: /Skener Test/ }).click()
+  await page.getByRole('tab', { name: 'Rutiny' }).click()
   await page.getByRole('link', { name: 'Nový plán' }).click()
   await page.waitForTimeout(350)
   await expectAccessible(page) // plan editor
