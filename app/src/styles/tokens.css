@@ -13,9 +13,9 @@
   --border-input: #86868e;
   --text: #111113;
   --text-muted: #5c5c66;
-  --accent: #0b63d6;
+  --accent: #b83a0b;
   --on-accent: #ffffff;
-  --accent-soft: #e4eefc;
+  --accent-soft: #ffe9d6;
   --danger: #b42318;
   --on-danger: #ffffff;
   --danger-soft: #fde8e6;
@@ -68,9 +68,9 @@
     --border-input: #8a8a90;
     --text: #ffffff;
     --text-muted: #a0a0a8;
-    --accent: #5aa9ff;
-    --on-accent: #031a3a;
-    --accent-soft: #0f2a4d;
+    --accent: #ff8a4c;
+    --on-accent: #2b0f00;
+    --accent-soft: #3a1a0a;
     --danger: #f97066;
     --on-danger: #2a0a07;
     --danger-soft: #4a1b17;
@@ -98,9 +98,9 @@
   --border-input: #8a8a90;
   --text: #ffffff;
   --text-muted: #a0a0a8;
-  --accent: #5aa9ff;
-  --on-accent: #031a3a;
-  --accent-soft: #0f2a4d;
+  --accent: #ff8a4c;
+  --on-accent: #2b0f00;
+  --accent-soft: #3a1a0a;
   --danger: #f97066;
     --on-danger: #2a0a07;
   --danger-soft: #4a1b17;
@@ -145,7 +145,7 @@ html {
 @media print {
   :root, :root[data-theme='dark'] {
     --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f0ec; --border: #cfcfc8;
-    --text: #000000; --text-muted: #444444; --accent: #0b63d6;
+    --text: #000000; --text-muted: #444444; --accent: #b83a0b;
     --rpe-6: #15803d; --rpe-7: #4d7c0f; --rpe-8: #a16207; --rpe-9: #c2410c; --rpe-10: #b91c1c;
     color-scheme: light;
   }

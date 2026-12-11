@@ -38,7 +38,7 @@ export function Login() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10">
-      <h1 className="mb-1 text-2xl font-bold">Tréningový denník</h1>
+      <h1 className="mb-1 text-2xl font-bold">Séria</h1>
       <p className="mb-6 text-muted">Prihlás sa do svojho účtu.</p>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Field label="E-mail" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required />

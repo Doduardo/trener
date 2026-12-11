@@ -1,4 +1,4 @@
-# Tréningový denník
+# Séria
 
 A workout log for a coach and their clients. It runs in the phone's browser, installs to the home screen, works offline, and keeps all data on the device (IndexedDB). There is no server and no account. Back up from Profile, Záloha.
 

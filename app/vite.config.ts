@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon-180x180.png', 'favicon.ico'],
       manifest: {
-        name: 'Tréningový denník',
-        short_name: 'Denník',
+        name: 'Séria',
+        short_name: 'Séria',
         description: 'Zapisuj tréningy a sleduj progres. Dáta zostávajú v tvojom telefóne.',
         lang: 'sk',
         theme_color: '#000000',
