@@ -50,7 +50,7 @@
 
   --content-max: 560px;
   --header-h: 52px;
-  --tabbar-h: 84px;
+  --tabbar-h: 60px;
   --tap-min: 44px;
   --set-row-h: 52px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);

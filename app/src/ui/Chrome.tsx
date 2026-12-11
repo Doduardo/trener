@@ -17,24 +17,26 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
   return (
     <nav
       aria-label={t('Hlavná navigácia')}
-      className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4"
-      style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
+      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface shadow-pop"
+      style={{ paddingBottom: 'var(--safe-bottom)' }}
     >
-      <ul className="pointer-events-auto mx-auto flex h-[68px] max-w-[420px] items-center gap-1 rounded-pill border border-border bg-surface-2 p-1.5 shadow-pop">
+      <ul className="mx-auto flex h-[60px] max-w-[560px] items-stretch">
         {tabs.map(({ id, label, Icon }) => {
           const on = id === current
           return (
-            <li key={id} className="h-full flex-1">
+            <li key={id} className="flex-1">
               <button
                 type="button"
                 aria-current={on ? 'page' : undefined}
                 onClick={() => onChange(id)}
                 className={[
-                  'flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-pill text-xs font-medium transition-colors',
-                  on ? 'bg-surface text-accent' : 'text-muted',
+                  'flex h-full w-full flex-col items-center justify-center gap-1 text-xs transition-colors active:bg-surface-2',
+                  on ? 'font-bold text-accent' : 'font-medium text-text',
                 ].join(' ')}
               >
-                <Icon className="size-5" aria-hidden />
+                <span className={['flex h-7 w-14 items-center justify-center rounded-pill transition-colors', on ? 'bg-accent-soft' : ''].join(' ')}>
+                  <Icon className="size-6" strokeWidth={on ? 2.5 : 2} aria-hidden />
+                </span>
                 {t(label)}
               </button>
             </li>
