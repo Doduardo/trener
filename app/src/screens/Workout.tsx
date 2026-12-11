@@ -6,13 +6,13 @@ import type { Unit } from '../data/core'
 import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
 import { allowExtraWeight } from '../data/exercises'
-import { addSet, discardWorkout, removeExercise, removeSet, setCompleted, startSetTimer, stopSetTimer, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
+import { addSet, discardWorkout, removeExercise, removeSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import type { WorkoutSet } from '../data/types'
-import { useActiveWorkout, useCurrentClient, useUnit } from '../hooks'
-import { fmtSet, fmtSetTime, fmtVolume, parseSetTime } from '../lib/format'
+import { useActiveWorkout, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
+import { fmtSet, fmtSetTime, fmtVolume, parseRest, parseSetTime } from '../lib/format'
 import { Button } from '../ui/Button'
 import { ActiveWorkoutBanner, BottomSheet, EmptyState, Toast } from '../ui/Chrome'
-import { TextArea, useDraft } from '../ui/Inputs'
+import { Field, TextArea, useDraft } from '../ui/Inputs'
 import { ExerciseCard, formatClock, RpePicker, SetRow, SetTypePicker, useTick } from '../ui/Workout'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
@@ -95,6 +95,48 @@ function SetLine({
   )
 }
 
+const restLabel = (own: number | null, usual: number) =>
+  own === 0 ? t('Oddych: vypnutý') : t('Oddych: {time}', { time: fmtSetTime(own ?? usual) })
+
+const REST_PRESETS = [30, 45, 60, 90, 120, 180]
+
+/** Choose the rest for one exercise: off, the usual one from settings, a few common times, or any time. */
+function RestPicker({ current, defaultSeconds, onPick }: { current: number | null; defaultSeconds: number; onPick: (seconds: number | null) => void }) {
+  const [text, setText] = useState('')
+  const typed = parseRest(text)
+  const options: { value: number | null; label: string }[] = [
+    { value: 0, label: t('Vypnutý') },
+    { value: null, label: t('Predvolený ({time})', { time: fmtSetTime(defaultSeconds) }) },
+    ...REST_PRESETS.map((s) => ({ value: s as number | null, label: fmtSetTime(s) })),
+  ]
+  return (
+    <div className="flex flex-col gap-4">
+      <div role="radiogroup" aria-label={t('Oddych po sérii')} className="grid grid-cols-3 gap-2">
+        {options.map((o) => (
+          <button
+            key={String(o.value)}
+            type="button"
+            role="radio"
+            aria-checked={o.value === current}
+            onClick={() => onPick(o.value)}
+            className={['tnum min-h-11 rounded-md px-2 text-sm font-semibold', o.value === current ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <Field
+        label={t('Iný čas')}
+        value={text}
+        inputMode="numeric"
+        onChange={(e) => setText(e.target.value.replace(/[^\d:]/g, ''))}
+        error={text !== '' && typed == null ? t('Zadaj čas od 0:10 do 10:00, napríklad 1:30 alebo 90.') : undefined}
+      />
+      <Button disabled={typed == null} onClick={() => typed != null && onPick(typed)}>{t('Použiť')}</Button>
+    </div>
+  )
+}
+
 /** The note is saved on every keystroke, like the set values. */
 function NoteField({ weId, value }: { weId: string; value: string }) {
   const draft = useDraft(value, (text) => void updateExerciseNote(weId, text))
@@ -114,6 +156,7 @@ function NoteField({ weId, value }: { weId: string; value: string }) {
 type Sheet =
   | { kind: 'set'; setId: string; position: number; exercise: string }
   | { kind: 'exercise'; weId: string; name: string }
+  | { kind: 'rest'; weId: string; name: string }
   | { kind: 'discard' }
   | null
 
@@ -123,6 +166,7 @@ export function WorkoutScreen() {
   const active = useActiveWorkout()
   const client = useCurrentClient()
   const unit = useUnit()
+  const defaultRest = useRestSeconds()
   const [sheet, setSheet] = useState<Sheet>(null)
   const [invalid, setInvalid] = useState<Invalid>({})
   const [toast, setToast] = useState<string | null>(null)
@@ -212,6 +256,7 @@ export function WorkoutScreen() {
               note={ae.we.notes || undefined}
               unit={unit}
               onAddSet={() => void addSet(ae.we.id)}
+              rest={{ label: restLabel(ae.we.rest_seconds, defaultRest), onClick: () => setSheet({ kind: 'rest', weId: ae.we.id, name: exName(ae.exercise.name) }) }}
               onMenu={() => setSheet({ kind: 'exercise', weId: ae.we.id, name: exName(ae.exercise.name) })}
             >
               {ae.sets.map((set, i) => (
@@ -268,6 +313,20 @@ export function WorkoutScreen() {
               }}
             >{t('Odstrániť sériu')}</Button>
           </div>
+        )}
+      </BottomSheet>
+
+      <BottomSheet open={sheet?.kind === 'rest'} onClose={() => setSheet(null)} title={sheet?.kind === 'rest' ? t('Oddych, {exercise}', { exercise: sheet.name }) : ''}>
+        {sheet?.kind === 'rest' && (
+          <RestPicker
+            key={sheet.weId}
+            current={exercises.find((e) => e.we.id === sheet.weId)?.we.rest_seconds ?? null}
+            defaultSeconds={defaultRest}
+            onPick={(s) => {
+              void setExerciseRest(sheet.weId, s)
+              setSheet(null)
+            }}
+          />
         )}
       </BottomSheet>
 

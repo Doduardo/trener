@@ -395,6 +395,11 @@ export async function stopSetTimer(setId: string): Promise<void> {
   await db.workout_sets.update(setId, { timer_started_at: null, ...(seconds >= 1 ? { duration_s: seconds } : {}) })
 }
 
+/** The rest after sets of this exercise in this workout: seconds, 0 for no rest timer, null for the usual one from settings. */
+export async function setExerciseRest(workoutExerciseId: string, seconds: number | null): Promise<void> {
+  await db.workout_exercises.update(workoutExerciseId, { rest_seconds: seconds })
+}
+
 export async function addSet(workoutExerciseId: string): Promise<void> {
   await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
     const we = await db.workout_exercises.get(workoutExerciseId)
@@ -471,7 +476,8 @@ export async function setCompleted(setId: string, done: boolean): Promise<Comple
     const t = now()
     await db.workout_sets.update(setId, { weight_kg: weight, reps, duration_s: duration, completed: true, completed_at: t })
     const rest = we.rest_seconds ?? Number((await db.settings.get('default_rest_seconds'))?.value ?? DEFAULT_REST_SECONDS)
-    await db.workouts.update(workout.id, { rest_ends_at: t + rest * 1000, updated_at: t })
+    // 0 means this exercise has no rest timer
+    await db.workouts.update(workout.id, { rest_ends_at: rest > 0 ? t + rest * 1000 : null, updated_at: t })
     return { ok: true }
   })
 }

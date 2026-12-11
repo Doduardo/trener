@@ -1,4 +1,4 @@
-import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, Trash2, Trophy } from 'lucide-react'
+import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, Timer, Trash2, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './Button'
@@ -303,6 +303,7 @@ export function ExerciseCard({
   children,
   onAddSet,
   onMenu,
+  rest,
 }: {
   name: string
   muscle?: string
@@ -313,6 +314,8 @@ export function ExerciseCard({
   children: ReactNode
   onAddSet?: () => void
   onMenu?: () => void
+  /** The rest chip under the name: what it says, and what happens on a tap. */
+  rest?: { label: string; onClick: () => void }
 }) {
   return (
     <section className="rounded-lg bg-surface p-3 shadow-card">
@@ -330,6 +333,12 @@ export function ExerciseCard({
           <MoreHorizontal className="size-5" aria-hidden />
         </button>
       </header>
+      {rest && (
+        <button type="button" onClick={rest.onClick} className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold text-text">
+          <Timer className="size-4" aria-hidden />
+          {rest.label}
+        </button>
+      )}
       {note && <p className="mb-2 text-sm text-muted">{note}</p>}
       <div className={['mb-1 grid gap-1.5 px-1.5 text-xs font-medium text-muted', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>

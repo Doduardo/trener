@@ -64,7 +64,7 @@ test('a timed exercise has a stopwatch: start, stop, the time lands in the set',
   await page.waitForTimeout(2200)
   await page.getByRole('button', { name: /^Pozastaviť časomieru/ }).first().click()
   const seconds = (v: string) => Number(v.split(':')[0]) * 60 + Number(v.split(':')[1])
-  expect(seconds(await field.inputValue())).toBeGreaterThanOrEqual(seconds(first) + 2)
+  await expect.poll(async () => seconds(await field.inputValue())).toBeGreaterThanOrEqual(seconds(first) + 2)
 
   // ticking a set that is still running stops it and counts the time
   await page.getByRole('button', { name: /^Spustiť časomieru/ }).first().click()
@@ -139,4 +139,40 @@ test('the rest banner hides itself shortly after it ends, and does not cover the
   // it ends ("Oddych skončil"), and a few seconds later the banner is gone
   await expect(bar).toBeHidden({ timeout: 20000 })
   await expect(add).toBeVisible()
+})
+
+test('every exercise has its own rest: a chip under the name, off, a preset or any time', async ({ page }) => {
+  await startWith(page, /Drep s činkou/, 'drep s činkou')
+  const chip = page.getByRole('button', { name: /^Oddych: / }).first()
+  await expect(chip).toContainText('1:30') // the usual one from settings
+  await chip.click()
+  await page.getByRole('dialog').getByRole('radio', { name: '2:00' }).click()
+  await expect(chip).toContainText('2:00')
+
+  // a ticked set starts that rest, not the usual one
+  await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill('60')
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('8')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await expect(page.getByRole('timer', { name: 'Časovač oddychu' })).toContainText(/1:5\d|2:00/)
+
+  // off: no rest timer after the next set
+  await chip.click()
+  await page.getByRole('dialog').getByRole('radio', { name: 'Vypnutý' }).click()
+  await expect(chip).toContainText('vypnutý')
+  await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
+  await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
+  await page.getByRole('textbox', { name: /^Váha, Séria 2/ }).first().fill('60')
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 2/ }).first().fill('8')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 2/ }).first().click()
+  await expect(page.getByRole('checkbox', { name: /^Hotovo, Séria 2/ }).first()).toBeChecked()
+  await expect(page.getByRole('timer', { name: 'Časovač oddychu' })).toHaveCount(0)
+
+  // any time, and back to the usual one
+  await chip.click()
+  await page.getByRole('dialog').getByLabel('Iný čas').fill('0:45')
+  await page.getByRole('dialog').getByRole('button', { name: 'Použiť' }).click()
+  await expect(chip).toContainText('0:45')
+  await chip.click()
+  await page.getByRole('dialog').getByRole('radio', { name: /^Predvolený/ }).click()
+  await expect(chip).toContainText('1:30')
 })
