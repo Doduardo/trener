@@ -14,13 +14,13 @@ test('Profile is a short list, and each row opens its own screen with a way back
   await expect(page.getByRole('link', { name: /Záloha a export/ })).toContainText('Zatiaľ nezálohované')
   await expectAccessible(page)
 
-  await page.getByRole('link', { name: /Jednotky a tréning/ }).click()
-  await expect(page.getByRole('heading', { name: 'Jednotky a tréning', level: 1 })).toBeVisible()
+  await page.getByRole('link', { name: /Nastavenia/ }).click()
+  await expect(page.getByRole('heading', { name: 'Nastavenia', level: 1 })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Kilogramy (kg)' })).toBeChecked()
   await page.getByRole('radio', { name: 'Libry (lb)' }).click()
   await expectAccessible(page)
   await page.getByRole('link', { name: 'Profil' }).click()
-  await expect(page.getByRole('link', { name: /Jednotky a tréning/ })).toContainText('lb')
+  await expect(page.getByRole('link', { name: /Nastavenia/ })).toContainText('lb')
 
   await page.getByRole('link', { name: /Záloha a export/ }).click()
   await expect(page.getByRole('heading', { name: 'Záloha a export', level: 1 })).toBeVisible()

@@ -66,7 +66,7 @@ const part: Part = {
     // Profile, settings
     'Tento týždeň': 'This week',
     'Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.': 'Your own workouts show here in the calendar. Client workouts are in History.',
-    'Jednotky a tréning': 'Units and training',
+    'Nastavenia': 'Settings',
     'Záloha a export': 'Backup and export',
     'Zatiaľ nezálohované': 'Not backed up yet',
     Import: 'Import',

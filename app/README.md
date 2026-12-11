@@ -79,7 +79,7 @@ it. This is Web Push, sent by a Supabase Edge Function. On iPhone it works only 
 4. Deploy the function `rest-push` from `supabase/functions/rest-push/index.ts` (dashboard: Edge Functions, Deploy a new
    function, paste the file; or with the CLI: `npx supabase functions deploy rest-push --project-ref <ref>`). Leave "Verify JWT" on.
 5. Put the public key in `app/.env.production` as `VITE_VAPID_PUBLIC_KEY=…` and push.
-6. On the phone: Profil, Jednotky a tréning, Upozornenie po prestávke, Zapnúť, then Vyskúšať and lock the phone.
+6. On the phone: Profil, Nastavenia, Upozornenie po prestávke, Zapnúť, then Vyskúšať and lock the phone.
 
 How it works: when a rest starts, the phone writes an alarm (the end time plus 3 s) and calls the function, which waits until
 then and sends the notification only if the alarm is still there. Skipping or changing the rest removes or moves the alarm,

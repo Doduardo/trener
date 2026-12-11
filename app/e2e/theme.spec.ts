@@ -4,7 +4,7 @@ const theme = (page: import('@playwright/test').Page) => page.evaluate(() => doc
 
 test('dark is the default; light can be chosen, says it is saved, sticks after a reload, and passes the scan', async ({ page }) => {
   await page.goto('/#/profile/settings')
-  await expect(page.getByRole('heading', { name: 'Jednotky a tréning', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nastavenia', level: 1 })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Tmavý' })).toBeChecked()
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(11, 11, 12)')
 

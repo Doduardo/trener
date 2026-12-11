@@ -106,7 +106,7 @@ export function Profile() {
       <MyTraining />
 
       <ul className="flex flex-col gap-2">
-        <Row to="/profile/settings" icon={<SlidersHorizontal className="size-5" />} title={t('Jednotky a tréning')} hint={unit + t(' · oddych ') + fmtSetTime(rest)} />
+        <Row to="/profile/settings" icon={<SlidersHorizontal className="size-5" />} title={t('Nastavenia')} hint={unit + t(' · oddych ') + fmtSetTime(rest)} />
         <Row
           to="/profile/backup"
           icon={<HardDriveDownload className="size-5" />}

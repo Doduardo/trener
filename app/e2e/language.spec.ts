@@ -2,11 +2,11 @@ import { expect, expectAccessible, test } from './fixtures'
 
 test('the language can be switched in settings, it sticks after a reload, and switches back', async ({ page }) => {
   await page.goto('/#/profile/settings')
-  await expect(page.getByRole('heading', { name: 'Jednotky a tréning', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nastavenia', level: 1 })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Slovensky' })).toBeChecked()
 
   await page.getByRole('radio', { name: 'English' }).click()
-  await expect(page.getByRole('heading', { name: 'Units and training', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'English' })).toBeChecked()
   await expect(page.getByRole('link', { name: 'Overview' })).toHaveCount(0) // tabs are buttons
   await expect(page.getByRole('button', { name: 'Overview' })).toBeVisible()
@@ -14,11 +14,11 @@ test('the language can be switched in settings, it sticks after a reload, and sw
   await expectAccessible(page)
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Units and training', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('en')
 
   await page.getByRole('radio', { name: 'Slovensky' }).click()
-  await expect(page.getByRole('heading', { name: 'Jednotky a tréning', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nastavenia', level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Prehľad' })).toBeVisible()
 })
 

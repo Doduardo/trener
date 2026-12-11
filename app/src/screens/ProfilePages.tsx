@@ -155,7 +155,7 @@ export function ProfileSettings() {
     return () => clearTimeout(id)
   }, [savedAt])
   return (
-    <SubPage title={t('Jednotky a tréning')}>
+    <SubPage title={t('Nastavenia')}>
       <p className="-mt-2 mb-4 text-sm text-muted">{t('Zmeny sa ukladajú hneď, tlačidlo Uložiť netreba.')}</p>
       <section className="mb-6" aria-labelledby="theme-title">
         <h2 id="theme-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Vzhľad')}</h2>
