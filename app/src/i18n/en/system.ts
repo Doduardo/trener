@@ -28,6 +28,11 @@ const part: Part = {
     'Prihlás sa do svojho účtu.': 'Sign in to your account.',
     Heslo: 'Password',
     'Prihlásiť sa': 'Sign in',
+    alebo: 'or',
+    'Prihlasujem…': 'Signing you in…',
+    'Pokračovať cez Google': 'Continue with Google',
+    'Pre tento Google účet nie je vytvorený prístup. Požiadaj správcu o pridanie.': 'This Google account has no access yet. Ask the administrator to add it.',
+    'Prihlásenie cez Google sa nepodarilo. Skús to znova.': 'Signing in with Google failed. Try again.',
     'Účet sa nedá vytvoriť v appke. Ak si zabudol heslo, zmeníš ho v správe projektu.': 'An account cannot be created in the app. If you forgot the password, change it in the project settings.',
     // Profile, settings
     'Tento týždeň': 'This week',

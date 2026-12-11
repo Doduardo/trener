@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { supabase } from '../sync/supabase'
+import { signInWithGoogle, supabase } from '../sync/supabase'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Inputs'
 import { t } from '../i18n'
@@ -13,12 +13,38 @@ function why(error: { message: string; status?: number }): string {
 }
 
 /** The only way in: an account made by the owner. There is no sign-up here. */
-export function Login() {
+export function Login({ problem }: { problem?: string | null } = {}) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
+  const [googleBusy, setGoogleBusy] = useState(false)
+  const [googleError, setGoogleError] = useState<string | undefined>(
+    problem === 'no_access'
+      ? t('Pre tento Google účet nie je vytvorený prístup. Požiadaj správcu o pridanie.')
+      : problem === 'offline'
+        ? t('Bez internetu sa prihlásiť nedá.')
+        : problem
+          ? t('Prihlásenie cez Google sa nepodarilo. Skús to znova.')
+          : undefined,
+  )
   const latch = useRef(false)
+
+  async function google() {
+    setGoogleBusy(true)
+    setGoogleError(undefined)
+    try {
+      const err = await signInWithGoogle()
+      if (err) {
+        setGoogleError(t('Prihlásenie cez Google sa nepodarilo. Skús to znova.'))
+        setGoogleBusy(false)
+      }
+      // otherwise the browser is already on its way to Google
+    } catch {
+      setGoogleError(t('Bez internetu sa prihlásiť nedá.'))
+      setGoogleBusy(false)
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -54,6 +80,17 @@ export function Login() {
         />
         <Button type="submit" size="lg" loading={busy} disabled={!email.trim() || !password}>{t('Prihlásiť sa')}</Button>
       </form>
+      <div className="my-5 flex items-center gap-3 text-sm text-muted" aria-hidden>
+        <span className="h-px flex-1 bg-border" />
+        {t('alebo')}
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <Button type="button" variant="secondary" size="lg" loading={googleBusy} onClick={() => void google()}>{t('Pokračovať cez Google')}</Button>
+      {googleError && (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          {googleError}
+        </p>
+      )}
       <p className="mt-6 text-sm text-muted">{t('Účet sa nedá vytvoriť v appke. Ak si zabudol heslo, zmeníš ho v správe projektu.')}</p>
     </main>
   )

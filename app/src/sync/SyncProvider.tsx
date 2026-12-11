@@ -6,7 +6,7 @@ import { Login } from '../screens/Login'
 import { ChooseSide, Splash } from '../screens/ChooseSide'
 import { bootstrap, getSyncStatus, syncOnce, wipeData } from './engine'
 import type { BootstrapResult } from './engine'
-import { storedUser, supabase, supabaseRemote, syncConfigured, SyncError } from './supabase'
+import { completeOAuthRedirect, returningFromOAuth, storedUser, supabase, supabaseRemote, syncConfigured, SyncError } from './supabase'
 import { t } from '../i18n'
 
 export interface SyncApi {
@@ -50,6 +50,21 @@ export function AuthGate({ children }: { children: ReactNode }) {
 function Gate({ children }: { children: ReactNode }) {
   // The stored session decides, not the network: the app must open in a gym with no signal
   const [user, setUser] = useState(storedUser)
+  // Coming back from Google: the code in the address is exchanged for a session before anything is shown
+  const [returning, setReturning] = useState(returningFromOAuth)
+  const [oauthProblem, setOauthProblem] = useState<string | null>(null)
+  useEffect(() => {
+    if (!returning) return
+    let live = true
+    void completeOAuthRedirect().then((problem) => {
+      if (!live) return
+      setOauthProblem(problem)
+      setReturning(false)
+    })
+    return () => {
+      live = false
+    }
+  }, [returning])
   useEffect(() => {
     const { data } = supabase().auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') setUser(null)
@@ -57,7 +72,8 @@ function Gate({ children }: { children: ReactNode }) {
     })
     return () => data.subscription.unsubscribe()
   }, [])
-  if (!user) return <Login />
+  if (returning && !user) return <Splash text={t('Prihlasujem…')} />
+  if (!user) return <Login problem={oauthProblem} />
   return (
     <Account key={user.id} user={user}>
       {children}

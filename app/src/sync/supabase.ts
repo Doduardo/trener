@@ -16,7 +16,8 @@ export function supabase(): SupabaseClient {
   // The anon key is public by design; what protects the data is the login and the row level security
   client ??= createClient(url!, anonKey!, {
     // The address bar belongs to the router (#/…), so never look for a login token in it
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'treningovy-dennik-auth' },
+    // PKCE: Google sends the person back with ?code=… before the #, so the router's hash stays free (see completeOAuthRedirect)
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce', storageKey: 'treningovy-dennik-auth' },
   })
   return client
 }
@@ -31,6 +32,48 @@ export function storedUser(): { id: string; email: string } | null {
   } catch {
     return null
   }
+}
+
+/** Where Google (through Supabase) sends the person back to: this page, without the #route. Must be in the project's redirect list. */
+const returnUrl = () => window.location.origin + window.location.pathname
+
+/** Leaves for Google's sign-in page. Resolves with an error only when it could not even leave. */
+export async function signInWithGoogle(): Promise<{ message: string } | null> {
+  const { error } = await supabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnUrl() } })
+  return error ?? null
+}
+
+const OAUTH_PARAMS = ['code', 'error', 'error_description']
+const hasOAuthParams = () => OAUTH_PARAMS.some((k) => new URLSearchParams(window.location.search).has(k))
+
+/** True when this page load is the return from Google, with a code or an error still in the address. */
+export const returningFromOAuth = () => syncConfigured && hasOAuthParams()
+
+let finishing: Promise<string | null> | null = null
+
+/**
+ * Turns the code in the address into a stored session, then removes it from the address.
+ * Resolves to a message when Google or Supabase refused, otherwise null. Safe to call twice (the code works once).
+ */
+export function completeOAuthRedirect(): Promise<string | null> {
+  finishing ??= (async () => {
+    const params = new URLSearchParams(window.location.search)
+    const refused = params.get('error_description') ?? params.get('error')
+    const code = params.get('code')
+    // Drop the code from the address at once, so a reload never tries it again
+    for (const k of OAUTH_PARAMS) params.delete(k)
+    const rest = params.toString()
+    window.history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash)
+    if (refused) return /signups? not allowed|not allowed/i.test(refused) ? 'no_access' : 'failed'
+    if (!code) return null
+    try {
+      const { error } = await supabase().auth.exchangeCodeForSession(code)
+      return error ? 'failed' : null
+    } catch {
+      return 'offline'
+    }
+  })()
+  return finishing
 }
 
 export class SyncError extends Error {

@@ -37,6 +37,23 @@ runs on the phone alone, with no login.
   (the signed-in build against a fake server). Not covered by tests: the real server's row level security with a
   second account; check it in the Supabase dashboard (Authentication, Policies) or with a second test user.
 
+### Sign in with Google
+
+The login screen has a "Pokračovať cez Google" button. It needs setting up once, by the owner, outside the code:
+
+1. In Google Cloud Console create an OAuth client of type "Web application". As the authorised redirect URI give the
+   callback shown in Supabase (Authentication, Sign In / Providers, Google), which looks like
+   `https://<project>.supabase.co/auth/v1/callback`.
+2. In Supabase switch the Google provider on and paste the Client ID and secret there. The secret lives only in Supabase.
+3. In Supabase, Authentication, URL Configuration: set the Site URL to the app's address and add it to Redirect URLs
+   (for example `https://doduardo.github.io/trener/`, and `http://localhost:5173/` for development).
+4. Keep sign-ups switched off (Authentication, Sign In / Providers, "Allow new users to sign up"), so only accounts the owner
+   made can get in. A Google account with the same verified e-mail as an existing account signs in to that account and its data.
+   Any other Google account is refused with a sentence on the login screen.
+
+The app asks Supabase for the PKCE flow: Google sends the person back to the app's address with `?code=…` before the `#`,
+the app exchanges it for a session and removes it from the address.
+
 ## Import of workouts from CSV
 
 Profile, section Import: one CSV file (the export of the Hevy app) belongs to one client. The screen shows a preview

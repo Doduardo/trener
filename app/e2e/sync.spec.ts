@@ -17,7 +17,7 @@ interface Row {
 }
 
 function newServer() {
-  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0 }
+  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '' }
 }
 
 async function attach(page: Page, server: ReturnType<typeof newServer>) {
@@ -28,6 +28,23 @@ async function attach(page: Page, server: ReturnType<typeof newServer>) {
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
     if (server.down) return route.abort('failed')
     const json = (status: number, body: unknown) => route.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) })
+    if (url.pathname === '/auth/v1/authorize') {
+      // Google's page, skipped: straight back with a code, or refused like a project that does not allow new accounts
+      const back = new URL(url.searchParams.get('redirect_to') ?? '')
+      if (server.googleRefuses) {
+        back.searchParams.set('error', 'access_denied')
+        back.searchParams.set('error_description', 'Signups not allowed for this provider')
+      } else back.searchParams.set('code', 'fake-google-code')
+      server.googleSeen = url.searchParams.get('provider') + ':' + Boolean(url.searchParams.get('code_challenge'))
+      return route.fulfill({ status: 302, headers: { location: back.toString() } })
+    }
+    if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'pkce') {
+      const body = req.postDataJSON() as { auth_code?: string; code_verifier?: string }
+      if (body.auth_code !== 'fake-google-code' || !body.code_verifier) return json(400, { code: 'bad_code', error_code: 'bad_code', msg: 'bad code' })
+      server.logins++
+      const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'tester@example.com', app_metadata: { provider: 'google' }, user_metadata: {}, created_at: '2031-01-01T00:00:00Z' }
+      return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
+    }
     if (url.pathname === '/auth/v1/token') {
       const body = req.postDataJSON() as { password?: string }
       if (body.password !== PASSWORD) return json(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials', error: 'invalid_grant', error_description: 'Invalid login credentials' })
@@ -166,4 +183,33 @@ test('signing out with "delete from this device" empties the phone, signing in b
   // and nothing was duplicated on the way back
   expect(server.rows.filter((r) => r.tbl === 'clients' && r.data.is_self === true)).toHaveLength(1)
   expect(clientNames(server).filter((n) => n === 'Návrat Cyril')).toHaveLength(1)
+})
+
+test('Google: the button goes to Google and back, the session is made from the code, and the address is cleaned', async ({ page }) => {
+  const server = newServer()
+  await attach(page, server)
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Pokračovať cez Google' })).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Pokračovať cez Google' }).click()
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+  expect(server.googleSeen).toBe('google:true')
+  expect(page.url()).not.toContain('code=')
+  // stays signed in after a reload, with no new login
+  const logins = server.logins
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+  expect(server.logins).toBe(logins)
+})
+
+test('Google: an account the project does not allow gets a sentence, not a broken page', async ({ page, problems }) => {
+  const server = newServer()
+  server.googleRefuses = true
+  await attach(page, server)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Pokračovať cez Google' }).click()
+  await expect(page.getByText('Pre tento Google účet nie je vytvorený prístup.')).toBeVisible()
+  expect(page.url()).not.toContain('error')
+  await expectAccessible(page)
+  problems.length = 0
 })
