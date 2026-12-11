@@ -30,11 +30,18 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
                 aria-current={on ? 'page' : undefined}
                 onClick={() => onChange(id)}
                 className={[
-                  'flex h-full w-full flex-col items-center justify-center gap-1 text-xs transition-colors active:bg-surface-2',
+                  'group flex h-full w-full flex-col items-center justify-center gap-1 text-xs outline-none transition-colors',
                   on ? 'font-bold text-accent' : 'font-medium text-text',
                 ].join(' ')}
               >
-                <span className={['flex h-7 w-14 items-center justify-center rounded-pill transition-colors', on ? 'bg-accent-soft' : ''].join(' ')}>
+                <span
+                  className={[
+                    'flex h-7 w-14 items-center justify-center rounded-pill transition-colors',
+                    // hover and the keyboard focus ring sit on the pill around the icon, not on the whole button
+                    'group-focus-visible:ring-2 group-focus-visible:ring-accent',
+                    on ? 'bg-accent-soft' : 'group-hover:bg-surface-2 group-active:bg-surface-2',
+                  ].join(' ')}
+                >
                   <Icon className="size-6" strokeWidth={on ? 2.5 : 2} aria-hidden />
                 </span>
                 {t(label)}
