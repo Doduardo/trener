@@ -36,6 +36,7 @@ import { TabPanel, Tabs } from '../ui/Tabs'
 import { WorkoutCard, WorkoutList } from '../ui/WorkoutList'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
+import { clientName } from '../i18n/clientName'
 
 type Kind = 'payment' | 'writeoff'
 type TabId = 'prehlad' | 'rutiny' | 'historia' | 'platby'
@@ -325,7 +326,7 @@ export function ClientDetail() {
         </div>
       </div>
       <header className="mb-4">
-        <h1 className="break-words text-[28px] font-bold leading-9">{client.name}</h1>
+        <h1 className="break-words text-[28px] font-bold leading-9">{clientName(client)}</h1>
         <p className="tnum text-sm text-muted">{statsText}</p>
       </header>
 
@@ -538,7 +539,7 @@ export function ClientDetail() {
         onDone={say}
       />
 
-      <BottomSheet open={sheet === 'more'} onClose={() => setSheet(null)} title={client.name}>
+      <BottomSheet open={sheet === 'more'} onClose={() => setSheet(null)} title={clientName(client)}>
         <div className="flex flex-col gap-2">
           {!client.archived && (
             <Button variant="secondary" size="lg" onClick={() => setSheet('archive')}>{t('Archivovať klienta')}</Button>

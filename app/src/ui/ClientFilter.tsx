@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { setCurrentClient } from '../data/clients'
 import type { Client } from '../data/types'
 import { t } from '../i18n'
+import { clientName } from '../i18n/clientName'
 
 export const ALL_CLIENTS = 'all'
 export const TRAINING_FILTER = 'training-filter'
@@ -49,7 +50,7 @@ export function ClientFilter({ clients, value, onChange, label }: { clients: Cli
   if (!clients || clients.length < 2) return null
   return (
     <div role="group" aria-label={label} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-      {[{ id: ALL_CLIENTS, name: t('Všetci') }, ...clients.map((c) => ({ id: c.id, name: c.name }))].map((o) => {
+      {[{ id: ALL_CLIENTS, name: t('Všetci') }, ...clients.map((c) => ({ id: c.id, name: clientName(c) }))].map((o) => {
         const on = o.id === value
         return (
           <button

@@ -15,6 +15,7 @@ import { TextArea, useDraft } from '../ui/Inputs'
 import { ExerciseCard, formatClock, RpePicker, SetRow, SetTypePicker, useTick } from '../ui/Workout'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
+import { clientName } from '../i18n/clientName'
 
 type Invalid = Record<string, 'weight' | 'reps' | 'time'>
 
@@ -167,7 +168,7 @@ export function WorkoutScreen() {
       <div className="sticky top-0 z-10 -mx-4 mb-3 bg-bg px-4 pb-2 pt-2">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            <ActiveWorkoutBanner client={client?.name ?? ''} elapsed={formatClock((Date.now() - workout.started_at) / 1000)} />
+            <ActiveWorkoutBanner client={client ? clientName(client) : ''} elapsed={formatClock((Date.now() - workout.started_at) / 1000)} />
           </div>
           <Button onClick={() => navigate('/workout/finish')}>{t('Dokončiť')}</Button>
         </div>
@@ -202,6 +203,7 @@ export function WorkoutScreen() {
             <ExerciseCard
               key={ae.we.id}
               name={exName(ae.exercise.name)}
+              muscle={ae.exercise.muscle_primary}
               usesWeight={fieldsOf(ae.exercise.type).weight}
               timed={fieldsOf(ae.exercise.type).duration}
               note={ae.we.notes || undefined}

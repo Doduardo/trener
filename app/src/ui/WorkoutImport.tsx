@@ -9,6 +9,7 @@ import { plural } from '../lib/format'
 import { Button } from './Button'
 import { Field, SelectField } from './Inputs'
 import { lazyDate, t } from '../i18n'
+import { clientName } from '../i18n/clientName'
 
 const NEW = '__new__'
 const day = lazyDate({ day: 'numeric', month: 'numeric', year: 'numeric' })
@@ -139,7 +140,7 @@ export function WorkoutImportSection() {
             label={t('Komu patria tieto tréningy')}
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
-            options={[{ value: NEW, label: t('Nový klient…') }, ...(clients ?? []).map((c) => ({ value: c.id, label: c.is_self ? c.name + t(' (tvoj tréning)') : c.name }))]}
+            options={[{ value: NEW, label: t('Nový klient…') }, ...(clients ?? []).map((c) => ({ value: c.id, label: c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name }))]}
           />
           {clientId === NEW && <Field label={t('Meno nového klienta')} value={newName} maxLength={80} autoComplete="off" onChange={(e) => setNewName(e.target.value)} />}
 

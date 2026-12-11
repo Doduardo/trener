@@ -6,6 +6,7 @@ import { Button } from './Button'
 import { Field, RadioList, SelectField } from './Inputs'
 import { t } from '../i18n'
 import { muscleLabel, equipLabel } from '../i18n/exercises'
+import { syncConfigured } from '../sync/supabase'
 
 /** Name, muscle group, equipment and what a set records. The type is fixed after creation. */
 export function ExerciseForm({
@@ -25,10 +26,14 @@ export function ExerciseForm({
   const [muscle, setMuscle] = useState(initial?.muscle_primary ?? MUSCLES[0])
   const [equipment, setEquipment] = useState(initial?.equipment ?? EQUIPMENT[0])
   const [type, setType] = useState<ExerciseInput['type']>(initial?.type ?? 'weight_reps')
+  const [share, setShare] = useState(true)
   const [error, setError] = useState<{ name?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
   // Set at once, before the screen redraws, so two taps in the same instant save only once
   const latch = useRef(false)
+
+  // Only when making a new exercise on a phone that has an account: it can be offered to the other accounts
+  const shareable = syncConfigured && !lockType
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -41,7 +46,7 @@ export function ExerciseForm({
     latch.current = true
     setBusy(true)
     try {
-      await onSubmit({ name, muscle_primary: muscle, equipment, type })
+      await onSubmit({ name, muscle_primary: muscle, equipment, type, share: shareable && share })
     } catch (err) {
       latch.current = false
       setBusy(false)
@@ -56,6 +61,15 @@ export function ExerciseForm({
       <SelectField label={t('Hlavná svalová skupina')} value={muscle} onChange={(e) => setMuscle(e.target.value)} options={MUSCLES.map((m) => ({ value: m, label: muscleLabel(m) }))} />
       <SelectField label={t('Náradie')} value={equipment} onChange={(e) => setEquipment(e.target.value)} options={EQUIPMENT.map((q) => ({ value: q, label: equipLabel(q) }))} />
       <RadioList label={t('Čo sa v sérii zapisuje')} value={type} onChange={setType} options={CUSTOM_TYPES.map((o) => ({ ...o, label: t(o.label), hint: t(o.hint) }))} disabled={lockType} />
+      {shareable && (
+        <label className="flex items-start gap-3 rounded-md bg-surface-2 p-3">
+          <input type="checkbox" className="mt-1 size-5" checked={share} onChange={(e) => setShare(e.target.checked)} />
+          <span>
+            <span className="block font-semibold">{t('Zdieľať s ostatnými účtami')}</span>
+            <span className="block text-sm text-muted">{t('Názov cviku uvidia a budú ho môcť použiť aj ostatné účty. Tvoji klienti a tréningy ostanú súkromné.')}</span>
+          </span>
+        </label>
+      )}
       {lockType && <p className="-mt-2 text-sm text-muted">{t('Typ sa po vytvorení nedá zmeniť, aby sa nepomiešali staré série.')}</p>}
       {error.form && (
         <p role="alert" className="text-sm text-danger">

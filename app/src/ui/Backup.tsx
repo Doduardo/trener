@@ -10,6 +10,7 @@ import { Button } from './Button'
 import { BottomSheet } from './Chrome'
 import { Field, RadioList, SelectField } from './Inputs'
 import { lazyDate, t } from '../i18n'
+import { clientName } from '../i18n/clientName'
 
 const when = lazyDate({ day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -219,7 +220,7 @@ export function BackupSection() {
       <Card title={t('Tabuľka (CSV)')}>
         <p className="mb-3 text-sm text-muted">{t('Každá odcvičená séria v jednom riadku, na otvorenie v Exceli alebo Tabuľkách. Váhy sú vždy v kilogramoch. Z tabuľky sa dáta nedajú obnoviť.')}</p>
         <div className="flex flex-col gap-3">
-          <SelectField label={t('Koho tréningy')} value={csvClient} onChange={(e) => setCsvClient(e.target.value)} options={[{ value: 'all', label: t('Všetci') }, ...(clients ?? []).map((c) => ({ value: c.id, label: c.is_self ? c.name + t(' (tvoj tréning)') : c.name }))]} />
+          <SelectField label={t('Koho tréningy')} value={csvClient} onChange={(e) => setCsvClient(e.target.value)} options={[{ value: 'all', label: t('Všetci') }, ...(clients ?? []).map((c) => ({ value: c.id, label: c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name }))]} />
           <Button variant="secondary" size="lg" loading={working} onClick={() => void makeCsv()}>
             <FileSpreadsheet className="size-4" aria-hidden />{' '}{t('Pripraviť tabuľku')}</Button>
         </div>

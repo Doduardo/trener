@@ -12,6 +12,7 @@ import { Button } from '../ui/Button'
 import { BottomSheet } from '../ui/Chrome'
 import { Field, TextArea } from '../ui/Inputs'
 import { t } from '../i18n'
+import { clientName } from '../i18n/clientName'
 
 /** Everything about a plan in one place: name, length, start, and what is trained on which day of which week. */
 export function PlanEditor() {
@@ -356,7 +357,7 @@ function CopyPlanForm({ planId, fromClient, onDone }: { planId: string; fromClie
               checked={picked.includes(c.id)}
               onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((x) => x !== c.id))}
             />
-            <span className="min-w-0 truncate">{c.is_self ? c.name + t(' (tvoj tréning)') : c.name}</span>
+            <span className="min-w-0 truncate">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>
           </label>
         ))}
       </fieldset>

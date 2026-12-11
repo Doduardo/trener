@@ -12,6 +12,7 @@ import { Button } from './Button'
 import { BottomSheet } from './Chrome'
 import { Field, SelectField } from './Inputs'
 import { t } from '../i18n'
+import { clientName } from '../i18n/clientName'
 
 /** A scheduled workout being changed. `date` is yyyy-mm-dd. */
 export interface ScheduledEdit {
@@ -116,7 +117,7 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
             setPickedClient(e.target.value)
             setPickedRoutine('')
           }}
-          options={clients.map((c) => ({ value: c.id, label: c.is_self ? c.name + t(' (tvoj tréning)') : c.name }))}
+          options={clients.map((c) => ({ value: c.id, label: c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name }))}
         />
       )}
       {noRoutines ? (

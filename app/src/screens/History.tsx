@@ -14,6 +14,7 @@ import { firstDayOf, MonthCalendar } from '../ui/MonthCalendar'
 import { WorkoutList } from '../ui/WorkoutList'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
+import { clientName } from '../i18n/clientName'
 
 const PAGE = 50
 /** Searching and the calendar look at far more than one page. */
@@ -50,7 +51,7 @@ export function History() {
   const needle = foldName(query)
   const wide = view === 'calendar' || needle !== ''
   const clients = useLiveQuery(() => listClients(), [])
-  const names = useLiveQuery(async () => new Map((await db.clients.toArray()).map((c) => [c.id, c.name])), [])
+  const names = useLiveQuery(async () => new Map((await db.clients.toArray()).map((c) => [c.id, clientName(c)])), [])
   // A client that is gone or archived since the choice was saved falls back to everyone
   const filter = clients && chosen !== ALL && !clients.some((c) => c.id === chosen) ? ALL : chosen
   const reach = wide ? WIDE : limit
@@ -115,7 +116,7 @@ export function History() {
 
       {several && clients && (
         <div role="group" aria-label={t('Čí tréningy zobraziť')} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {[{ id: ALL, name: t('Všetci') }, ...clients.map((c) => ({ id: c.id, name: c.name }))].map((o) => {
+          {[{ id: ALL, name: t('Všetci') }, ...clients.map((c) => ({ id: c.id, name: clientName(c) }))].map((o) => {
             const on = o.id === filter
             return (
               <button

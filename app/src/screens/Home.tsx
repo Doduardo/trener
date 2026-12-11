@@ -13,6 +13,7 @@ import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { formatClock, useTick } from '../ui/Workout'
 import { t } from '../i18n'
+import { clientName } from '../i18n/clientName'
 
 /** S01: the coach's first look. Who trains today and what is coming, who needs attention, the latest workouts. */
 export function Home() {
@@ -23,7 +24,7 @@ export function Home() {
   const overview = useCoachOverview()
   const today = useToday()
   const latest = useLiveQuery(() => listAllWorkouts(3), [])
-  const names = useLiveQuery(async () => new Map((await listClients(true)).map((c) => [c.id, c.name])), [])
+  const names = useLiveQuery(async () => new Map((await listClients(true)).map((c) => [c.id, clientName(c)])), [])
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [todayDay] = useState(() => dayOfDate(new Date()))
@@ -64,7 +65,7 @@ export function Home() {
                 <li key={c.id + sn.plan_id + sn.routine_id}>
                   <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-lg bg-accent-soft p-3 text-left">
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-accent">{c.is_self ? c.name + t(' (tvoj tréning)') : c.name}</span>
+                      <span className="block truncate text-sm font-semibold text-accent">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>
                       <span className="block break-words text-base font-semibold">{sn.routine_name}</span>
                       <span className="block text-sm text-muted">
                         {sn.single ? (sn.time ? sn.time + ' · ' : '') + t('Naplánovaný tréning') : sn.plan_name + t(', týždeň ') + sn.week}
@@ -94,7 +95,7 @@ export function Home() {
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-base font-semibold">{sn.routine_name}</span>
-                        <span className="block truncate text-sm text-muted">{c.is_self ? c.name + t(' (tvoj tréning)') : c.name}</span>
+                        <span className="block truncate text-sm text-muted">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>
                       </span>
                     </>
                   )

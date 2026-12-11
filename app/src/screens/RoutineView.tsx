@@ -12,6 +12,7 @@ import { fmtSetTime, plural } from '../lib/format'
 import { Button } from '../ui/Button'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
+import { MuscleIcon } from '../ui/MuscleIcon'
 
 const TYPE_NAME: Record<SetType, string> = { normal: '', warm_up: 'zahrievacia', drop: 'drop', failure: 'do zlyhania' }
 
@@ -42,7 +43,7 @@ export function RoutineView() {
     if (!r) return null
     const exercises = await loadExercises(r.exercises.map((e) => e.exercise_id))
     const client = (await listClients(true)).find((c) => c.id === r.client_id)
-    return { routine: r, names: new Map(exercises.map((e) => [e.id, exName(e.name)])), client }
+    return { routine: r, names: new Map(exercises.map((e) => [e.id, exName(e.name)])), muscles: new Map(exercises.map((e) => [e.id, e.muscle_primary])), client }
   }, [id])
 
   const back = (
@@ -64,7 +65,7 @@ export function RoutineView() {
       </main>
     )
 
-  const { routine, names, client } = data
+  const { routine, names, muscles, client } = data
   const sets = routine.exercises.reduce((n, e) => n + e.sets.length, 0)
   return (
     <main className="pt-2">
@@ -94,7 +95,10 @@ export function RoutineView() {
       <ol className="mt-6 flex flex-col gap-3" aria-label={t('Cviky v rutine')}>
         {routine.exercises.map((e, i) => (
           <li key={i} className="rounded-lg bg-surface p-3 shadow-card">
-            <h2 className="break-words text-base font-semibold">{names.get(e.exercise_id) ?? t('Cvik')}</h2>
+            <div className="flex items-center gap-3">
+              <MuscleIcon muscle={muscles.get(e.exercise_id) ?? ''} className="size-10" />
+              <h2 className="min-w-0 break-words text-base font-semibold">{names.get(e.exercise_id) ?? t('Cvik')}</h2>
+            </div>
             {e.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{e.notes}</p>}
             <ol className="mt-2 flex flex-col gap-1" aria-label={t('Série')}>
               {e.sets.map((s, j) => (

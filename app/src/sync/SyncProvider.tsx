@@ -6,7 +6,8 @@ import { Login } from '../screens/Login'
 import { ChooseSide, Splash } from '../screens/ChooseSide'
 import { bootstrap, getSyncStatus, syncOnce, wipeData } from './engine'
 import type { BootstrapResult } from './engine'
-import { completeOAuthRedirect, returningFromOAuth, storedUser, supabase, supabaseRemote, syncConfigured, SyncError } from './supabase'
+import { completeOAuthRedirect, returningFromOAuth, storedUser, supabase, supabaseRemote, supabaseSharedRemote, syncConfigured, SyncError } from './supabase'
+import { syncShared } from './shared'
 import { t } from '../i18n'
 
 export interface SyncApi {
@@ -113,6 +114,7 @@ function Account({ user, children }: { user: { id: string; email: string }; chil
 
 function Syncing({ user, children }: { user: { id: string; email: string }; children: ReactNode }) {
   const remote = useMemo(() => supabaseRemote(), [])
+  const shared = useMemo(() => supabaseSharedRemote(), [])
   const [syncing, setSyncing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [offline, setOffline] = useState(false)
@@ -130,6 +132,8 @@ function Syncing({ user, children }: { user: { id: string; email: string }; chil
     let ok = false
     try {
       await syncOnce(db, remote)
+      // the exercises shared between accounts: a bonus, so a failure there never makes the sync fail
+      await syncShared(shared, user.id)
       ok = true
       setPrimed(true)
       setError(null)

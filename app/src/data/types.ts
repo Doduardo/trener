@@ -47,6 +47,8 @@ export interface Exercise {
   equipment: string
   type: ExerciseType
   is_custom: boolean
+  /** 'mine': published to the shared list by this account; 'theirs': copied from another account's shared exercise */
+  share?: 'mine' | 'theirs'
   archived: boolean
   created_at: number
   updated_at: number

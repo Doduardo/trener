@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Remote, RemoteRow } from './engine'
+import type { SharedRemote, SharedRow } from './shared'
 import { t } from '../i18n'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -109,6 +110,24 @@ export function supabaseRemote(): Remote {
       const { data, error } = await q
       if (error) fail(error)
       return (data ?? []) as RemoteRow[]
+    },
+  }
+}
+
+/** The `shared_exercises` table (see supabase/0002_shared_exercises.sql). */
+export function supabaseSharedRemote(): SharedRemote {
+  const sb = supabase()
+  return {
+    async push(rows) {
+      const { error } = await sb.from('shared_exercises').upsert(rows, { onConflict: 'id' })
+      if (error) fail(error)
+    },
+    async pull(since, limit) {
+      let q = sb.from('shared_exercises').select('id,owner_id,name,muscle_primary,equipment,type,updated_at').order('updated_at', { ascending: true }).limit(limit)
+      if (since) q = q.gt('updated_at', since)
+      const { data, error } = await q
+      if (error) fail(error)
+      return (data ?? []) as SharedRow[]
     },
   }
 }

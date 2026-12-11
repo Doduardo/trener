@@ -135,7 +135,7 @@ export async function hasUserData(db: CoachDb): Promise<boolean> {
   if (clients.some((c) => !c.is_self)) return true
   const self = clients.find((c) => c.is_self)
   if (self && (self.name !== 'Ja' || self.notes !== '')) return true
-  return (await db.exercises.toArray()).some((e) => e.is_custom)
+  return (await db.exercises.toArray()).some((e) => e.is_custom && e.share !== 'theirs')
 }
 
 /** Queue every row for sending (as if it had just been edited). */

@@ -17,7 +17,7 @@ interface Row {
 }
 
 function newServer() {
-  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '' }
+  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '', shared: [] as Record<string, string>[] }
 }
 
 async function attach(page: Page, server: ReturnType<typeof newServer>) {
@@ -53,6 +53,21 @@ async function attach(page: Page, server: ReturnType<typeof newServer>) {
       return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
     }
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors })
+    if (url.pathname === '/rest/v1/shared_exercises') {
+      if (req.method() === 'GET') {
+        const since = url.searchParams.get('updated_at')?.replace(/^gt\./, '')
+        return json(200, server.shared.filter((r) => !since || r.updated_at > since))
+      }
+      if (req.method() === 'POST') {
+        for (const r of req.postDataJSON() as Record<string, string>[]) {
+          const row = { ...r, owner_id: '11111111-1111-4111-8111-111111111111', updated_at: '2031-02-01T00:00:' + String(server.clock++ % 60).padStart(2, '0') + 'Z' }
+          const i = server.shared.findIndex((x) => x.id === r.id)
+          if (i >= 0) server.shared[i] = row
+          else server.shared.push(row)
+        }
+        return route.fulfill({ status: 201, headers: cors, body: '' })
+      }
+    }
     if (url.pathname === '/rest/v1/records') {
       if (req.method() === 'GET') {
         const since = url.searchParams.get('synced_at')?.replace(/^gt\./, '')
@@ -212,4 +227,35 @@ test('Google: an account the project does not allow gets a sentence, not a broke
   expect(page.url()).not.toContain('error')
   await expectAccessible(page)
   problems.length = 0
+})
+
+test('shared exercises: another account\'s exercise shows up, and a new one can be shared', async ({ page }) => {
+  const server = newServer()
+  server.shared.push({ id: 'other-1', owner_id: '22222222-2222-4222-8222-222222222222', name: 'Cudzí cvik na lopatky', muscle_primary: 'Chrbát', equipment: 'Kladka', type: 'weight_reps', updated_at: '2031-01-15T00:00:00Z' })
+  await attach(page, server)
+  await page.goto('/')
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('cudzí cvik')
+  await expect(page.getByText('Cudzí cvik na lopatky')).toBeVisible()
+  await expect(page.getByText(/Chrbát · Kladka · zdieľaný/)).toBeVisible()
+
+  // a new exercise is offered to the others by default, and can be kept private
+  await page.getByRole('button', { name: 'Vlastný' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('Názov', { exact: true }).fill('Môj spoločný cvik')
+  await expect(form.getByRole('checkbox', { name: /Zdieľať s ostatnými účtami/ })).toBeChecked()
+  await expectAccessible(page)
+  await form.getByRole('button', { name: 'Vytvoriť cvik' }).click()
+  await expect.poll(() => server.shared.map((r) => r.name)).toContain('Môj spoločný cvik')
+
+  await page.getByRole('button', { name: 'Vlastný' }).click()
+  await form.getByLabel('Názov', { exact: true }).fill('Môj súkromný cvik')
+  await form.getByRole('checkbox', { name: /Zdieľať s ostatnými účtami/ }).uncheck()
+  await form.getByRole('button', { name: 'Vytvoriť cvik' }).click()
+  await expect(page.getByText('Môj súkromný cvik')).toBeVisible()
+  await page.waitForTimeout(1500)
+  expect(server.shared.map((r) => r.name)).not.toContain('Môj súkromný cvik')
 })

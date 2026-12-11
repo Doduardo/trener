@@ -15,6 +15,7 @@ import { BottomSheet } from '../ui/Chrome'
 import { Field, sanitize, TextArea } from '../ui/Inputs'
 import { decimalMark, t } from '../i18n'
 import { exName } from '../i18n/exercises'
+import { MuscleIcon } from '../ui/MuscleIcon'
 
 type Sheet = 'edit' | 'delete' | { set: string } | null
 
@@ -167,7 +168,10 @@ export function WorkoutDetail() {
           let worked = 0
           return (
             <article key={we.id} className="rounded-lg bg-surface p-3 shadow-card">
-              <h2 className="break-words text-base font-semibold">{exName(exercise.name)}</h2>
+              <div className="flex items-center gap-3">
+                <MuscleIcon muscle={exercise.muscle_primary} className="size-10" />
+                <h2 className="min-w-0 break-words text-base font-semibold">{exName(exercise.name)}</h2>
+              </div>
               {we.notes && <p className="whitespace-pre-wrap break-words text-sm text-muted">{we.notes}</p>}
               <ul className="mt-2 flex flex-col">
                 {sets.map((s) => {

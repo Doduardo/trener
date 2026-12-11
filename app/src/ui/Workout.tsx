@@ -5,6 +5,7 @@ import { Button } from './Button'
 import { NumberInput } from './Inputs'
 import type { Draft } from './Inputs'
 import { decimalMark, t } from '../i18n'
+import { MuscleIcon } from './MuscleIcon'
 
 export function Badge({
   tone = 'neutral',
@@ -194,6 +195,7 @@ export function SetRow({
 
 export function ExerciseCard({
   name,
+  muscle,
   note,
   usesWeight,
   timed,
@@ -203,6 +205,7 @@ export function ExerciseCard({
   onMenu,
 }: {
   name: string
+  muscle?: string
   note?: string
   usesWeight: boolean
   timed?: boolean
@@ -213,8 +216,11 @@ export function ExerciseCard({
 }) {
   return (
     <section className="rounded-lg bg-surface p-3 shadow-card">
-      <header className="mb-2 flex items-start justify-between gap-2">
-        <h3 className="min-w-0 break-words pt-2.5 text-lg font-semibold leading-6">{name}</h3>
+      <header className="mb-2 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+          {muscle && <MuscleIcon muscle={muscle} className="size-11" />}
+          <h3 className="min-w-0 break-words text-lg font-semibold leading-6">{name}</h3>
+        </div>
         <button
           type="button"
           onClick={onMenu}

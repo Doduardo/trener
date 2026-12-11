@@ -48,3 +48,11 @@ test('dates, money and plurals follow the language', async ({ page }) => {
   await expect(page.getByText(/€45/).first()).toBeVisible()
   await expect(page.getByText(/2 workouts/).first()).toBeVisible()
 })
+
+test('the built-in "Ja" client is "Me" in English', async ({ page }) => {
+  await page.goto('/#/clients')
+  await expect(page.getByText('Ja (tvoj tréning)')).toBeVisible()
+  await page.addInitScript(() => localStorage.setItem('seria-language', 'en'))
+  await page.reload()
+  await expect(page.getByText('Me (your training)')).toBeVisible()
+})

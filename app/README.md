@@ -54,6 +54,18 @@ The login screen has a "Pokračovať cez Google" button. It needs setting up onc
 The app asks Supabase for the PKCE flow: Google sends the person back to the app's address with `?code=…` before the `#`,
 the app exchanges it for a session and removes it from the address.
 
+### Exercises shared between accounts
+
+The starter list is part of the app, so every account has it. A custom exercise can also be shared: when it is made, the
+form offers "Zdieľať s ostatnými účtami" (on by default on a phone with an account). Only the exercise's name, muscle,
+equipment and type go to the shared list; clients, workouts and payments never do. Every account copies new shared
+exercises into its own list the next time it syncs, unless a name is already there. Only the account that made an exercise
+can change it.
+
+One-time setup: run `supabase/0002_shared_exercises.sql` in the Supabase SQL editor. Until then the app works as before and
+the shared list is simply empty. Because sign-ups are off, the people who can see and add to the shared list are the
+accounts the owner made.
+
 ## Import of workouts from CSV
 
 Profile, section Import: one CSV file (the export of the Hevy app) belongs to one client. The screen shows a preview

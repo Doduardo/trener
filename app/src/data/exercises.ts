@@ -43,6 +43,8 @@ export interface ExerciseInput {
   muscle_primary: string
   equipment: string
   type: ExerciseType
+  /** Publish it to the list every account can use. Only when creating. */
+  share?: boolean
 }
 
 async function checked(input: ExerciseInput, ignoreId?: string): Promise<ExerciseInput> {
@@ -68,6 +70,7 @@ export async function createExercise(input: ExerciseInput): Promise<string> {
     equipment: v.equipment,
     type: v.type,
     is_custom: true,
+    ...(input.share ? { share: 'mine' as const } : {}),
     archived: false,
     created_at: t,
     updated_at: t,

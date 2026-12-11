@@ -15,6 +15,7 @@ import { ClientForm } from '../ui/ClientForm'
 import { CreditBadge } from '../ui/Credit'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import { t } from '../i18n'
+import { clientName } from '../i18n/clientName'
 
 type Sort = 'attention' | 'name' | 'recent'
 const SORTS: { value: Sort; label: string }[] = [
@@ -165,7 +166,7 @@ export function Clients() {
           <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface-2 p-3">
             <span className="min-w-0">
               <span className="block truncate text-base font-semibold">
-                {mine.client.name} <span className="text-sm font-normal text-muted">{t('(tvoj tréning)')}</span>
+                {clientName(mine.client)} <span className="text-sm font-normal text-muted">{t('(tvoj tréning)')}</span>
               </span>
               <span className="block text-sm text-muted">
                 {mine.activity.lastAt == null ? t('Zatiaľ bez tréningu') : t('Naposledy {when}', { when: fmtAgo(mine.activity.lastAt) })}

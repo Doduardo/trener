@@ -120,7 +120,7 @@ export function ExerciseBrowser({
                   <span className="block text-sm text-muted">
                     {muscleLabel(e.muscle_primary)} · {equipLabel(e.equipment)}
                     {fieldsOf(e.type).duration && t(' · na čas')}
-                    {e.is_custom && t(' · vlastný')}
+                    {e.is_custom && (e.share === 'theirs' ? t(' · zdieľaný') : t(' · vlastný'))}
                   </span>
                 </span>
                 {picking && (
@@ -193,7 +193,7 @@ export function ExerciseBrowser({
         )}
         {form?.mode === 'edit' && (
           <ExerciseForm
-            initial={form.exercise}
+            initial={{ name: form.exercise.name, muscle_primary: form.exercise.muscle_primary, equipment: form.exercise.equipment, type: form.exercise.type }}
             lockType
             submitLabel={t('Uložiť')}
             onSubmit={async (v) => {
