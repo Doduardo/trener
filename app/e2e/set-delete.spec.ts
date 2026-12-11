@@ -141,12 +141,16 @@ test('the rest banner hides itself shortly after it ends, and does not cover the
   await expect(add).toBeVisible()
 })
 
-test('every exercise has its own rest: a chip under the name, off, a preset or any time', async ({ page }) => {
+test('every exercise has its own rest: a chip under the name, a wheel with off, the usual one and times', async ({ page }) => {
   await startWith(page, /Drep s činkou/, 'drep s činkou')
   const chip = page.getByRole('button', { name: /^Oddych: / }).first()
   await expect(chip).toContainText('1:30') // the usual one from settings
-  await chip.click()
-  await page.getByRole('dialog').getByRole('radio', { name: '2:00' }).click()
+  const pick = async (label: string) => {
+    await chip.click()
+    await page.getByRole('dialog').getByRole('option', { name: label, exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Hotovo' }).click()
+  }
+  await pick('2:00')
   await expect(chip).toContainText('2:00')
 
   // a ticked set starts that rest, not the usual one
@@ -156,8 +160,7 @@ test('every exercise has its own rest: a chip under the name, off, a preset or a
   await expect(page.getByRole('timer', { name: 'Časovač oddychu' })).toContainText(/1:5\d|2:00/)
 
   // off: no rest timer after the next set
-  await chip.click()
-  await page.getByRole('dialog').getByRole('radio', { name: 'Vypnutý' }).click()
+  await pick('Vypnutý')
   await expect(chip).toContainText('vypnutý')
   await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
   await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
@@ -167,13 +170,16 @@ test('every exercise has its own rest: a chip under the name, off, a preset or a
   await expect(page.getByRole('checkbox', { name: /^Hotovo, Séria 2/ }).first()).toBeChecked()
   await expect(page.getByRole('timer', { name: 'Časovač oddychu' })).toHaveCount(0)
 
-  // any time, and back to the usual one
+  // the keyboard moves the wheel; then back to the usual one
   await chip.click()
-  await page.getByRole('dialog').getByLabel('Iný čas').fill('0:45')
-  await page.getByRole('dialog').getByRole('button', { name: 'Použiť' }).click()
-  await expect(chip).toContainText('0:45')
-  await chip.click()
-  await page.getByRole('dialog').getByRole('radio', { name: /^Predvolený/ }).click()
+  const wheel = page.getByRole('dialog').getByRole('listbox', { name: 'Oddych po sérii' })
+  await wheel.focus()
+  await page.keyboard.press('ArrowDown') // off -> 0:05
+  await page.keyboard.press('ArrowDown') // 0:10
+  await expect(page.getByRole('dialog').getByRole('option', { name: '0:10', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('dialog').getByRole('button', { name: 'Hotovo' }).click()
+  await expect(chip).toContainText('0:10')
+  await pick('Predvolený (1:30)')
   await expect(chip).toContainText('1:30')
 })
 

@@ -137,7 +137,7 @@ export function NumberInput({ draft, label, kind = 'decimal', placeholder, done,
       className={[
         'tnum h-11 w-full min-w-0 rounded-sm text-center text-num font-semibold',
         'placeholder:font-normal placeholder:text-muted',
-        done ? 'bg-transparent text-text' : 'bg-surface-2 text-text',
+        done ? 'bg-transparent text-text' : 'border border-border-input bg-transparent text-text',
         invalid ? 'outline-2 outline-danger' : '',
       ].join(' ')}
     />

@@ -263,6 +263,8 @@ test('a single workout can be scheduled for a day, shows up on that day, can be 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: /Plán A/ }).first().click()
   const link = page.getByRole('dialog').getByRole('link', { name: 'Pridať do Google Kalendára' })
+  // the link is built once the saved gym address has been read, which can take a moment on a busy machine
+  await expect(link).toHaveAttribute('href', /location=/)
   const href = new URL((await link.getAttribute('href'))!)
   expect(href.origin + href.pathname).toBe('https://calendar.google.com/calendar/render')
   expect(href.searchParams.get('add')).toBe('klient@example.com')

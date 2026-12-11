@@ -10,10 +10,11 @@ import { allowExtraWeight } from '../data/exercises'
 import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkout, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
-import { fmtSet, fmtSetTime, fmtVolume, parseRest, parseSetTime } from '../lib/format'
+import { fmtSet, fmtSetTime, fmtVolume, parseSetTime } from '../lib/format'
 import { Button } from '../ui/Button'
 import { ActiveWorkoutBanner, BottomSheet, EmptyState, Toast } from '../ui/Chrome'
-import { Field, TextArea, useDraft } from '../ui/Inputs'
+import { TextArea, useDraft } from '../ui/Inputs'
+import { WheelPicker } from '../ui/WheelPicker'
 import { ExerciseCard, formatClock, RpePicker, SetRow, SetTypePicker, useTick } from '../ui/Workout'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
@@ -111,41 +112,21 @@ function MenuRow({ icon, danger, onClick, children }: { icon?: ReactNode; danger
 const restLabel = (own: number | null, usual: number) =>
   own === 0 ? t('Oddych: vypnutý') : t('Oddych: {time}', { time: fmtSetTime(own ?? usual) })
 
-const REST_PRESETS = [30, 45, 60, 90, 120, 180]
+// every 5 s up to 5 min, then every 15 s up to 10 min
+const REST_STEPS: number[] = [...Array.from({ length: 60 }, (_, i) => (i + 1) * 5), ...Array.from({ length: 20 }, (_, i) => 300 + (i + 1) * 15)]
 
-/** Choose the rest for one exercise: off, the usual one from settings, a few common times, or any time. */
+/** Choose the rest for one exercise on a wheel: the usual one from settings, off, or any time. Applied with "Hotovo". */
 function RestPicker({ current, defaultSeconds, onPick }: { current: number | null; defaultSeconds: number; onPick: (seconds: number | null) => void }) {
-  const [text, setText] = useState('')
-  const typed = parseRest(text)
-  const options: { value: number | null; label: string }[] = [
-    { value: 0, label: t('Vypnutý') },
-    { value: null, label: t('Predvolený ({time})', { time: fmtSetTime(defaultSeconds) }) },
-    ...REST_PRESETS.map((s) => ({ value: s as number | null, label: fmtSetTime(s) })),
-  ]
+  // a time from a routine that is not on the wheel (say 1:40) is added to it, so the wheel shows what is really set
+  const steps = current != null && current > 0 && !REST_STEPS.includes(current) ? [...REST_STEPS, current].sort((a, b) => a - b) : REST_STEPS
+  const values: (number | null)[] = [null, 0, ...steps]
+  const labels = [t('Predvolený ({time})', { time: fmtSetTime(defaultSeconds) }), t('Vypnutý'), ...steps.map((x) => fmtSetTime(x))]
+  const start = Math.max(0, values.indexOf(current))
+  const [index, setIndex] = useState(start === -1 ? 0 : start)
   return (
     <div className="flex flex-col gap-4">
-      <div role="radiogroup" aria-label={t('Oddych po sérii')} className="grid grid-cols-3 gap-2">
-        {options.map((o) => (
-          <button
-            key={String(o.value)}
-            type="button"
-            role="radio"
-            aria-checked={o.value === current}
-            onClick={() => onPick(o.value)}
-            className={['tnum min-h-11 rounded-md px-2 text-sm font-semibold', o.value === current ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-      <Field
-        label={t('Iný čas')}
-        value={text}
-        inputMode="numeric"
-        onChange={(e) => setText(e.target.value.replace(/[^\d:]/g, ''))}
-        error={text !== '' && typed == null ? t('Zadaj čas od 0:10 do 10:00, napríklad 1:30 alebo 90.') : undefined}
-      />
-      <Button disabled={typed == null} onClick={() => typed != null && onPick(typed)}>{t('Použiť')}</Button>
+      <WheelPicker label={t('Oddych po sérii')} items={labels} index={index} onChange={setIndex} />
+      <Button className="w-full" onClick={() => onPick(values[index] ?? null)}>{t('Hotovo')}</Button>
     </div>
   )
 }

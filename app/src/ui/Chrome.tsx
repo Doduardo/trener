@@ -162,7 +162,7 @@ export function BottomSheet({
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
-      className="m-0 mt-auto mb-0 w-full max-w-none rounded-t-lg bg-surface p-4 text-text shadow-pop backdrop:bg-black/50"
+      className="m-0 mt-auto mb-0 w-full max-w-none rounded-t-[24px] bg-surface p-4 text-text shadow-pop backdrop:bg-black/50"
       style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}
     >
       <div className="mx-auto max-w-[560px]">

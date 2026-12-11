@@ -202,7 +202,7 @@ export function SetRow({
       className={[
         'grid min-h-[52px] items-center gap-1.5 rounded-md px-1.5',
         gridCols(usesWeight, !!time),
-        done ? 'bg-success-soft' : 'bg-surface',
+        done ? 'bg-success-soft' : '',
       ].join(' ')}
     >
       <button
@@ -213,7 +213,7 @@ export function SetRow({
       >
         {letter || position}
       </button>
-      <span className="tnum truncate text-xs text-muted" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
+      <span className="tnum truncate text-center text-sm text-muted" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
         {previous ?? '-'}
       </span>
       {usesWeight && !time && (
@@ -276,8 +276,8 @@ export function SetRow({
         aria-label={t('Hotovo, ') + label}
         onClick={onToggle}
         className={[
-          'flex size-11 items-center justify-center rounded-md border-2 transition',
-          done ? 'border-success bg-success text-on-success' : 'border-border-input text-transparent',
+          'flex size-11 items-center justify-center rounded-md transition',
+          done ? 'bg-success text-on-success' : 'bg-surface-2 text-muted',
         ].join(' ')}
       >
         <Check className="size-5" aria-hidden />
@@ -359,9 +359,9 @@ export function ExerciseCard({
         </div>
       )}
       {note && <p className="mb-2 text-sm text-muted">{note}</p>}
-      <div className={['mb-1 grid gap-1.5 px-1.5 text-xs font-medium text-muted', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
+      <div className={['mb-1 grid gap-1.5 px-1.5 text-xs font-semibold uppercase tracking-wide text-muted', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>
-        <span>{t('Minule')}</span>
+        <span className="text-center">{t('Minule')}</span>
         {usesWeight && !timed && <span className="text-center">{unit}</span>}
         {timed && <span />}
         <span className="text-center">{timed ? t('Čas') : t('Opak.')}</span>
