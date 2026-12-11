@@ -9,6 +9,7 @@ import { plural } from '../lib/format'
 import { Button } from './Button'
 import { BottomSheet } from './Chrome'
 import { Field, RadioList, SelectField } from './Inputs'
+import { useSync } from '../sync/SyncProvider'
 import { lazyDate, t } from '../i18n'
 import { clientName } from '../i18n/clientName'
 
@@ -175,7 +176,9 @@ export function BackupSection() {
     setRestoreError(undefined)
   }
 
-  const stale = status != null && (status.lastBackupAt == null || Date.now() - status.lastBackupAt > 14 * 86_400_000) && status.changedSince > 0
+  // With an account the data is also on the server, so a missing file backup is no emergency
+  const synced = useSync() != null
+  const stale = !synced && status != null && (status.lastBackupAt == null || Date.now() - status.lastBackupAt > 14 * 86_400_000) && status.changedSince > 0
 
   return (
     <div className="flex flex-col gap-3">
@@ -183,8 +186,12 @@ export function BackupSection() {
         {status == null ? (
           t('Načítavam…')
         ) : status.lastBackupAt == null ? (
-          <>
-            <AlertTriangle className="mr-1 inline size-4 align-text-bottom" aria-hidden />{t('Zatiaľ si nezálohoval. Všetko je len v tomto telefóne: ak sa stratí alebo sa vymažú údaje prehliadača, história je preč.')}</>
+          synced ? (
+            t('Údaje sa ukladajú aj na server, takže na novom telefóne stačí prihlásiť sa. Záloha do súboru je navyše, napríklad keby sa niečo zmazalo omylom.')
+          ) : (
+            <>
+              <AlertTriangle className="mr-1 inline size-4 align-text-bottom" aria-hidden />{t('Zatiaľ si nezálohoval. Všetko je len v tomto telefóne: ak sa stratí alebo sa vymažú údaje prehliadača, história je preč.')}</>
+          )
         ) : (
           <>
             {t('Posledná záloha: {when} ({ago}).', { when: when.format(status.lastBackupAt), ago: ago(status.lastBackupAt) })}{' '}
@@ -211,7 +218,7 @@ export function BackupSection() {
       </Card>
 
       <Card title={t('Obnoviť zo zálohy')}>
-        <p className="mb-3 text-sm text-muted">{t('Pri novom telefóne alebo po strate údajov. Pred zmenou uvidíš, čo sa stane.')}</p>
+        <p className="mb-3 text-sm text-muted">{synced ? t('Po strate údajov alebo omyle. Na novom telefóne stačí prihlásiť sa. Pred zmenou uvidíš, čo sa stane.') : t('Pri novom telefóne alebo po strate údajov. Pred zmenou uvidíš, čo sa stane.')}</p>
         <input ref={picker} type="file" accept=".json,application/json" className="sr-only" aria-label={t('Vybrať súbor zálohy')} tabIndex={-1} onChange={(e) => { void onPick(e.target.files?.[0]); e.target.value = '' }} />
         <Button variant="secondary" size="lg" className="w-full" onClick={() => picker.current?.click()}>
           <Upload className="size-4" aria-hidden />{' '}{t('Vybrať súbor zálohy')}</Button>
@@ -252,7 +259,7 @@ export function BackupSection() {
           <p className="break-all text-sm text-muted">{fileName}</p>
           {restored ? (
             <>
-              <p>{t('Hotovo. Údaje sú v telefóne.')}</p>
+              <p>{t('Hotovo. Údaje sú obnovené.')}</p>
               <Button size="lg" onClick={closeRestore}>{t('Zavrieť')}</Button>
             </>
           ) : (

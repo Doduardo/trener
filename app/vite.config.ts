@@ -16,7 +16,7 @@ export default defineConfig({
       manifest: {
         name: 'Forge',
         short_name: 'Forge',
-        description: 'Systém pre tréningy, plánovanie a sledovanie výsledkov. Dáta zostávajú v tvojom telefóne.',
+        description: 'Systém pre tréningy, plánovanie a sledovanie výsledkov. Funguje aj bez internetu.',
         lang: 'sk',
         theme_color: '#0b0b0c',
         background_color: '#0b0b0c',

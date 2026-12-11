@@ -9,6 +9,7 @@ import { db } from '../data/db'
 import { dayOfDate, weekdayOfDay } from '../data/plans'
 import { useRestSeconds, useUnit } from '../hooks'
 import { fmtAgo, fmtSetTime } from '../lib/format'
+import { useSync } from '../sync/SyncProvider'
 import { AccountSection } from '../ui/Account'
 import { CoachNumbers, Stat } from '../ui/CoachNumbers'
 import { MonthCalendar } from '../ui/MonthCalendar'
@@ -89,6 +90,7 @@ export function Profile() {
   const unit = useUnit()
   const rest = useRestSeconds()
   const backup = useLiveQuery(() => getBackupStatus(), [])
+  const synced = useSync() != null
   return (
     <main className="pt-4">
       <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Profil')}</h1>
@@ -102,7 +104,7 @@ export function Profile() {
           icon={<HardDriveDownload className="size-5" />}
           title={t('Záloha a export')}
           hint={backup == null ? ' ' : backup.lastBackupAt == null ? t('Zatiaľ nezálohované') : t('Naposledy {when}', { when: fmtAgo(backup.lastBackupAt) })}
-          warn={backup != null && backup.lastBackupAt == null}
+          warn={!synced && backup != null && backup.lastBackupAt == null}
         />
         <Row to="/profile/import" icon={<Upload className="size-5" />} title={t('Import')} hint={t('Tréningy z CSV, viac klientov naraz')} />
       </ul>

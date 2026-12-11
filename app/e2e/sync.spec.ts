@@ -337,3 +337,14 @@ test('rest notification for a locked phone: turned on in settings, scheduled whe
   await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
   await expect.poll(() => server.alarms.filter((a) => a.id !== 'test')).toHaveLength(0)
 })
+
+test('with an account the backup page says the data is on the server, not that it is only on the phone', async ({ page }) => {
+  await attach(page, newServer())
+  await page.goto('/')
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+  await page.goto('/#/profile/backup')
+  await expect(page.getByText(/Údaje sa ukladajú aj na server/)).toBeVisible()
+  await expect(page.getByText(/Všetko je len v tomto telefóne/)).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
