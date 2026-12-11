@@ -1,26 +1,26 @@
-/* Forge palette: LIME #A8FF3E, ICE #EAF2FF, GRAPHITE #2A2F37, DEEP #0B0D12.
+/* Forge palette (premium fitness-tech, industrial minimalism): background #0B0B0C, card #16181C,
+   elevated #1E2126, accent #C6FF00, text #F7F7F4, secondary #A0A7AF, muted #6B737C, border #272B30.
    Dark is the brand look and the default. `data-theme="light"` on <html> gives the light variant
-   (lime is too pale for text on white, so light uses a darker green). */
+   (lime is too pale for text on white, so light uses a darker green). Lime is for the main button,
+   the active tab, progress and finished work only. No gradients, glows or heavy shadows. */
 
 :root {
   color-scheme: dark;
 
-  --bg: #0b0d12;
-  --bg-glow: radial-gradient(760px 460px at 105% -8%, rgba(168, 255, 62, .13), transparent 62%),
-    radial-gradient(640px 400px at -12% 2%, rgba(120, 160, 255, .09), transparent 60%);
-  --surface: #141922;
-  --surface-2: #1e252f;
-  --border: #2a2f37;
-  --border-input: #7c8798;
-  --text: #eaf2ff;
-  --text-muted: #9ba7b8;
-  --accent: #a8ff3e;
-  --on-accent: #0b0d12;
-  --accent-soft: #1f3010;
-  --danger: #ff7a70;
+  --bg: #0b0b0c;
+  --surface: #16181c;
+  --surface-2: #1e2126;
+  --border: #272b30;
+  --border-input: #6b737c;
+  --text: #f7f7f4;
+  --text-muted: #a0a7af;
+  --accent: #c6ff00;
+  --on-accent: #0b0b0c;
+  --accent-soft: #252d05;
+  --danger: #f87171;
   --on-danger: #2a0a07;
-  --danger-soft: #451c1a;
-  --success: #4ade80;
+  --danger-soft: #3f1b1b;
+  --success: #22c55e;
   --on-success: #04210f;
   --success-soft: #103a20;
   --warning: #fbbf24;
@@ -35,17 +35,18 @@
   --rpe-10: #f87171;
 
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-brand: 'Exo 2 Variable', 'Exo 2', 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-brand: 'Orbitron', 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-heading: 'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', Inter, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --radius-sm: 6px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
 
-  /* a faint glass edge instead of a drop shadow */
-  --shadow-card: 0 0 0 1px rgba(234, 242, 255, .06), inset 0 1px 0 rgba(234, 242, 255, .05);
-  --shadow-pop: 0 -10px 32px rgba(0, 0, 0, .55);
+  /* a thin border instead of a shadow */
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-pop: 0 4px 16px rgba(0, 0, 0, .4);
 
   --motion-fast: 120ms;
   --motion-base: 200ms;
@@ -64,7 +65,6 @@
   color-scheme: light;
 
   --bg: #f2f4f7;
-  --bg-glow: none;
   --surface: #ffffff;
   --surface-2: #e9ecf1;
   --border: #d9dde4;
@@ -89,21 +89,22 @@
   --rpe-8: #a16207;
   --rpe-9: #c2410c;
   --rpe-10: #b91c1c;
-  --shadow-card: 0 1px 2px rgba(11, 13, 18, .06), 0 1px 3px rgba(11, 13, 18, .08);
-  --shadow-pop: 0 -8px 28px rgba(11, 13, 18, .16);
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-pop: 0 4px 16px rgba(11, 13, 18, .16);
 }
 
 html {
   font-family: var(--font-sans);
   font-size: 16px;            /* inputs stay at 16px or more so iOS does not zoom on focus */
   line-height: 1.5;
-  background: var(--bg-glow, none) fixed, var(--bg);
+  background: var(--bg);
   color: var(--text);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
 /* numbers in sets, timers and tables line up */
-.tnum { font-variant-numeric: tabular-nums; }
+.tnum { font-family: var(--font-heading); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--font-heading); }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 

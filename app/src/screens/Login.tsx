@@ -69,7 +69,7 @@ export function Login({ problem }: { problem?: string | null } = {}) {
       <h1 className="mb-2">
         <Logo size="lg" />
       </h1>
-      <p className="mb-1 font-brand text-sm italic tracking-widest text-accent">Where progress is built.</p>
+      <p className="mb-1 font-heading text-base font-semibold text-text">Forge your progress.</p>
       <p className="mb-8 text-sm text-muted">{t('Systém pre tréningy, plánovanie a sledovanie výsledkov.')}</p>
       <h2 className="mb-4 text-lg font-semibold">{t('Prihlás sa do svojho účtu.')}</h2>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>

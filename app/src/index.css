@@ -4,7 +4,7 @@
 
 body {
   margin: 0;
-  background: transparent; /* the glow and colour are on <html> */
+  background: var(--bg);
   color: var(--text);
 }
 

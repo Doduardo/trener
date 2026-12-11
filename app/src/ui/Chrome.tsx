@@ -17,7 +17,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
   return (
     <nav
       aria-label={t('Hlavná navigácia')}
-      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface/90 shadow-pop backdrop-blur-md"
+      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface"
       style={{ paddingBottom: 'var(--safe-bottom)' }}
     >
       <ul className="mx-auto flex h-[60px] max-w-[560px] items-stretch">

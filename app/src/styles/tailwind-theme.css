@@ -30,6 +30,7 @@
 
   --font-sans: var(--font-sans);
   --font-brand: var(--font-brand);
+  --font-heading: var(--font-heading);
   --font-mono: var(--font-mono);
 
   --text-xs: 12px;     --text-xs--line-height: 16px;
