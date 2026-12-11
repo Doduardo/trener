@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getCredit, listClients, setCurrentClient } from '../data/clients'
 import { listWorkouts, startWorkout } from '../data/workouts'
-import { useActiveWorkout, useAgenda, useCredit, useCurrentClient, useRoutines, useStartRoutine, useUnit } from '../hooks'
+import { useActiveWorkout, useAgenda, useCredit, useCurrentClient, useStartRoutine, useUnit } from '../hooks'
 import { fmtDate, fmtDayMonth, fmtDuration, fmtTime, fmtVolume, plural, WEEKDAY_SHORT } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, ClientSwitcher } from '../ui/Chrome'
+import { ClientRoutines } from '../ui/ClientRoutines'
 import { CreditBadge, CreditCard } from '../ui/Credit'
 import { formatClock, useTick } from '../ui/Workout'
 
@@ -26,7 +27,6 @@ export function Home() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const last = useLiveQuery(async () => (client ? (await listWorkouts(client.id, 1))[0] : undefined), [client?.id])
-  const routines = useRoutines(client?.id)?.routines ?? []
   const routineStart = useStartRoutine(client?.id)
   const agenda = useAgenda(client?.id)
   useTick(1000, active != null)
@@ -136,7 +136,7 @@ export function Home() {
               Rutiny
             </h2>
             <Link to="/routines" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
-              {routines.length > 0 ? 'Všetky rutiny' : 'Vytvoriť rutinu'}
+              Spravovať
             </Link>
           </div>
           {routineStart.error && (
@@ -144,26 +144,7 @@ export function Home() {
               {routineStart.error}
             </p>
           )}
-          <ul className="flex flex-col gap-2">
-            {routines.slice(0, 3).map(({ routine, exerciseCount }) => (
-              <li key={routine.id}>
-                <button
-                  type="button"
-                  disabled={routineStart.busy || !client}
-                  onClick={() => void routineStart.start(routine.id)}
-                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg bg-surface p-3 text-left shadow-card disabled:opacity-50"
-                >
-                  <span className="min-w-0">
-                    <span className="block break-words text-base font-semibold">{routine.name}</span>
-                    <span className="block text-sm text-muted">
-                      {exerciseCount} {plural(exerciseCount, 'cvik', 'cviky', 'cvikov')}
-                    </span>
-                  </span>
-                  <Play className="size-5 shrink-0 text-accent" aria-label="Začať rutinu" />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ClientRoutines currentId={client?.id} />
         </section>
       )}
 

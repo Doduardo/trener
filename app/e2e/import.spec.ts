@@ -63,3 +63,19 @@ test('after an import, a plan can be made from the client history', async ({ pag
   await page.getByRole('button', { name: 'Plán z histórie' }).click()
   await expect(page.getByRole('textbox', { name: 'Názov plánu' })).toHaveValue('Typický týždeň z histórie')
 })
+
+test('the Workout tab lists routines by client, and starting one trains that client', async ({ page }) => {
+  await page.goto('/#/profile')
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Klient Domovský.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await expect(page.getByText(/Hotovo: 2 tréningy/)).toBeVisible()
+
+  await page.goto('/#/')
+  const folder = page.getByRole('button', { name: /Klient Domovský \(2\)/ })
+  await expect(folder).toHaveAttribute('aria-expanded', 'false') // not the client being trained, so closed
+  await folder.click()
+  await expect(folder).toHaveAttribute('aria-expanded', 'true')
+  await page.getByRole('region', { name: 'Rutiny: Klient Domovský' }).getByRole('button', { name: 'Začať rutinu' }).first().click()
+  await expect(page).toHaveURL(/#\/workout$/)
+  await expect(page.getByText('Klient Domovský').first()).toBeVisible()
+})
