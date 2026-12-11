@@ -63,11 +63,13 @@ export function Layout() {
   }, [workoutId, endsAt])
 
   return (
-    <div className="app-shell min-h-dvh lg:pl-60" style={{ paddingTop: 'var(--safe-top)' }}>
+    <div className="app-shell min-h-dvh lg:pl-60" style={{ paddingTop: 'calc(var(--safe-top) + 0.5rem)' }}>
+     {/* A solid strip over the status-bar area: content never scrolls under the clock, so iOS has nothing to blur there. */}
+     <div aria-hidden className="no-print pointer-events-none fixed inset-x-0 top-0 z-20 bg-bg" style={{ height: 'var(--safe-top)' }} />
      <div className="mx-auto flex max-w-[560px] justify-center gap-8 lg:max-w-none lg:px-8 xl:px-10">
       <div className={['w-full max-w-[560px] px-4 lg:max-w-[680px] lg:px-0', inWorkout ? 'pb-52 lg:pb-40' : 'pb-32 lg:pb-12'].join(' ')}>
       {inWorkout && !onWorkoutScreen && active && (
-        <Link to="/workout" className="no-print sticky top-0 z-10 -mx-4 mb-2 block bg-bg px-4 pb-2 pt-2" aria-label={t('Späť do prebiehajúceho tréningu')}>
+        <Link to="/workout" className="no-print sticky z-10 -mx-4 mb-2 block bg-bg px-4 pb-2 pt-2" style={{ top: 'var(--safe-top)' }} aria-label={t('Späť do prebiehajúceho tréningu')}>
           <ActiveWorkoutBanner client={client ? clientName(client) : ''} elapsed={formatClock((Date.now() - active.workout.started_at) / 1000)} />
         </Link>
       )}
