@@ -6,7 +6,7 @@ import { listClients } from '../data/clients'
 import { dayOfDate, weekdayOfDay } from '../data/plans'
 import { listAllWorkouts } from '../data/workouts'
 import { useActiveWorkout, useCoachOverview, useStartFor, useToday, useUnit, useUpcoming } from '../hooks'
-import { fmtDate, fmtDayMonth, fmtDuration, fmtMoney, fmtTime, fmtVolume, plural, weekdayShort } from '../lib/format'
+import { fmtDate, fmtDayMonth, fmtDuration, fmtTime, fmtVolume, plural, weekdayShort } from '../lib/format'
 import { reasonText, reasonTone } from '../lib/when'
 import { Toast } from '../ui/Chrome'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
@@ -14,16 +14,7 @@ import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { formatClock, useTick } from '../ui/Workout'
 import { t } from '../i18n'
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg bg-surface p-3 shadow-card">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="tnum text-2xl font-bold">{value}</dd>
-    </div>
-  )
-}
-
-/** S01: the coach's first look. Who trains today and what is coming, who needs attention, the week in numbers, the latest workouts. */
+/** S01: the coach's first look. Who trains today and what is coming, who needs attention, the latest workouts. */
 export function Home() {
   const active = useActiveWorkout()
   const unit = useUnit()
@@ -153,18 +144,6 @@ export function Home() {
             ))}
           </ul>
           {overview.attention.length > 4 && <p className="mt-2 text-sm text-muted">{t('a ďalších {p0} v časti Klienti', { p0: overview.attention.length - 4 })}</p>}
-        </section>
-      )}
-
-      {overview && overview.activeClients > 0 && (
-        <section className="mt-8" aria-labelledby="numbers-title">
-          <h2 id="numbers-title" className="mb-2 text-lg font-bold">{t('Čísla')}</h2>
-          <dl className="grid grid-cols-2 gap-2">
-            <Stat label={t('Tréningov za 7 dní')} value={String(overview.sessions7)} />
-            <Stat label={t('Tréningov za 30 dní')} value={String(overview.sessions30)} />
-            <Stat label={t('Prijaté za 30 dní')} value={fmtMoney(overview.paid30Cents)} />
-            <Stat label={overview.owedCents > 0 ? t('Dlhy spolu') : t('Klientov')} value={overview.owedCents > 0 ? fmtMoney(overview.owedCents) : String(overview.activeClients)} />
-          </dl>
         </section>
       )}
 

@@ -10,6 +10,7 @@ import { dayOfDate, weekdayOfDay } from '../data/plans'
 import { useRestSeconds, useUnit } from '../hooks'
 import { fmtAgo, fmtSetTime } from '../lib/format'
 import { AccountSection } from '../ui/Account'
+import { CoachNumbers } from '../ui/CoachNumbers'
 import { MonthCalendar } from '../ui/MonthCalendar'
 import { t } from '../i18n'
 
@@ -99,6 +100,8 @@ export function Profile() {
       <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Profil')}</h1>
 
       <AccountSection />
+
+      <CoachNumbers />
 
       <MyTraining />
 
