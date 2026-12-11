@@ -1,0 +1,295 @@
+import { Dumbbell, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { fromDisplay, toDisplay } from '../data/core'
+import type { Unit } from '../data/core'
+import type { ActiveExercise } from '../data/workouts'
+import { fieldsOf } from '../data/exercises'
+import { addSet, discardWorkout, removeExercise, removeSet, setCompleted, updateExerciseNote, updateSet } from '../data/workouts'
+import type { WorkoutSet } from '../data/types'
+import { useActiveWorkout, useCurrentClient, useUnit } from '../hooks'
+import { fmtSet, fmtSetTime, parseSetTime } from '../lib/format'
+import { Button } from '../ui/Button'
+import { ActiveWorkoutBanner, BottomSheet, EmptyState, Toast } from '../ui/Chrome'
+import { TextArea, useDraft } from '../ui/Inputs'
+import { ExerciseCard, formatClock, RpePicker, SetRow, SetTypePicker, useTick } from '../ui/Workout'
+
+type Invalid = Record<string, 'weight' | 'reps' | 'time'>
+
+/** Warm-up sets are counted on their own, so the first working set is always number 1. */
+/** The rep goal of a set as placeholder text: "8" or "6–8". undefined when the routine set none. */
+function targetReps(s: WorkoutSet): string | undefined {
+  const a = s.target_reps_min
+  const b = s.target_reps_max
+  if (a == null) return undefined
+  return b != null && b !== a ? a + '–' + b : String(a)
+}
+
+function displayNumbers(sets: WorkoutSet[]): number[] {
+  let work = 0
+  let warm = 0
+  return sets.map((s) => (s.set_type === 'warm_up' ? ++warm : ++work))
+}
+
+function SetLine({
+  set,
+  index,
+  number,
+  ae,
+  unit,
+  invalid,
+  onEdit,
+  onToggle,
+  onMenu,
+}: {
+  set: WorkoutSet
+  index: number
+  number: number
+  ae: ActiveExercise
+  unit: Unit
+  invalid: Invalid
+  onEdit: (setId: string) => void
+  onToggle: (set: WorkoutSet) => void
+  onMenu: (set: WorkoutSet, position: number) => void
+}) {
+  const f = fieldsOf(ae.exercise.type)
+  const previous = ae.previous[index]
+  const weight = useDraft(toDisplay(set.weight_kg, unit), (text) => {
+    onEdit(set.id)
+    void updateSet(set.id, { weight_kg: text.trim() === '' ? null : fromDisplay(text, unit) })
+  })
+  const reps = useDraft(set.reps == null ? '' : String(set.reps), (text) => {
+    onEdit(set.id)
+    const n = Number.parseInt(text, 10)
+    void updateSet(set.id, { reps: Number.isFinite(n) ? n : null })
+  })
+  const time = useDraft(set.duration_s == null ? '' : fmtSetTime(set.duration_s), (text) => {
+    onEdit(set.id)
+    void updateSet(set.id, { duration_s: parseSetTime(text) })
+  })
+  return (
+    <SetRow
+      position={number}
+      type={set.set_type}
+      previous={previous ? fmtSet(previous, unit, f) || undefined : undefined}
+      usesWeight={f.weight}
+      unit={unit}
+      weight={weight}
+      reps={reps}
+      time={f.duration ? time : undefined}
+      timePlaceholder={set.target_duration_s != null ? fmtSetTime(set.target_duration_s) : previous?.duration_s != null ? fmtSetTime(previous.duration_s) : undefined}
+      rpe={set.rpe}
+      weightPlaceholder={set.target_weight_kg != null ? toDisplay(set.target_weight_kg, unit) : previous?.weight_kg != null ? toDisplay(previous.weight_kg, unit) : undefined}
+      repsPlaceholder={targetReps(set) ?? (previous?.reps != null ? String(previous.reps) : undefined)}
+      invalid={invalid[set.id] ?? null}
+      done={set.completed}
+      onToggle={() => onToggle(set)}
+      onMenu={() => onMenu(set, number)}
+    />
+  )
+}
+
+/** The note is saved on every keystroke, like the set values. */
+function NoteField({ weId, value }: { weId: string; value: string }) {
+  const draft = useDraft(value, (text) => void updateExerciseNote(weId, text))
+  return (
+    <TextArea
+      label="Poznámka k cviku"
+      value={draft.value}
+      onChange={(e) => draft.onChange(e.target.value)}
+      onFocus={draft.onFocus}
+      onBlur={draft.onBlur}
+      maxLength={500}
+      helper="Napríklad nastavenie stroja alebo úchop. Uloží sa k tomuto tréningu."
+    />
+  )
+}
+
+type Sheet =
+  | { kind: 'set'; setId: string; position: number; exercise: string }
+  | { kind: 'exercise'; weId: string; name: string }
+  | { kind: 'discard' }
+  | null
+
+/** S04: the workout in progress. Every change is written to the database at once, so nothing is lost if the app is closed. */
+export function WorkoutScreen() {
+  const navigate = useNavigate()
+  const active = useActiveWorkout()
+  const client = useCurrentClient()
+  const unit = useUnit()
+  const [sheet, setSheet] = useState<Sheet>(null)
+  const [invalid, setInvalid] = useState<Invalid>({})
+  const [toast, setToast] = useState<string | null>(null)
+  useTick(1000)
+
+  useEffect(() => {
+    if (!toast) return
+    const id = setTimeout(() => setToast(null), 3500)
+    return () => clearTimeout(id)
+  }, [toast])
+
+  if (active === undefined) return null // still loading from the database
+  if (active === null) return <Navigate to="/" replace />
+
+  const { workout, exercises } = active
+  const sheetSet = sheet?.kind === 'set' ? exercises.flatMap((e) => e.sets).find((x) => x.id === sheet.setId) : undefined
+  const clearInvalid = (id: string) =>
+    setInvalid((cur) => {
+      if (!(id in cur)) return cur
+      const { [id]: _removed, ...rest } = cur
+      return rest
+    })
+
+  async function toggle(set: WorkoutSet) {
+    if (set.completed) {
+      await setCompleted(set.id, false)
+      return
+    }
+    const result = await setCompleted(set.id, true)
+    if (!result.ok) {
+      const field = result.reason === 'weight_missing' ? 'weight' : result.reason === 'duration_missing' ? 'time' : 'reps'
+      setInvalid((cur) => ({ ...cur, [set.id]: field }))
+      setToast(
+        field === 'weight'
+          ? 'Doplň váhu, aby sa séria započítala.'
+          : field === 'time'
+            ? 'Doplň čas, aby sa séria započítala.'
+            : 'Doplň počet opakovaní, aby sa séria započítala.',
+      )
+    }
+  }
+
+  return (
+    <main className="pt-2">
+      <div className="sticky top-0 z-10 -mx-4 mb-3 flex items-center gap-2 bg-bg px-4 pb-2 pt-2">
+        <div className="min-w-0 flex-1">
+          <ActiveWorkoutBanner client={client?.name ?? ''} elapsed={formatClock((Date.now() - workout.started_at) / 1000)} />
+        </div>
+        <Button onClick={() => navigate('/workout/finish')}>Dokončiť</Button>
+      </div>
+
+      {exercises.length === 0 ? (
+        <EmptyState
+          icon={<Dumbbell className="size-10" />}
+          text="Tréning je prázdny. Pridaj prvý cvik."
+          action={
+            <Link to="/exercises" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-4 font-semibold text-on-accent">
+              <Plus className="size-4" aria-hidden /> Pridať cvik
+            </Link>
+          }
+        />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {exercises.map((ae) => (
+            <ExerciseCard
+              key={ae.we.id}
+              name={ae.exercise.name}
+              usesWeight={fieldsOf(ae.exercise.type).weight}
+              timed={fieldsOf(ae.exercise.type).duration}
+              note={ae.we.notes || undefined}
+              unit={unit}
+              onAddSet={() => void addSet(ae.we.id)}
+              onMenu={() => setSheet({ kind: 'exercise', weId: ae.we.id, name: ae.exercise.name })}
+            >
+              {ae.sets.map((set, i) => (
+                <SetLine
+                  key={set.id}
+                  set={set}
+                  index={i}
+                  number={displayNumbers(ae.sets)[i]}
+                  ae={ae}
+                  unit={unit}
+                  invalid={invalid}
+                  onEdit={clearInvalid}
+                  onToggle={(s) => void toggle(s)}
+                  onMenu={(s, position) => setSheet({ kind: 'set', setId: s.id, position, exercise: ae.exercise.name })}
+                />
+              ))}
+            </ExerciseCard>
+          ))}
+          <Link
+            to="/exercises"
+            className="flex min-h-[52px] items-center justify-center gap-2 rounded-md bg-surface-2 font-semibold text-text"
+          >
+            <Plus className="size-4" aria-hidden /> Pridať cvik
+          </Link>
+        </div>
+      )}
+
+      <Button variant="ghost" className="mt-6 w-full !text-danger" onClick={() => setSheet({ kind: 'discard' })}>
+        <Trash2 className="size-4" aria-hidden /> Zahodiť tréning
+      </Button>
+
+      <Toast message={toast} />
+
+      <BottomSheet
+        open={sheet?.kind === 'set'}
+        onClose={() => setSheet(null)}
+        title={sheet?.kind === 'set' ? `${sheet.exercise}, séria ${sheet.position}` : ''}
+      >
+        {sheetSet && (
+          <div className="flex flex-col gap-4">
+            <SetTypePicker value={sheetSet.set_type} onPick={(t) => void updateSet(sheetSet.id, { set_type: t })} />
+            <div>
+              <p className="mb-1 text-sm font-medium">RPE</p>
+              <p className="mb-2 text-sm text-muted">Ako náročná séria bola: 6 je ľahká, 10 je maximum.</p>
+              <RpePicker value={sheetSet.rpe ?? undefined} onPick={(v) => void updateSet(sheetSet.id, { rpe: v })} />
+              {sheetSet.rpe != null && (
+                <Button variant="ghost" className="mt-1" onClick={() => void updateSet(sheetSet.id, { rpe: null })}>
+                  Zrušiť RPE
+                </Button>
+              )}
+            </div>
+            <Button
+              variant="danger"
+              className="w-full"
+              onClick={() => {
+                void removeSet(sheetSet.id)
+                setSheet(null)
+              }}
+            >
+              Odstrániť sériu
+            </Button>
+          </div>
+        )}
+      </BottomSheet>
+
+      <BottomSheet open={sheet?.kind === 'exercise'} onClose={() => setSheet(null)} title={sheet?.kind === 'exercise' ? sheet.name : ''}>
+        {sheet?.kind === 'exercise' && (
+          <div className="flex flex-col gap-4">
+            <NoteField key={sheet.weId} weId={sheet.weId} value={exercises.find((e) => e.we.id === sheet.weId)?.we.notes ?? ''} />
+            <Button
+              variant="danger"
+              className="w-full"
+              onClick={() => {
+                void removeExercise(sheet.weId)
+                setSheet(null)
+              }}
+            >
+              Odstrániť cvik z tréningu
+            </Button>
+          </div>
+        )}
+      </BottomSheet>
+
+      <BottomSheet open={sheet?.kind === 'discard'} onClose={() => setSheet(null)} title="Zahodiť tréning?">
+        <p className="mb-4 text-muted">Všetky zapísané série z tohto tréningu sa stratia a nedajú sa obnoviť.</p>
+        <div className="flex flex-col gap-2">
+          <Button
+            variant="danger"
+            onClick={async () => {
+              await discardWorkout(workout.id)
+              setSheet(null)
+              navigate('/', { replace: true })
+            }}
+          >
+            Zahodiť tréning
+          </Button>
+          <Button variant="secondary" onClick={() => setSheet(null)}>
+            Pokračovať v tréningu
+          </Button>
+        </div>
+      </BottomSheet>
+    </main>
+  )
+}

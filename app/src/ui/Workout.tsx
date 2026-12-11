@@ -1,0 +1,317 @@
+import { Check, MoreHorizontal, Plus, SkipForward, Trophy } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Button } from './Button'
+import { NumberInput } from './Inputs'
+import type { Draft } from './Inputs'
+
+export function Badge({
+  tone = 'neutral',
+  children,
+}: {
+  tone?: 'neutral' | 'pr' | 'accent' | 'success' | 'muted'
+  children: ReactNode
+}) {
+  const tones = {
+    neutral: 'bg-surface-2 text-text',
+    pr: 'bg-pr-soft text-pr',
+    accent: 'bg-accent-soft text-accent',
+    success: 'bg-success-soft text-success',
+    muted: 'bg-surface-2 text-muted',
+  }
+  return (
+    <span className={['inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-xs font-semibold', tones[tone]].join(' ')}>
+      {children}
+    </span>
+  )
+}
+
+export function PrBadge() {
+  return (
+    <Badge tone="pr">
+      <Trophy className="size-3" aria-hidden /> PR
+    </Badge>
+  )
+}
+
+export type SetType = 'normal' | 'warm_up' | 'drop' | 'failure'
+const typeLetter: Record<SetType, string> = { normal: '', warm_up: 'Z', drop: 'D', failure: 'F' }
+const typeName: Record<SetType, string> = {
+  normal: 'Séria',
+  warm_up: 'Zahrievacia séria',
+  drop: 'Drop séria',
+  failure: 'Séria do zlyhania',
+}
+
+const typeChoice: Record<SetType, string> = { normal: 'Pracovná', warm_up: 'Zahrievacia', drop: 'Drop', failure: 'Do zlyhania' }
+export const SET_TYPES: SetType[] = ['normal', 'warm_up', 'drop', 'failure']
+
+/** Four choices in two columns, each a real radio so a screen reader announces the state. */
+export function SetTypePicker({ value, onPick }: { value: SetType; onPick: (t: SetType) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Typ série" className="grid grid-cols-2 gap-2">
+      {SET_TYPES.map((t) => (
+        <button
+          key={t}
+          type="button"
+          role="radio"
+          aria-checked={t === value}
+          onClick={() => onPick(t)}
+          className={[
+            'min-h-12 rounded-md px-2 text-base font-medium',
+            t === value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
+          ].join(' ')}
+        >
+          {typeChoice[t]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** One definition for the header and every row, so columns always line up.
+ *  minmax(0,1fr) lets the Previous column shrink instead of pushing the others. */
+const gridCols = (usesWeight: boolean, timed = false) =>
+  timed
+    ? 'grid-cols-[32px_minmax(0,1fr)_96px_44px]'
+    : usesWeight
+      ? 'grid-cols-[32px_minmax(0,1fr)_64px_64px_44px]'
+      : 'grid-cols-[32px_minmax(0,1fr)_64px_44px]'
+
+type SetRowProps = {
+  position: number // 1-based number shown on the left
+  type: SetType
+  previous?: string // already formatted, for example "80×8"
+  usesWeight: boolean
+  unit: string
+  weight: Draft
+  reps: Draft
+  /** Set for exercises measured in time: replaces the reps field. Text like 1:30. */
+  time?: Draft
+  weightPlaceholder?: string
+  repsPlaceholder?: string
+  timePlaceholder?: string
+  rpe?: number | null
+  invalid?: 'weight' | 'reps' | 'time' | null
+  done: boolean
+  pr?: boolean
+  onToggle: () => void
+  onMenu?: () => void
+}
+
+export function SetRow({
+  position,
+  type,
+  previous,
+  usesWeight,
+  unit,
+  weight,
+  reps,
+  time,
+  weightPlaceholder,
+  repsPlaceholder,
+  timePlaceholder,
+  rpe,
+  invalid,
+  done,
+  pr,
+  onToggle,
+  onMenu,
+}: SetRowProps) {
+  const label = typeName[type] + ' ' + position
+  const letter = typeLetter[type]
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={[
+        'grid min-h-[52px] items-center gap-1.5 rounded-md px-1.5',
+        gridCols(usesWeight, !!time),
+        done ? 'bg-success-soft' : 'bg-surface',
+      ].join(' ')}
+    >
+      <button
+        type="button"
+        onClick={onMenu}
+        aria-label={label + ', možnosti'}
+        className="tnum flex size-8 items-center justify-center rounded-sm text-sm font-semibold text-muted"
+      >
+        {letter || position}
+      </button>
+      <span className="tnum truncate text-xs text-muted" aria-label={previous ? 'Minule ' + previous : 'Minule nič'}>
+        {previous ?? '-'}
+      </span>
+      {usesWeight && !time && (
+        <NumberInput
+          draft={weight}
+          label={'Váha, ' + label + ', ' + unit}
+          placeholder={weightPlaceholder}
+          done={done}
+          invalid={invalid === 'weight'}
+        />
+      )}
+      {time ? (
+        <NumberInput
+          draft={time}
+          kind="time"
+          label={'Čas, ' + label + ', minúty a sekundy'}
+          placeholder={timePlaceholder ?? '0:00'}
+          done={done}
+          invalid={invalid === 'time'}
+        />
+      ) : (
+        <NumberInput
+          draft={reps}
+          kind="numeric"
+          label={'Opakovania, ' + label}
+          placeholder={repsPlaceholder}
+          done={done}
+          invalid={invalid === 'reps'}
+        />
+      )}
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={done}
+        aria-label={'Hotovo, ' + label}
+        onClick={onToggle}
+        className={[
+          'flex size-11 items-center justify-center rounded-md border-2 transition',
+          done ? 'border-success bg-success text-on-success' : 'border-border-input text-transparent',
+        ].join(' ')}
+      >
+        <Check className="size-5" aria-hidden />
+      </button>
+      {(pr || rpe != null) && (
+        <span className="col-span-full -mt-1 mb-1 flex gap-1 pl-9">
+          {pr && <PrBadge />}
+          {rpe != null && <Badge tone="neutral">RPE {String(rpe).replace('.', ',')}</Badge>}
+        </span>
+      )}
+    </div>
+  )
+}
+
+export function ExerciseCard({
+  name,
+  note,
+  usesWeight,
+  timed,
+  unit,
+  children,
+  onAddSet,
+  onMenu,
+}: {
+  name: string
+  note?: string
+  usesWeight: boolean
+  timed?: boolean
+  unit: string
+  children: ReactNode
+  onAddSet?: () => void
+  onMenu?: () => void
+}) {
+  return (
+    <section className="rounded-lg bg-surface p-3 shadow-card">
+      <header className="mb-2 flex items-start justify-between gap-2">
+        <h3 className="min-w-0 break-words pt-2.5 text-lg font-semibold leading-6 text-accent">{name}</h3>
+        <button
+          type="button"
+          onClick={onMenu}
+          aria-label={'Možnosti, ' + name}
+          className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted"
+        >
+          <MoreHorizontal className="size-5" aria-hidden />
+        </button>
+      </header>
+      {note && <p className="mb-2 text-sm text-muted">{note}</p>}
+      <div className={['mb-1 grid gap-1.5 px-1.5 text-xs font-medium text-muted', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
+        <span>Séria</span>
+        <span>Minule</span>
+        {usesWeight && !timed && <span className="text-center">{unit}</span>}
+        <span className="text-center">{timed ? 'Čas' : 'Opak.'}</span>
+        <span />
+      </div>
+      <div className="flex flex-col gap-1">{children}</div>
+      <Button variant="secondary" className="mt-2 w-full" onClick={onAddSet}>
+        <Plus className="size-4" aria-hidden /> Pridať sériu
+      </Button>
+    </section>
+  )
+}
+
+export function formatClock(totalSeconds: number) {
+  const s = Math.max(0, Math.floor(totalSeconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = String(s % 60).padStart(2, '0')
+  return h > 0 ? h + ':' + String(m).padStart(2, '0') + ':' + sec : m + ':' + sec
+}
+
+/** Re-render every `ms`. Display code reads the clock itself, so a frozen tab never shows a stale time. */
+export function useTick(ms: number, enabled = true) {
+  const [, force] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    const id = setInterval(() => force((n) => n + 1), ms)
+    return () => clearInterval(id)
+  }, [ms, enabled])
+}
+
+/**
+ * Shows endsAt - now. Never counts ticks, so it stays right after the phone
+ * was locked or the tab was frozen. The interval only forces a re-render.
+ */
+export function RestTimerBar({
+  endsAt,
+  onAdd,
+  onSkip,
+}: {
+  endsAt: number | null
+  onAdd: (seconds: number) => void
+  onSkip: () => void
+}) {
+  useTick(250, endsAt != null)
+  if (endsAt == null) return null
+  const left = (endsAt - Date.now()) / 1000
+  const over = left <= 0
+  return (
+    <div role="timer" aria-label="Časovač oddychu" className="flex min-h-14 items-center gap-1 rounded-lg bg-accent-soft pl-4 pr-1 text-accent shadow-pop">
+      <span className="tnum text-xl font-bold">{over ? 'Oddych skončil' : formatClock(Math.ceil(left))}</span>
+      <span className="flex-1" />
+      <Button variant="ghost" size="icon" aria-label="Skrátiť oddych o 15 sekúnd" onClick={() => onAdd(-15)}>
+        -15
+      </Button>
+      <Button variant="ghost" size="icon" aria-label="Predĺžiť oddych o 15 sekúnd" onClick={() => onAdd(15)}>
+        +15
+      </Button>
+      <Button variant="ghost" size="icon" aria-label="Preskočiť oddych" onClick={onSkip}>
+        <SkipForward className="size-5" aria-hidden />
+      </Button>
+    </div>
+  )
+}
+
+export function RpePicker({ value, onPick }: { value?: number; onPick: (v: number) => void }) {
+  const values = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
+  return (
+    <div role="radiogroup" aria-label="RPE" className="grid grid-cols-5 gap-2">
+      {values.map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={v === value}
+          onClick={() => onPick(v)}
+          className={[
+            'tnum min-h-11 rounded-md text-base font-semibold',
+            v === value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
+          ].join(' ')}
+          style={{ boxShadow: 'inset 0 -4px 0 var(--rpe-' + Math.floor(v) + ')' }}
+        >
+          {String(v).replace('.', ',')}
+        </button>
+      ))}
+    </div>
+  )
+}

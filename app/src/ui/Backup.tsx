@@ -1,0 +1,345 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { AlertTriangle, Download, FileSpreadsheet, Upload } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { BackupError, backupFileName, buildBackup, buildCsv, getBackupStatus, importBackup, isEncrypted, markBackedUp, parseBackup, previewImport, serializeBackup } from '../data/backup'
+import type { BackupFile, ImportMode, ImportPreview } from '../data/backup'
+import { listClients } from '../data/clients'
+import { canShareFile, downloadFile, fmtBytes, shareFile } from '../lib/files'
+import { plural } from '../lib/format'
+import { Button } from './Button'
+import { BottomSheet } from './Chrome'
+import { Field, RadioList, SelectField } from './Inputs'
+
+const when = new Intl.DateTimeFormat('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+function ago(ms: number): string {
+  const days = Math.floor((Date.now() - ms) / 86_400_000)
+  if (days <= 0) return 'dnes'
+  if (days === 1) return 'včera'
+  return 'pred ' + days + ' dňami'
+}
+
+type Ready = { file: File; kind: 'backup' | 'csv' }
+
+/** What to say about a failed read, in words a person can act on. */
+function why(e: unknown): string {
+  return e instanceof BackupError ? e.message : 'Súbor sa nepodarilo načítať. Skús to znova.'
+}
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg bg-surface p-3 shadow-card">
+      <h3 className="mb-2 text-base font-semibold">{title}</h3>
+      {children}
+    </div>
+  )
+}
+
+/** S13 part: back up to a file, restore from one, export a spreadsheet. */
+export function BackupSection() {
+  const status = useLiveQuery(() => getBackupStatus(), [])
+  const clients = useLiveQuery(() => listClients(), [])
+
+  // making a backup
+  const [pass, setPass] = useState('')
+  const [pass2, setPass2] = useState('')
+  const [exportError, setExportError] = useState<string | undefined>()
+  const [working, setWorking] = useState(false)
+  const [ready, setReady] = useState<Ready | null>(null)
+  const [saveMsg, setSaveMsg] = useState<string | null>(null)
+  const [csvClient, setCsvClient] = useState('all')
+
+  // restoring
+  const picker = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState<string | null>(null)
+  const [fileName, setFileName] = useState('')
+  const [needPass, setNeedPass] = useState(false)
+  const [restorePass, setRestorePass] = useState('')
+  const [parsed, setParsed] = useState<BackupFile | null>(null)
+  const [mode, setMode] = useState<ImportMode>('merge')
+  const [preview, setPreview] = useState<ImportPreview | null>(null)
+  const [restoreError, setRestoreError] = useState<string | undefined>()
+  const [restoring, setRestoring] = useState(false)
+  const [restored, setRestored] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+
+  async function makeBackup() {
+    setExportError(undefined)
+    if (pass && pass.length < 6) return setExportError('Heslo má mať aspoň 6 znakov.')
+    if (pass !== pass2) return setExportError('Heslá sa nezhodujú.')
+    setWorking(true)
+    try {
+      const b = await buildBackup()
+      const body = await serializeBackup(b, pass || undefined)
+      const file = new File([body], backupFileName(b.exported_at, !!pass), { type: 'application/json' })
+      setReady({ file, kind: 'backup' })
+      setSaveMsg(null)
+    } catch (e) {
+      setExportError(e instanceof BackupError ? e.message : 'Zálohu sa nepodarilo pripraviť. Skús to znova.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  async function makeCsv() {
+    setWorking(true)
+    setExportError(undefined)
+    try {
+      const body = await buildCsv(csvClient === 'all' ? null : csvClient)
+      const d = new Date()
+      const name = 'treningy-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.csv'
+      setReady({ file: new File([body], name, { type: 'text/csv' }), kind: 'csv' })
+      setSaveMsg(null)
+    } catch {
+      setExportError('Tabuľku sa nepodarilo pripraviť. Skús to znova.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  async function finishSave(how: 'share' | 'download') {
+    if (!ready) return
+    try {
+      if (how === 'share') {
+        if ((await shareFile(ready.file)) === 'cancelled') return
+      } else downloadFile(ready.file)
+      if (ready.kind === 'backup') await markBackedUp()
+      setSaveMsg(how === 'share' ? 'Hotovo, súbor je odovzdaný.' : 'Súbor sa stiahol do priečinka sťahovania.')
+    } catch {
+      setSaveMsg('Uloženie sa nepodarilo. Skús druhú možnosť.')
+    }
+  }
+
+  async function onPick(file: File | undefined) {
+    if (!file) return
+    setRestoreError(undefined)
+    setParsed(null)
+    setPreview(null)
+    setRestored(false)
+    setRestorePass('')
+    setMode('merge')
+    setFileName(file.name)
+    try {
+      if (file.size > 100 * 1024 * 1024) throw new BackupError('corrupt', 'Súbor je príliš veľký na zálohu.')
+      const body = await file.text()
+      setText(body)
+      const enc = isEncrypted(body)
+      setNeedPass(enc)
+      if (!enc) await open(body)
+    } catch (e) {
+      setText(null)
+      setRestoreError(why(e))
+    }
+    setSheetOpen(true)
+  }
+
+  async function open(body: string, passphrase?: string) {
+    setRestoreError(undefined)
+    try {
+      const b = await parseBackup(body, passphrase)
+      setParsed(b)
+      setNeedPass(false)
+      setPreview(await previewImport(b, 'merge'))
+    } catch (e) {
+      setRestoreError(why(e))
+    }
+  }
+
+  async function chooseMode(m: ImportMode) {
+    setMode(m)
+    if (parsed) setPreview(await previewImport(parsed, m))
+  }
+
+  async function restore() {
+    if (!parsed) return
+    setRestoring(true)
+    setRestoreError(undefined)
+    try {
+      await importBackup(parsed, mode)
+      setRestored(true)
+    } catch {
+      setRestoreError('Obnova sa nepodarila a nič sa nezmenilo. Súbor môže byť poškodený.')
+    } finally {
+      setRestoring(false)
+    }
+  }
+
+  const closeRestore = () => {
+    setSheetOpen(false)
+    setText(null)
+    setParsed(null)
+    setPreview(null)
+    setRestorePass('')
+    setRestoreError(undefined)
+  }
+
+  const stale = status != null && (status.lastBackupAt == null || Date.now() - status.lastBackupAt > 14 * 86_400_000) && status.changedSince > 0
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div role={stale ? 'alert' : undefined} className={['rounded-lg p-3 text-sm', stale ? 'bg-warning-soft text-text' : 'bg-surface text-muted shadow-card'].join(' ')}>
+        {status == null ? (
+          'Načítavam…'
+        ) : status.lastBackupAt == null ? (
+          <>
+            <AlertTriangle className="mr-1 inline size-4 align-text-bottom" aria-hidden />
+            Zatiaľ si nezálohoval. Všetko je len v tomto telefóne: ak sa stratí alebo sa vymažú údaje prehliadača, história je preč.
+          </>
+        ) : (
+          <>
+            Posledná záloha: {when.format(status.lastBackupAt)} ({ago(status.lastBackupAt)}).{' '}
+            {status.changedSince > 0
+              ? status.changedSince + ' ' + plural(status.changedSince, 'tréning', 'tréningy', 'tréningov') + ' odvtedy pribudlo alebo sa zmenilo.'
+              : 'Odvtedy sa nič nezmenilo.'}
+          </>
+        )}
+      </div>
+
+      <Card title="Uložiť zálohu">
+        <p className="mb-3 text-sm text-muted">
+          Jeden súbor so všetkým: klienti, tréningy, rutiny, platby, vlastné cviky a nastavenia. Ulož ho mimo telefónu (Disk, e-mail, počítač).
+        </p>
+        <div className="flex flex-col gap-3">
+          <Field label="Heslo (nepovinné)" type="password" autoComplete="off" value={pass} onChange={(e) => setPass(e.target.value)} helper="So heslom je súbor zašifrovaný. Bez hesla sa ho nedá otvoriť, preto si ho zapamätaj." />
+          {pass && <Field label="Heslo ešte raz" type="password" autoComplete="off" value={pass2} onChange={(e) => setPass2(e.target.value)} />}
+          {exportError && (
+            <p role="alert" className="text-sm text-danger">
+              {exportError}
+            </p>
+          )}
+          <Button size="lg" loading={working} onClick={() => void makeBackup()}>
+            <Download className="size-4" aria-hidden /> Pripraviť zálohu
+          </Button>
+        </div>
+      </Card>
+
+      <Card title="Obnoviť zo zálohy">
+        <p className="mb-3 text-sm text-muted">Pri novom telefóne alebo po strate údajov. Pred zmenou uvidíš, čo sa stane.</p>
+        <input ref={picker} type="file" accept=".json,application/json" className="sr-only" aria-label="Vybrať súbor zálohy" tabIndex={-1} onChange={(e) => { void onPick(e.target.files?.[0]); e.target.value = '' }} />
+        <Button variant="secondary" size="lg" className="w-full" onClick={() => picker.current?.click()}>
+          <Upload className="size-4" aria-hidden /> Vybrať súbor zálohy
+        </Button>
+      </Card>
+
+      <Card title="Tabuľka (CSV)">
+        <p className="mb-3 text-sm text-muted">Každá odcvičená séria v jednom riadku, na otvorenie v Exceli alebo Tabuľkách. Váhy sú vždy v kilogramoch. Z tabuľky sa dáta nedajú obnoviť.</p>
+        <div className="flex flex-col gap-3">
+          <SelectField label="Koho tréningy" value={csvClient} onChange={(e) => setCsvClient(e.target.value)} options={[{ value: 'all', label: 'Všetci' }, ...(clients ?? []).map((c) => ({ value: c.id, label: c.is_self ? c.name + ' (tvoj tréning)' : c.name }))]} />
+          <Button variant="secondary" size="lg" loading={working} onClick={() => void makeCsv()}>
+            <FileSpreadsheet className="size-4" aria-hidden /> Pripraviť tabuľku
+          </Button>
+        </div>
+      </Card>
+
+      <BottomSheet open={ready != null} onClose={() => setReady(null)} title={ready?.kind === 'csv' ? 'Tabuľka je pripravená' : 'Záloha je pripravená'}>
+        {ready && (
+          <div className="flex flex-col gap-3">
+            <p className="break-all text-sm text-muted">
+              {ready.file.name} · {fmtBytes(ready.file.size)}
+              {ready.kind === 'backup' && ready.file.name.endsWith('.enc.json') && ' · šifrovaná'}
+            </p>
+            {canShareFile(ready.file) && (
+              <Button size="lg" onClick={() => void finishSave('share')}>
+                Uložiť alebo odoslať…
+              </Button>
+            )}
+            <Button variant={canShareFile(ready.file) ? 'secondary' : 'primary'} size="lg" onClick={() => void finishSave('download')}>
+              Stiahnuť súbor
+            </Button>
+            {saveMsg && (
+              <p role="status" className="text-sm">
+                {saveMsg}
+              </p>
+            )}
+            <Button variant="ghost" onClick={() => setReady(null)}>
+              Zavrieť
+            </Button>
+          </div>
+        )}
+      </BottomSheet>
+
+      <BottomSheet open={sheetOpen} onClose={closeRestore} title={restored ? 'Obnovené' : 'Obnoviť zo zálohy'}>
+        <div className="flex flex-col gap-3">
+          <p className="break-all text-sm text-muted">{fileName}</p>
+          {restored ? (
+            <>
+              <p>Hotovo. Údaje sú v telefóne.</p>
+              <Button size="lg" onClick={closeRestore}>
+                Zavrieť
+              </Button>
+            </>
+          ) : (
+            <>
+              {needPass && text && (
+                <form
+                  noValidate
+                  className="flex flex-col gap-3"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void open(text, restorePass)
+                  }}
+                >
+                  <Field label="Heslo zálohy" type="password" autoComplete="off" value={restorePass} onChange={(e) => setRestorePass(e.target.value)} />
+                  <Button type="submit" size="lg">
+                    Odomknúť
+                  </Button>
+                </form>
+              )}
+              {restoreError && (
+                <p role="alert" className="text-sm text-danger">
+                  {restoreError}
+                </p>
+              )}
+              {parsed && preview && (
+                <>
+                  <p className="text-sm text-muted">Záloha z {parsed.exported_at ? when.format(parsed.exported_at) : 'neznámeho dňa'}.</p>
+                  <RadioList<ImportMode>
+                    label="Ako obnoviť"
+                    value={mode}
+                    onChange={(m) => void chooseMode(m)}
+                    options={[
+                      { value: 'merge', label: 'Pridať chýbajúce', hint: 'Nič sa nezmaže. Pridá sa len to, čo v telefóne ešte nie je.' },
+                      { value: 'replace', label: 'Nahradiť všetko', hint: 'Telefón bude presne ako záloha. Terajšie údaje sa zmažú.' },
+                    ]}
+                  />
+                  <table className="tnum w-full text-sm">
+                    <caption className="sr-only">Čo sa stane s údajmi</caption>
+                    <thead>
+                      <tr className="text-left text-muted">
+                        <th scope="col" className="py-1 font-medium"></th>
+                        <th scope="col" className="py-1 text-right font-medium">V zálohe</th>
+                        <th scope="col" className="py-1 text-right font-medium">{mode === 'merge' ? 'Pribudne' : 'V telefóne teraz'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {preview.lines.map((l) => (
+                        <tr key={l.label} className="border-t border-border">
+                          <th scope="row" className="py-1 text-left font-normal">{l.label}</th>
+                          <td className="py-1 text-right">{l.incoming}</td>
+                          <td className="py-1 text-right">{mode === 'merge' ? l.added : l.local}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {mode === 'merge' && preview.skippedActive > 0 && <p className="text-sm text-muted">Tréning, ktorý bol v zálohe rozpracovaný, sa neprenesie.</p>}
+                  {mode === 'replace' && (
+                    <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger">
+                      <AlertTriangle className="mr-1 inline size-4 align-text-bottom" aria-hidden />
+                      Terajšie údaje v telefóne sa nenávratne zmažú a nahradia sa zálohou. Ak si nie si istý, najprv ulož novú zálohu.
+                    </p>
+                  )}
+                  <Button variant={mode === 'replace' ? 'danger' : 'primary'} size="lg" loading={restoring} onClick={() => void restore()}>
+                    {mode === 'replace' ? 'Nahradiť všetky údaje' : 'Pridať do telefónu'}
+                  </Button>
+                </>
+              )}
+              <Button variant="ghost" onClick={closeRestore}>
+                Zrušiť
+              </Button>
+            </>
+          )}
+        </div>
+      </BottomSheet>
+    </div>
+  )
+}

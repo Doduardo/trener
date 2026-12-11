@@ -1,0 +1,158 @@
+import { ChevronDown, Dumbbell, History, Lock, User, Users } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
+
+export type Tab = 'workout' | 'history' | 'clients' | 'profile'
+
+const tabs: { id: Tab; label: string; Icon: typeof Dumbbell }[] = [
+  { id: 'workout', label: 'Tréning', Icon: Dumbbell },
+  { id: 'history', label: 'História', Icon: History },
+  { id: 'clients', label: 'Klienti', Icon: Users },
+  { id: 'profile', label: 'Profil', Icon: User },
+]
+
+export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab) => void }) {
+  return (
+    <nav
+      aria-label="Hlavná navigácia"
+      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface"
+      style={{ paddingBottom: 'var(--safe-bottom)' }}
+    >
+      <ul className="mx-auto flex h-14 max-w-[560px]">
+        {tabs.map(({ id, label, Icon }) => {
+          const on = id === current
+          return (
+            <li key={id} className="flex-1">
+              <button
+                type="button"
+                aria-current={on ? 'page' : undefined}
+                onClick={() => onChange(id)}
+                className={[
+                  'relative flex h-full w-full flex-col items-center justify-center gap-0.5 text-xs font-medium',
+                  on ? 'text-accent' : 'text-muted',
+                ].join(' ')}
+              >
+                {on && <span className="absolute inset-x-6 top-0 h-0.5 rounded-pill bg-accent" aria-hidden />}
+                <Icon className="size-5" aria-hidden />
+                {label}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+/** Header control that shows whose data every screen is showing. */
+export function ClientSwitcher({
+  name,
+  locked,
+  single,
+  onOpen,
+}: {
+  name: string
+  locked?: boolean
+  single?: boolean
+  onOpen: () => void
+}) {
+  if (single) return <p className="text-lg font-semibold">{name}</p>
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      disabled={locked}
+      onClick={onOpen}
+      className="flex min-h-11 items-center gap-1 rounded-md px-2 text-lg font-semibold disabled:opacity-70"
+    >
+      {locked && <Lock className="size-4 text-muted" aria-hidden />}
+      {name}
+      {!locked && <ChevronDown className="size-4 text-muted" aria-hidden />}
+      {locked && <span className="sr-only"> (zamknuté počas tréningu)</span>}
+    </button>
+  )
+}
+
+/** Always names the client, so a set can never be logged for the wrong person. */
+export function ActiveWorkoutBanner({ client, elapsed }: { client: string; elapsed: string }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-2 rounded-md bg-accent-soft px-3 text-sm font-semibold text-accent">
+      <span className="min-w-0 truncate">Tréning: {client}</span>
+      <span className="tnum" role="timer" aria-label="Uplynutý čas">
+        {elapsed}
+      </span>
+    </div>
+  )
+}
+
+export function EmptyState({ icon, text, action }: { icon: ReactNode; text: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg bg-surface p-8 text-center shadow-card">
+      <div className="text-muted" aria-hidden>
+        {icon}
+      </div>
+      <p className="max-w-xs text-base text-muted">{text}</p>
+      {action}
+    </div>
+  )
+}
+
+/** Short message that screen readers announce politely. Parent decides when to clear it. */
+export function Toast({ message }: { message: string | null }) {
+  return (
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-4"
+      style={{ bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 80px)' }}
+    >
+      {message && <p className="rounded-md bg-text px-4 py-3 text-sm font-medium text-bg shadow-pop">{message}</p>}
+    </div>
+  )
+}
+
+/** Bottom sheet on the native <dialog>: focus trap, Esc and the back gesture come for free. */
+export function BottomSheet({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  // The dialog's close event fires after the fact. When the parent closed the sheet itself (for example to
+  // show another sheet in its place), telling the parent again would undo what it just did.
+  const openNow = useRef(open)
+  openNow.current = open
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) d.showModal()
+    if (!open && d.open) d.close()
+  }, [open])
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="sheet-title"
+      onClose={() => {
+        if (openNow.current) onClose()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose()
+      }}
+      className="m-0 mt-auto mb-0 w-full max-w-none rounded-t-lg bg-surface p-4 text-text shadow-pop backdrop:bg-black/50"
+      style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}
+    >
+      <div className="mx-auto max-w-[560px]">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-pill bg-border" aria-hidden />
+        <h2 id="sheet-title" className="mb-3 text-lg font-semibold">
+          {title}
+        </h2>
+        {children}
+      </div>
+    </dialog>
+  )
+}

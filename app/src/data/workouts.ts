@@ -1,0 +1,462 @@
+import Dexie from 'dexie'
+import { chargeFor } from './clients'
+import { DEFAULT_REST_SECONDS } from './core'
+import { db, newId, now } from './db'
+import { fieldsOf } from './exercises'
+import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from './types'
+
+/** Thrown for problems the screen should explain in words. `code` is stable, `message` is for logs. */
+export class WorkoutError extends Error {
+  code: string
+  constructor(code: string, message: string) {
+    super(message)
+    this.code = code
+  }
+}
+
+export interface PreviousSet {
+  weight_kg: number | null
+  reps: number | null
+  duration_s: number | null
+}
+
+export interface ActiveExercise {
+  we: WorkoutExercise
+  exercise: Exercise
+  sets: WorkoutSet[]
+  previous: PreviousSet[]
+}
+
+export interface ActiveWorkout {
+  workout: Workout
+  exercises: ActiveExercise[]
+}
+
+// ---------- reading ----------
+
+/** The last session's completed sets of one exercise for one client, before a point in time. */
+export async function lastValues(clientId: string, exerciseId: string, before: number): Promise<PreviousSet[]> {
+  const last = await db.workout_sets
+    .where('[client_id+exercise_id+performed_at]')
+    .between([clientId, exerciseId, Dexie.minKey], [clientId, exerciseId, before], true, false)
+    .reverse()
+    .filter((s) => s.completed)
+    .first()
+  if (!last) return []
+  const sets = await db.workout_sets
+    .where('workout_id')
+    .equals(last.workout_id)
+    .filter((s) => s.exercise_id === exerciseId && s.completed)
+    .toArray()
+  return sets.sort((a, b) => a.position - b.position).map((s) => ({ weight_kg: s.weight_kg, reps: s.reps, duration_s: s.duration_s }))
+}
+
+export async function getActiveWorkout(): Promise<ActiveWorkout | null> {
+  const workout = await db.workouts.where('status').equals('active').first()
+  if (!workout) return null
+  const wes = await db.workout_exercises
+    .where('[workout_id+position]')
+    .between([workout.id, Dexie.minKey], [workout.id, Dexie.maxKey])
+    .toArray()
+  const sets = await db.workout_sets.where('workout_id').equals(workout.id).toArray()
+  const exercises = await db.exercises.bulkGet(wes.map((w) => w.exercise_id))
+  const out: ActiveExercise[] = []
+  for (let i = 0; i < wes.length; i++) {
+    const exercise = exercises[i]
+    if (!exercise) continue
+    out.push({
+      we: wes[i],
+      exercise,
+      sets: sets.filter((s) => s.workout_exercise_id === wes[i].id).sort((a, b) => a.position - b.position),
+      previous: await lastValues(workout.client_id, exercise.id, workout.started_at),
+    })
+  }
+  return { workout, exercises: out }
+}
+
+export interface HistoryItem {
+  workout: Workout
+  exercises: { exercise: Exercise; sets: WorkoutSet[] }[]
+  setCount: number
+  volumeKg: number
+}
+
+export function volumeOf(sets: WorkoutSet[]): number {
+  return sets.reduce((sum, s) => (s.completed && s.set_type !== 'warm_up' ? sum + (s.weight_kg ?? 0) * (s.reps ?? 0) : sum), 0)
+}
+
+export async function listWorkouts(clientId: string, limit = 50): Promise<HistoryItem[]> {
+  const workouts = await db.workouts
+    .where('[client_id+started_at]')
+    .between([clientId, Dexie.minKey], [clientId, Dexie.maxKey])
+    .reverse()
+    .filter((w) => w.status === 'done')
+    .limit(limit)
+    .toArray()
+  const items: HistoryItem[] = []
+  for (const workout of workouts) {
+    const wes = await db.workout_exercises
+      .where('[workout_id+position]')
+      .between([workout.id, Dexie.minKey], [workout.id, Dexie.maxKey])
+      .toArray()
+    const sets = await db.workout_sets.where('workout_id').equals(workout.id).toArray()
+    const exercises = await db.exercises.bulkGet(wes.map((w) => w.exercise_id))
+    const rows = wes.flatMap((we, i) =>
+      exercises[i]
+        ? [
+            {
+              exercise: exercises[i],
+              sets: sets.filter((s) => s.workout_exercise_id === we.id && s.completed).sort((a, b) => a.position - b.position),
+            },
+          ]
+        : [],
+    )
+    items.push({ workout, exercises: rows, setCount: sets.filter((s) => s.completed).length, volumeKg: volumeOf(sets) })
+  }
+  return items
+}
+
+// ---------- writing ----------
+
+/**
+ * Start the workout in progress for a client, empty or from one of their routines.
+ * From a routine the exercises, set types, goals and rest times are copied, so editing
+ * the routine later never changes a workout that has already started.
+ */
+export async function startWorkout(clientId: string, routineId: string | null = null): Promise<string> {
+  return db.transaction(
+    'rw',
+    [db.workouts, db.workout_exercises, db.workout_sets, db.exercises, db.routines, db.routine_exercises, db.routine_sets],
+    async () => {
+      if (await db.workouts.where('status').equals('active').first())
+        throw new WorkoutError('already_active', 'A workout is already in progress')
+      const routine = routineId ? await db.routines.get(routineId) : null
+      if (routineId && (!routine || routine.client_id !== clientId)) throw new WorkoutError('routine_not_found', 'No such routine for this client')
+      const t = now()
+      const workout: Workout = {
+        id: newId(),
+        client_id: clientId,
+        routine_id: routine?.id ?? null,
+        title: '',
+        notes: '',
+        status: 'active',
+        price_cents: 0,
+        started_at: t,
+        ended_at: null,
+        rest_ends_at: null,
+        created_at: t,
+        updated_at: t,
+      }
+      await db.workouts.add(workout)
+      if (!routine) return workout.id
+
+      const rows = (await db.routine_exercises.where('routine_id').equals(routine.id).toArray()).sort((a, b) => a.position - b.position)
+      const known = new Set((await db.exercises.bulkGet(rows.map((r) => r.exercise_id))).flatMap((e) => (e ? [e.id] : [])))
+      let position = 0
+      for (const row of rows) {
+        if (!known.has(row.exercise_id)) continue
+        const we: WorkoutExercise = {
+          id: newId(),
+          workout_id: workout.id,
+          exercise_id: row.exercise_id,
+          position: position++,
+          superset_group: row.superset_group,
+          rest_seconds: row.rest_seconds,
+          notes: row.notes,
+        }
+        await db.workout_exercises.add(we)
+        const goals = (await db.routine_sets.where('routine_exercise_id').equals(row.id).toArray()).sort((a, b) => a.position - b.position)
+        for (let i = 0; i < Math.max(goals.length, 1); i++) {
+          const g = goals[i]
+          await db.workout_sets.add({
+            ...blankSet(we, workout, i),
+            set_type: g?.set_type ?? 'normal',
+            target_weight_kg: g?.target_weight_kg ?? null,
+            target_reps_min: g?.target_reps_min ?? null,
+            target_reps_max: g?.target_reps_max ?? null,
+            target_duration_s: g?.target_duration_s ?? null,
+          })
+        }
+      }
+      return workout.id
+    },
+  )
+}
+
+function blankSet(we: WorkoutExercise, workout: Workout, position: number): WorkoutSet {
+  return {
+    id: newId(),
+    workout_exercise_id: we.id,
+    workout_id: workout.id,
+    client_id: workout.client_id,
+    exercise_id: we.exercise_id,
+    position,
+    set_type: 'normal',
+    weight_kg: null,
+    reps: null,
+    duration_s: null,
+    distance_m: null,
+    rpe: null,
+    completed: false,
+    completed_at: null,
+    performed_at: workout.started_at,
+  }
+}
+
+async function activeOrThrow(workoutId: string): Promise<Workout> {
+  const w = await db.workouts.get(workoutId)
+  if (!w || w.status !== 'active') throw new WorkoutError('not_active', 'This workout is not in progress')
+  return w
+}
+
+/** Add exercises at the end, each with one empty set. */
+export async function addExercises(workoutId: string, exerciseIds: string[]): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
+    const workout = await activeOrThrow(workoutId)
+    const existing = await db.workout_exercises.where('workout_id').equals(workoutId).toArray()
+    let position = existing.reduce((m, e) => Math.max(m, e.position + 1), 0)
+    for (const exercise_id of exerciseIds) {
+      const we: WorkoutExercise = {
+        id: newId(),
+        workout_id: workoutId,
+        exercise_id,
+        position: position++,
+        superset_group: null,
+        rest_seconds: null,
+        notes: '',
+      }
+      await db.workout_exercises.add(we)
+      await db.workout_sets.add(blankSet(we, workout, 0))
+    }
+    await db.workouts.update(workoutId, { updated_at: now() })
+  })
+}
+
+export async function addSet(workoutExerciseId: string): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
+    const we = await db.workout_exercises.get(workoutExerciseId)
+    if (!we) return
+    const workout = await activeOrThrow(we.workout_id)
+    const sets = await db.workout_sets.where('workout_exercise_id').equals(we.id).toArray()
+    const position = sets.reduce((m, s) => Math.max(m, s.position + 1), 0)
+    await db.workout_sets.add(blankSet(we, workout, position))
+  })
+}
+
+export async function updateSet(
+  setId: string,
+  patch: Partial<Pick<WorkoutSet, 'weight_kg' | 'reps' | 'duration_s' | 'rpe' | 'set_type'>>,
+): Promise<void> {
+  await db.workout_sets.update(setId, patch)
+}
+
+/** A note about the exercise in this workout, for example a cue or a setting of the machine. */
+export async function updateExerciseNote(workoutExerciseId: string, text: string): Promise<void> {
+  await db.workout_exercises.update(workoutExerciseId, { notes: text })
+}
+
+export async function removeSet(setId: string): Promise<void> {
+  await db.workout_sets.delete(setId)
+}
+
+export async function removeExercise(workoutExerciseId: string): Promise<void> {
+  await db.transaction('rw', db.workout_exercises, db.workout_sets, async () => {
+    await db.workout_sets.where('workout_exercise_id').equals(workoutExerciseId).delete()
+    await db.workout_exercises.delete(workoutExerciseId)
+  })
+}
+
+export type CompleteResult = { ok: true } | { ok: false; reason: 'weight_missing' | 'reps_missing' | 'duration_missing' }
+
+/**
+ * Tick or untick a set. Ticking an empty set copies the previous session's
+ * values, then checks that the set is complete enough to count, and starts the
+ * rest timer as an absolute end time.
+ */
+export async function setCompleted(setId: string, done: boolean): Promise<CompleteResult> {
+  return db.transaction('rw', [db.workouts, db.workout_exercises, db.workout_sets, db.exercises, db.settings], async () => {
+    const set = await db.workout_sets.get(setId)
+    if (!set) return { ok: true }
+    if (!done) {
+      await db.workout_sets.update(setId, { completed: false, completed_at: null })
+      return { ok: true }
+    }
+    const we = await db.workout_exercises.get(set.workout_exercise_id)
+    const workout = we && (await activeOrThrow(we.workout_id))
+    const exercise = we && (await db.exercises.get(we.exercise_id))
+    if (!we || !workout || !exercise) return { ok: true }
+
+    const siblings = (await db.workout_sets.where('workout_exercise_id').equals(we.id).toArray()).sort(
+      (a, b) => a.position - b.position,
+    )
+    const previous = (await lastValues(workout.client_id, exercise.id, workout.started_at))[siblings.findIndex((s) => s.id === set.id)]
+    const f = fieldsOf(exercise.type)
+    // An empty field takes the routine's goal first (the lower end of a rep range), then last time's value
+    const weight = f.weight ? (set.weight_kg ?? set.target_weight_kg ?? previous?.weight_kg ?? null) : null
+    const reps = f.reps ? (set.reps ?? set.target_reps_min ?? previous?.reps ?? null) : null
+    const duration = f.duration ? (set.duration_s ?? set.target_duration_s ?? previous?.duration_s ?? null) : null
+
+    if (f.weight && weight == null) return { ok: false, reason: 'weight_missing' }
+    if (f.reps && (reps == null || reps <= 0)) return { ok: false, reason: 'reps_missing' }
+    if (f.duration && (duration == null || duration <= 0)) return { ok: false, reason: 'duration_missing' }
+
+    const t = now()
+    await db.workout_sets.update(setId, { weight_kg: weight, reps, duration_s: duration, completed: true, completed_at: t })
+    const rest = we.rest_seconds ?? Number((await db.settings.get('default_rest_seconds'))?.value ?? DEFAULT_REST_SECONDS)
+    await db.workouts.update(workout.id, { rest_ends_at: t + rest * 1000, updated_at: t })
+    return { ok: true }
+  })
+}
+
+/** Move the rest timer's end by some seconds. Reaching the past clears it. */
+export async function adjustRest(workoutId: string, deltaSeconds: number): Promise<void> {
+  const w = await db.workouts.get(workoutId)
+  if (!w || w.rest_ends_at == null) return
+  const next = w.rest_ends_at + deltaSeconds * 1000
+  await db.workouts.update(workoutId, { rest_ends_at: next > now() ? next : null })
+}
+
+export async function skipRest(workoutId: string): Promise<void> {
+  await db.workouts.update(workoutId, { rest_ends_at: null })
+}
+
+export interface FinishSummary {
+  exerciseCount: number
+  setCount: number
+  volumeKg: number
+  durationMs: number
+  /** What the client is charged for this session, in cents. 0 when free. */
+  priceCents: number
+}
+
+/** What finishing would keep: only completed sets, and only exercises that still have one. */
+async function priceOf(clientId: string): Promise<number> {
+  const client = await db.clients.get(clientId)
+  return client ? chargeFor(client) : 0
+}
+
+export async function previewFinish(workoutId: string): Promise<FinishSummary> {
+  const w = await db.workouts.get(workoutId)
+  if (!w) throw new WorkoutError('not_found', 'No such workout')
+  const sets = (await db.workout_sets.where('workout_id').equals(workoutId).toArray()).filter((s) => s.completed)
+  return {
+    exerciseCount: new Set(sets.map((s) => s.workout_exercise_id)).size,
+    setCount: sets.length,
+    volumeKg: volumeOf(sets),
+    durationMs: (w.ended_at ?? now()) - w.started_at,
+    priceCents: await priceOf(w.client_id),
+  }
+}
+
+/** `charge: false` saves the session as free (a trial, a gift) without touching the client's price. */
+export async function finishWorkout(
+  workoutId: string,
+  input: { title: string; notes: string; charge?: boolean },
+): Promise<FinishSummary> {
+  return db.transaction('rw', [db.workouts, db.workout_exercises, db.workout_sets, db.clients], async () => {
+    const workout = await activeOrThrow(workoutId)
+    const sets = await db.workout_sets.where('workout_id').equals(workoutId).toArray()
+    const kept = sets.filter((s) => s.completed)
+    if (kept.length === 0) throw new WorkoutError('nothing_done', 'No completed sets to save')
+    await db.workout_sets.bulkDelete(sets.filter((s) => !s.completed).map((s) => s.id))
+    const usedWe = new Set(kept.map((s) => s.workout_exercise_id))
+    const wes = await db.workout_exercises.where('workout_id').equals(workoutId).toArray()
+    await db.workout_exercises.bulkDelete(wes.filter((e) => !usedWe.has(e.id)).map((e) => e.id))
+    const t = now()
+    const priceCents = input.charge === false ? 0 : await priceOf(workout.client_id)
+    await db.workouts.update(workoutId, {
+      status: 'done',
+      price_cents: priceCents,
+      title: input.title.trim(),
+      notes: input.notes.trim(),
+      ended_at: t,
+      rest_ends_at: null,
+      updated_at: t,
+    })
+    return { exerciseCount: usedWe.size, setCount: kept.length, volumeKg: volumeOf(kept), durationMs: t - workout.started_at, priceCents }
+  })
+}
+
+export async function discardWorkout(workoutId: string): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
+    await db.workout_sets.where('workout_id').equals(workoutId).delete()
+    await db.workout_exercises.where('workout_id').equals(workoutId).delete()
+    await db.workouts.delete(workoutId)
+  })
+}
+
+// ---------- finished workouts ----------
+
+export interface WorkoutDetail {
+  workout: Workout
+  exercises: { we: WorkoutExercise; exercise: Exercise; sets: WorkoutSet[] }[]
+  setCount: number
+  volumeKg: number
+}
+
+/** A finished workout with its completed sets, for the detail screen. null when there is none. */
+export async function getWorkoutDetail(id: string): Promise<WorkoutDetail | null> {
+  const workout = await db.workouts.get(id)
+  if (!workout || workout.status !== 'done') return null
+  const wes = (await db.workout_exercises.where('workout_id').equals(id).toArray()).sort((a, b) => a.position - b.position)
+  const sets = (await db.workout_sets.where('workout_id').equals(id).toArray()).filter((s) => s.completed)
+  const exercises = await db.exercises.bulkGet(wes.map((w) => w.exercise_id))
+  const rows = wes.flatMap((we, i) =>
+    exercises[i] ? [{ we, exercise: exercises[i], sets: sets.filter((s) => s.workout_exercise_id === we.id).sort((a, b) => a.position - b.position) }] : [],
+  )
+  return { workout, exercises: rows, setCount: sets.length, volumeKg: volumeOf(sets) }
+}
+
+export interface WorkoutEdit {
+  title: string
+  notes: string
+  started_at: number
+  duration_ms: number
+  /** Euro cents charged to the client for this session. 0 makes it free. */
+  price_cents: number
+}
+
+/** Change the details of a finished workout. Sets keep following the start time, which "last time" depends on. */
+export async function updateWorkout(id: string, edit: WorkoutEdit): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_sets, async () => {
+    const w = await db.workouts.get(id)
+    if (!w || w.status !== 'done') throw new WorkoutError('not_found', 'No finished workout with this id')
+    if (!Number.isFinite(edit.started_at) || edit.started_at > now() + 60_000) throw new WorkoutError('in_future', 'A workout cannot start in the future')
+    if (!Number.isFinite(edit.duration_ms) || edit.duration_ms < 60_000) throw new WorkoutError('bad_duration', 'A workout lasts at least a minute')
+    if (!Number.isInteger(edit.price_cents) || edit.price_cents < 0) throw new WorkoutError('bad_price', 'The price must be zero or more')
+    await db.workouts.update(id, {
+      title: edit.title.trim(),
+      notes: edit.notes.trim(),
+      started_at: edit.started_at,
+      ended_at: edit.started_at + edit.duration_ms,
+      price_cents: edit.price_cents,
+      updated_at: now(),
+    })
+    await db.workout_sets.where('workout_id').equals(id).modify({ performed_at: edit.started_at })
+  })
+}
+
+/** Remove a set from a finished workout. The last set cannot go: delete the workout instead. */
+export async function removePastSet(setId: string): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
+    const set = await db.workout_sets.get(setId)
+    if (!set) return
+    const all = await db.workout_sets.where('workout_id').equals(set.workout_id).filter((s) => s.completed).toArray()
+    if (all.length <= 1) throw new WorkoutError('last_set', 'A workout needs at least one set')
+    await db.workout_sets.delete(setId)
+    const left = await db.workout_sets.where('workout_exercise_id').equals(set.workout_exercise_id).count()
+    if (left === 0) await db.workout_exercises.delete(set.workout_exercise_id)
+    await db.workouts.update(set.workout_id, { updated_at: now() })
+  })
+}
+
+/** Delete a finished workout for good. Its price goes back to the client's credit because the balance is computed. */
+export async function deleteWorkout(id: string): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
+    const w = await db.workouts.get(id)
+    if (!w || w.status !== 'done') throw new WorkoutError('not_found', 'No finished workout with this id')
+    await db.workout_sets.where('workout_id').equals(id).delete()
+    await db.workout_exercises.where('workout_id').equals(id).delete()
+    await db.workouts.delete(id)
+  })
+}

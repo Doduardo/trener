@@ -1,0 +1,47 @@
+import type { Credit } from '../data/clients'
+import { fmtMoney, fmtSessions } from '../lib/format'
+
+type Tone = 'ok' | 'low' | 'owes' | 'none'
+
+function toneOf(c: Credit): Tone {
+  if (c.balanceCents < 0) return 'owes'
+  if (c.remainingSessions == null) return 'none'
+  return c.remainingSessions <= 1 ? 'low' : 'ok'
+}
+
+const toneClass: Record<Tone, string> = {
+  ok: 'bg-success-soft text-success',
+  low: 'bg-warning-soft text-warning',
+  owes: 'bg-danger-soft text-danger',
+  none: 'bg-surface-2 text-text',
+}
+
+/** One sentence about what the credit covers. The same words everywhere it is shown. */
+export function creditSummary(c: Credit): string {
+  if (c.balanceCents < 0) return 'Dlh ' + fmtMoney(-c.balanceCents)
+  if (c.remainingSessions == null) return 'Cena tréningu nie je nastavená'
+  if (c.remainingSessions === 0) return 'Kredit nestačí na ďalší tréning'
+  return 'Zostáva ' + fmtSessions(c.remainingSessions)
+}
+
+/** The balance, the sessions it covers, and the price per session. Colour backs the words, never replaces them. */
+export function CreditCard({ credit, compact }: { credit: Credit; compact?: boolean }) {
+  const tone = toneOf(credit)
+  return (
+    <section aria-label="Kredit" className={['rounded-lg p-4', toneClass[tone]].join(' ')}>
+      <p className="text-xs font-medium uppercase tracking-wide">Kredit</p>
+      <p className="tnum text-3xl font-bold">{fmtMoney(credit.balanceCents)}</p>
+      <p className="text-base font-semibold">{creditSummary(credit)}</p>
+      {!compact && credit.priceCents > 0 && <p className="tnum text-sm">Cena tréningu {fmtMoney(credit.priceCents)}</p>}
+    </section>
+  )
+}
+
+/** Short version for lists: the sessions left, or the debt. */
+export function CreditBadge({ credit }: { credit: Credit }) {
+  const tone = toneOf(credit)
+  if (tone === 'none') return null
+  const text =
+    credit.balanceCents < 0 ? 'Dlh ' + fmtMoney(-credit.balanceCents) : credit.remainingSessions === 0 ? 'Bez kreditu' : fmtSessions(credit.remainingSessions ?? 0)
+  return <span className={['tnum shrink-0 rounded-pill px-3 py-1 text-sm font-semibold', toneClass[tone]].join(' ')}>{text}</span>
+}

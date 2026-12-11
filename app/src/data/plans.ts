@@ -1,0 +1,283 @@
+import { db, newId, now } from './db'
+import type { Plan, PlanItem } from './types'
+import { getRoutine, ROUTINE_TABLES, saveRoutine } from './routines'
+
+/** Thrown for problems the screen should explain in words. `code` is stable. */
+export class PlanError extends Error {
+  code: string
+  constructor(code: string, message: string) {
+    super(message)
+    this.code = code
+  }
+}
+
+export const MAX_WEEKS = 52
+/** 1 = Monday … 7 = Sunday. */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7
+
+export interface PlanItemDraft {
+  week: number
+  weekday: number
+  routine_id: string
+}
+
+export interface PlanDraft {
+  id?: string
+  client_id: string
+  name: string
+  weeks: number
+  /** Local calendar date yyyy-mm-dd, or null while the plan is not scheduled. */
+  start_date: string | null
+  notes: string
+  items: PlanItemDraft[]
+}
+
+// ---------- calendar days ----------
+// A day is a whole number: days since 1970-01-01 of the calendar date, so daylight saving never shifts it.
+
+export function dayOfDate(date: Date): number {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000)
+}
+
+export function dayOfText(text: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+  if (!m) return null
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const ms = Date.UTC(y, mo - 1, d)
+  const back = new Date(ms)
+  // reject 2026-02-31 and the like
+  return back.getUTCFullYear() === y && back.getUTCMonth() === mo - 1 && back.getUTCDate() === d ? ms / 86_400_000 : null
+}
+
+export const textOfDay = (day: number): string => new Date(day * 86_400_000).toISOString().slice(0, 10)
+
+/** 1 = Monday … 7 = Sunday. */
+export const weekdayOfDay = (day: number): Weekday => ((((day + 3) % 7) + 7) % 7) + 1 as Weekday
+
+/** Week 1 starts on the Monday of the week that contains the start date. */
+export const mondayOfDay = (day: number): number => day - (weekdayOfDay(day) - 1)
+
+/** The calendar day a plan item falls on, null while the plan has no start date. */
+export function dayOfItem(plan: { start_date: string | null }, item: { week: number; weekday: number }): number | null {
+  const start = plan.start_date ? dayOfText(plan.start_date) : null
+  return start == null ? null : mondayOfDay(start) + (item.week - 1) * 7 + (item.weekday - 1)
+}
+
+export type PlanStatus = 'unscheduled' | 'upcoming' | 'running' | 'finished'
+
+export function planStatus(plan: { start_date: string | null; weeks: number }, today: number): { status: PlanStatus; week: number | null } {
+  const start = plan.start_date ? dayOfText(plan.start_date) : null
+  if (start == null) return { status: 'unscheduled', week: null }
+  const first = mondayOfDay(start)
+  if (today < first) return { status: 'upcoming', week: null }
+  const week = Math.floor((today - first) / 7) + 1
+  return week > plan.weeks ? { status: 'finished', week: null } : { status: 'running', week }
+}
+
+// The only index on plan items is [plan_id+week+weekday], so a plan's items are always read as a range of it
+const itemsOf = (planId: string) => db.plan_items.where('[plan_id+week+weekday]').between([planId, 0, 0], [planId, MAX_WEEKS + 1, 8])
+
+// ---------- reading ----------
+
+export interface PlanSummary {
+  plan: Plan
+  sessions: number
+  status: PlanStatus
+  week: number | null
+}
+
+export async function listPlans(clientId: string, today = dayOfDate(new Date())): Promise<PlanSummary[]> {
+  const plans = await db.plans.where('client_id').equals(clientId).toArray()
+  const out = await Promise.all(
+    plans.map(async (plan) => ({
+      plan,
+      sessions: await itemsOf(plan.id).count(),
+      ...planStatus(plan, today),
+    })),
+  )
+  const order: Record<PlanStatus, number> = { running: 0, upcoming: 1, unscheduled: 2, finished: 3 }
+  return out.sort((a, b) => order[a.status] - order[b.status] || b.plan.created_at - a.plan.created_at)
+}
+
+export async function getPlan(id: string): Promise<PlanDraft | null> {
+  const plan = await db.plans.get(id)
+  if (!plan || !plan.client_id) return null
+  const items = await itemsOf(id).toArray()
+  return {
+    id: plan.id,
+    client_id: plan.client_id,
+    name: plan.name,
+    weeks: plan.weeks,
+    start_date: plan.start_date,
+    notes: plan.notes,
+    items: items.map((i) => ({ week: i.week, weekday: i.weekday, routine_id: i.routine_id })),
+  }
+}
+
+// ---------- writing ----------
+
+function validate(draft: PlanDraft): string {
+  const name = draft.name.trim()
+  if (!name) throw new PlanError('name_required', 'A plan needs a name')
+  if (!Number.isInteger(draft.weeks) || draft.weeks < 1 || draft.weeks > MAX_WEEKS)
+    throw new PlanError('bad_weeks', 'A plan lasts 1 to ' + MAX_WEEKS + ' weeks')
+  if (draft.start_date != null && dayOfText(draft.start_date) == null) throw new PlanError('bad_date', 'That is not a date')
+  const seen = new Set<string>()
+  for (const i of draft.items) {
+    if (!Number.isInteger(i.week) || i.week < 1 || i.week > draft.weeks) throw new PlanError('bad_item', 'A session lies outside the plan')
+    if (!Number.isInteger(i.weekday) || i.weekday < 1 || i.weekday > 7) throw new PlanError('bad_item', 'A session lies on no weekday')
+    const key = i.week + '/' + i.weekday + '/' + i.routine_id
+    if (seen.has(key)) throw new PlanError('duplicate', 'The same routine is on one day twice')
+    seen.add(key)
+  }
+  return name
+}
+
+/** Create or replace a plan with all of its sessions. Every routine must belong to the plan's client. Returns its id. */
+export async function savePlan(draft: PlanDraft): Promise<string> {
+  const name = validate(draft)
+  return db.transaction('rw', [db.plans, db.plan_items, db.routines, db.clients], async () => {
+    if (!(await db.clients.get(draft.client_id))) throw new PlanError('no_client', 'No such client')
+    for (const rid of new Set(draft.items.map((i) => i.routine_id))) {
+      const r = await db.routines.get(rid)
+      if (!r || r.client_id !== draft.client_id) throw new PlanError('bad_routine', 'A routine does not belong to this client')
+    }
+    const t = now()
+    let id = draft.id
+    if (id) {
+      const old = await db.plans.get(id)
+      if (!old) throw new PlanError('not_found', 'No such plan')
+      if (old.client_id !== draft.client_id) throw new PlanError('wrong_client', 'The plan belongs to another client')
+      await itemsOf(id).delete()
+      await db.plans.update(id, { name, weeks: draft.weeks, start_date: draft.start_date, notes: draft.notes.trim(), updated_at: t })
+    } else {
+      id = newId()
+      await db.plans.add({ id, client_id: draft.client_id, name, weeks: draft.weeks, start_date: draft.start_date, notes: draft.notes.trim(), created_at: t, updated_at: t })
+    }
+    const items: PlanItem[] = draft.items.map((i) => ({ id: newId(), plan_id: id!, routine_id: i.routine_id, week: i.week, weekday: i.weekday }))
+    await db.plan_items.bulkAdd(items)
+    return id
+  })
+}
+
+export async function deletePlan(id: string): Promise<void> {
+  await db.transaction('rw', [db.plans, db.plan_items], async () => {
+    await itemsOf(id).delete()
+    await db.plans.delete(id)
+  })
+}
+
+/**
+ * Give each chosen client their own copy of a plan, together with copies of the routines it uses (each
+ * routine once per client). The copy gets the given start date, or none. All or nothing. Returns the new plan ids.
+ */
+export async function copyPlanToClients(planId: string, clientIds: string[], startDate: string | null = null): Promise<string[]> {
+  const source = await getPlan(planId)
+  if (!source) throw new PlanError('not_found', 'No such plan')
+  const targets = [...new Set(clientIds)].filter((c) => c !== source.client_id)
+  if (targets.length === 0) throw new PlanError('no_clients', 'Pick at least one client')
+  if (startDate != null && dayOfText(startDate) == null) throw new PlanError('bad_date', 'That is not a date')
+  return db.transaction('rw', [...ROUTINE_TABLES(), db.plans], async () => {
+    const ids: string[] = []
+    for (const clientId of targets) {
+      const c = await db.clients.get(clientId)
+      if (!c || c.archived) throw new PlanError('no_client', 'No such client')
+      const mapped = new Map<string, string>()
+      for (const rid of new Set(source.items.map((i) => i.routine_id))) {
+        const routine = await getRoutine(rid)
+        if (!routine) throw new PlanError('bad_routine', 'A routine of the plan is missing')
+        mapped.set(rid, await saveRoutine({ ...routine, id: undefined, client_id: clientId, folder_id: null }))
+      }
+      ids.push(
+        await savePlan({
+          ...source,
+          id: undefined,
+          client_id: clientId,
+          start_date: startDate,
+          items: source.items.map((i) => ({ ...i, routine_id: mapped.get(i.routine_id)! })),
+        }),
+      )
+    }
+    return ids
+  })
+}
+
+// ---------- what is planned ----------
+
+/** Local midnight to local midnight of a calendar day, as epoch ms. */
+function dayBounds(day: number): [number, number] {
+  const d = new Date(day * 86_400_000)
+  return [new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime(), new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1).getTime()]
+}
+
+/** Routines the client finished a workout of, on that calendar day. */
+async function routinesFinishedOn(clientId: string, day: number): Promise<Set<string>> {
+  const [from, to] = dayBounds(day)
+  const done = await db.workouts.where('[client_id+started_at]').between([clientId, from], [clientId, to], true, false).toArray()
+  return new Set(done.filter((w) => w.status === 'done' && w.routine_id).map((w) => w.routine_id!))
+}
+
+/** Planned sessions of the last `days` days before today that were not trained. Today is never counted: it is not over. */
+export async function getMissed(clientId: string, today = dayOfDate(new Date()), days = 7): Promise<PlannedSession[]> {
+  const plans = (await db.plans.where('client_id').equals(clientId).toArray()).filter((p) => p.start_date)
+  const out: PlannedSession[] = []
+  const finished = new Map<number, Set<string>>()
+  for (const plan of plans) {
+    for (const item of await itemsOf(plan.id).toArray()) {
+      const day = dayOfItem(plan, item)
+      if (day == null || day >= today || day < today - days) continue
+      const routine = await db.routines.get(item.routine_id)
+      if (!routine) continue
+      if (!finished.has(day)) finished.set(day, await routinesFinishedOn(clientId, day))
+      if (!finished.get(day)!.has(routine.id))
+        out.push({ plan_id: plan.id, plan_name: plan.name, routine_id: routine.id, routine_name: routine.name, week: item.week, weekday: item.weekday, day, done: false })
+    }
+  }
+  return out.sort((a, b) => a.day - b.day)
+}
+
+
+export interface PlannedSession {
+  plan_id: string
+  plan_name: string
+  routine_id: string
+  routine_name: string
+  week: number
+  weekday: number
+  day: number
+  /** A finished workout of this routine exists on that day. */
+  done: boolean
+}
+
+export interface Agenda {
+  today: PlannedSession[]
+  /** The next day after today with something planned. */
+  next: { day: number; sessions: PlannedSession[] } | null
+}
+
+/** What a client is meant to train today and on the next planned day, from every scheduled plan. */
+export async function getAgenda(clientId: string, today = dayOfDate(new Date())): Promise<Agenda> {
+  const plans = (await db.plans.where('client_id').equals(clientId).toArray()).filter((p) => p.start_date)
+  const sessions: PlannedSession[] = []
+  for (const plan of plans) {
+    const items = await itemsOf(plan.id).toArray()
+    for (const item of items) {
+      const day = dayOfItem(plan, item)
+      if (day == null || day < today) continue
+      const routine = await db.routines.get(item.routine_id)
+      if (!routine) continue
+      sessions.push({ plan_id: plan.id, plan_name: plan.name, routine_id: routine.id, routine_name: routine.name, week: item.week, weekday: item.weekday, day, done: false })
+    }
+  }
+  const todays = sessions.filter((s) => s.day === today)
+  if (todays.length > 0) {
+    const finished = await routinesFinishedOn(clientId, today)
+    for (const s of todays) s.done = finished.has(s.routine_id)
+  }
+  const later = sessions.filter((s) => s.day > today)
+  const nextDay = later.reduce<number | null>((m, s) => (m == null || s.day < m ? s.day : m), null)
+  return {
+    today: todays.sort((a, b) => a.plan_name.localeCompare(b.plan_name, 'sk')),
+    next: nextDay == null ? null : { day: nextDay, sessions: later.filter((s) => s.day === nextDay) },
+  }
+}

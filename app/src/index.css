@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+@import './styles/tailwind-theme.css';
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* A sheet of paper inside the app: always the light palette, so a printed or saved report
+   is dark text on white whatever the phone's theme is. */
+.paper {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f0f0ec;
+  --border: #d4d4cc;
+  --text: #17171a;
+  --text-muted: #5a5a62;
+  --accent: #0f766e;
+  --accent-soft: #d8f0ec;
+  --success: #126b36;
+  --danger: #b42318;
+  background: #ffffff;
+  color: #17171a;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .app-shell {
+    max-width: none !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  .paper {
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  .avoid-break {
+    break-inside: avoid;
+  }
+}

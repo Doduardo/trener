@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { initData } from './data/core'
+import { DesignPage } from './DesignPage'
+import { Layout } from './Layout'
+import { ClientDetail } from './screens/ClientDetail'
+import { ClientReport } from './screens/ClientReport'
+import { Overview } from './screens/Overview'
+import { PlanEditor } from './screens/PlanEditor'
+import { Clients } from './screens/Clients'
+import { ExercisePicker } from './screens/ExercisePicker'
+import { Finish } from './screens/Finish'
+import { History } from './screens/History'
+import { Home } from './screens/Home'
+import { Profile } from './screens/Profile'
+import { RoutineEditor } from './screens/RoutineEditor'
+import { Routines } from './screens/Routines'
+import { WorkoutDetail } from './screens/WorkoutDetail'
+import { WorkoutScreen } from './screens/Workout'
+
+type Boot = 'loading' | 'ready' | 'failed'
+
+export default function App() {
+  const [boot, setBoot] = useState<Boot>('loading')
+
+  useEffect(() => {
+    initData()
+      .then(() => {
+        // Ask the browser not to clear our data when space is low. Not guaranteed; backups matter.
+        void navigator.storage?.persist?.()
+        setBoot('ready')
+      })
+      .catch(() => setBoot('failed'))
+  }, [])
+
+  if (boot === 'loading') return <p className="p-6 text-muted">Načítavam…</p>
+  if (boot === 'failed')
+    return (
+      <main className="mx-auto max-w-[560px] p-6">
+        <h1 className="mb-2 text-xl font-bold">Úložisko nefunguje</h1>
+        <p className="text-muted">
+          Tento prehliadač nedovolil uložiť dáta do telefónu. Skús otvoriť appku v bežnom (nie súkromnom) okne
+          prehliadača a nezakazuj ukladanie údajov stránok.
+        </p>
+      </main>
+    )
+
+  return (
+    <HashRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="workout" element={<WorkoutScreen />} />
+          <Route path="workout/finish" element={<Finish />} />
+          <Route path="exercises" element={<ExercisePicker />} />
+          <Route path="routines" element={<Routines />} />
+          <Route path="routines/new" element={<RoutineEditor />} />
+          <Route path="routines/:id" element={<RoutineEditor />} />
+          <Route path="history" element={<History />} />
+          <Route path="history/:id" element={<WorkoutDetail />} />
+          <Route path="clients" element={<Clients />} />
+          <Route path="overview" element={<Overview />} />
+          <Route path="clients/:id" element={<ClientDetail />} />
+          <Route path="clients/:id/report" element={<ClientReport />} />
+          <Route path="clients/:clientId/plans/new" element={<PlanEditor />} />
+          <Route path="plans/:id" element={<PlanEditor />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="design" element={<DesignPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </HashRouter>
+  )
+}

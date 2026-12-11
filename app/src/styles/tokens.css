@@ -1,0 +1,154 @@
+/* Generated from tokens.json by hand. Change values in tokens.json first,
+   run `node replica/design/contrast.mjs`, then mirror them here.
+   Theme: follows the phone (prefers-color-scheme). `data-theme="light"` or
+   `data-theme="dark"` on <html> forces one (the Settings screen sets it). */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-2: #f0f0ec;
+  --border: #e2e2dc;
+  --border-input: #85857d;
+  --text: #17171a;
+  --text-muted: #5a5a62;
+  --accent: #0f766e;
+  --on-accent: #ffffff;
+  --accent-soft: #d8f0ec;
+  --danger: #b42318;
+  --on-danger: #ffffff;
+  --danger-soft: #fde8e6;
+  --success: #126b36;
+  --on-success: #ffffff;
+  --success-soft: #dcf5e3;
+  --warning: #8a5200;
+  --warning-soft: #fdf0d2;
+  --pr: #8a4b08;
+  --pr-soft: #fdebc8;
+
+  --rpe-6: #15803d;
+  --rpe-7: #4d7c0f;
+  --rpe-8: #a16207;
+  --rpe-9: #c2410c;
+  --rpe-10: #b91c1c;
+
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgba(23, 23, 26, .06), 0 1px 3px rgba(23, 23, 26, .08);
+  --shadow-pop: 0 12px 32px rgba(23, 23, 26, .18);
+
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  --content-max: 560px;
+  --header-h: 52px;
+  --tabbar-h: 56px;
+  --tap-min: 44px;
+  --set-row-h: 52px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+/* Dark values appear twice on purpose: once for the system preference (unless
+   the user forced light) and once for the manual override. Keep both in step. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0e0f11;
+    --surface: #17181b;
+    --surface-2: #212328;
+    --border: #2d2f35;
+    --border-input: #7d8089;
+    --text: #f2f2f3;
+    --text-muted: #a3a6ad;
+    --accent: #2dd4bf;
+    --on-accent: #04201c;
+    --accent-soft: #10413b;
+    --danger: #f97066;
+    --on-danger: #2a0a07;
+    --danger-soft: #4a1b17;
+    --success: #4ade80;
+    --on-success: #04210f;
+    --success-soft: #103a20;
+    --warning: #fbbf24;
+    --warning-soft: #3d2c05;
+    --pr: #fcd34d;
+    --pr-soft: #3d2e06;
+    --rpe-6: #4ade80;
+    --rpe-7: #a3e635;
+    --rpe-8: #fbbf24;
+    --rpe-9: #fb923c;
+    --rpe-10: #f87171;
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, .04);
+    --shadow-pop: 0 12px 32px rgba(0, 0, 0, .6);
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #0e0f11;
+  --surface: #17181b;
+  --surface-2: #212328;
+  --border: #2d2f35;
+  --border-input: #7d8089;
+  --text: #f2f2f3;
+  --text-muted: #a3a6ad;
+  --accent: #2dd4bf;
+  --on-accent: #04201c;
+  --accent-soft: #10413b;
+  --danger: #f97066;
+    --on-danger: #2a0a07;
+  --danger-soft: #4a1b17;
+  --success: #4ade80;
+    --on-success: #04210f;
+  --success-soft: #103a20;
+  --warning: #fbbf24;
+  --warning-soft: #3d2c05;
+  --pr: #fcd34d;
+  --pr-soft: #3d2e06;
+  --rpe-6: #4ade80;
+  --rpe-7: #a3e635;
+  --rpe-8: #fbbf24;
+  --rpe-9: #fb923c;
+  --rpe-10: #f87171;
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, .04);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+:root[data-theme='light'] { color-scheme: light; }
+
+html {
+  font-family: var(--font-sans);
+  font-size: 16px;            /* inputs stay at 16px or more so iOS does not zoom on focus */
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+/* numbers in sets, timers and tables line up */
+.tnum { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Report pages are always printed light, on A4, with no app chrome. */
+@page { size: A4; margin: 14mm; }
+@media print {
+  :root, :root[data-theme='dark'] {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f0ec; --border: #cfcfc8;
+    --text: #000000; --text-muted: #444444; --accent: #0f766e;
+    --rpe-6: #15803d; --rpe-7: #4d7c0f; --rpe-8: #a16207; --rpe-9: #c2410c; --rpe-10: #b91c1c;
+    color-scheme: light;
+  }
+  .no-print { display: none !important; }
+  .report-page { break-inside: avoid; }
+}

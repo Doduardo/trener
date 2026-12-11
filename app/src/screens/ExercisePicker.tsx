@@ -1,0 +1,231 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Check, Pencil, Plus, SearchX } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { listExercises } from '../data/core'
+import { archiveExercise, createExercise, fieldsOf, updateExercise } from '../data/exercises'
+import type { Exercise } from '../data/types'
+import { MUSCLES } from '../data/seed'
+import { addExercises } from '../data/workouts'
+import { useActiveWorkout } from '../hooks'
+import { plural } from '../lib/format'
+import { Button } from '../ui/Button'
+import { BottomSheet, EmptyState } from '../ui/Chrome'
+import { ExerciseForm } from '../ui/ExerciseForm'
+import { Field } from '../ui/Inputs'
+
+/**
+ * The exercise library with search and filters. With `picking` on, exercises can be ticked and
+ * confirmed; the workout and the routine editor both use it.
+ */
+export function ExerciseBrowser({
+  picking,
+  title,
+  confirmLabel = 'Pridať',
+  onConfirm,
+  onCancel,
+}: {
+  picking: boolean
+  title: string
+  confirmLabel?: string
+  onConfirm: (ids: string[]) => Promise<void>
+  onCancel?: () => void
+}) {
+  const [query, setQuery] = useState('')
+  const [muscle, setMuscle] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [form, setForm] = useState<{ mode: 'new'; name: string } | { mode: 'edit'; exercise: Exercise } | null>(null)
+  const list = useLiveQuery(() => listExercises({ query, muscle }), [query, muscle])
+
+  const toggle = (id: string) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
+
+  async function add() {
+    if (busy || selected.length === 0) return
+    setBusy(true)
+    try {
+      await onConfirm(selected)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="pt-4">
+      <header className="mb-3 flex items-center justify-between">
+        <h1 className="text-xl font-bold">{title}</h1>
+        <div className="flex items-center gap-1">
+          <Button variant="secondary" onClick={() => setForm({ mode: 'new', name: '' })}>
+            <Plus className="size-4" aria-hidden /> Vlastný
+          </Button>
+          {onCancel && (
+            <Button variant="ghost" onClick={onCancel}>
+              Zrušiť
+            </Button>
+          )}
+        </div>
+      </header>
+
+      <Field
+        label="Hľadať cvik"
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Napríklad drep alebo tlak"
+        autoComplete="off"
+      />
+
+      <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-2" role="group" aria-label="Svalová skupina">
+        {MUSCLES.map((m) => {
+          const on = muscle === m
+          return (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setMuscle(on ? null : m)}
+              className={[
+                'min-h-11 shrink-0 rounded-pill px-4 text-sm font-medium',
+                on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
+              ].join(' ')}
+            >
+              {m}
+            </button>
+          )
+        })}
+      </div>
+
+      <p className="my-2 text-sm text-muted" role="status">
+        {list ? `${list.length} ${plural(list.length, 'cvik', 'cviky', 'cvikov')}` : ''}
+      </p>
+
+      {list && list.length === 0 ? (
+        <EmptyState
+          icon={<SearchX className="size-10" />}
+          text="Žiadny cvik nezodpovedá hľadaniu. Skús kratší názov alebo zruš filter svalovej skupiny."
+          action={
+            <Button onClick={() => setForm({ mode: 'new', name: query.trim() })}>
+              <Plus className="size-4" aria-hidden /> Vytvoriť vlastný cvik
+            </Button>
+          }
+        />
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {list?.map((e) => {
+            const on = selected.includes(e.id)
+            const body = (
+              <>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="block break-words text-base font-medium">{e.name}</span>
+                  <span className="block text-sm text-muted">
+                    {e.muscle_primary} · {e.equipment}
+                    {fieldsOf(e.type).duration && ' · na čas'}
+                    {e.is_custom && ' · vlastný'}
+                  </span>
+                </span>
+                {picking && (
+                  <span
+                    aria-hidden
+                    className={[
+                      'flex size-7 shrink-0 items-center justify-center rounded-pill border-2',
+                      on ? 'border-accent bg-accent text-on-accent' : 'border-border-input',
+                    ].join(' ')}
+                  >
+                    {on && <Check className="size-4" />}
+                  </span>
+                )}
+              </>
+            )
+            return (
+              <li key={e.id} className="flex items-center gap-1">
+                {picking ? (
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={() => toggle(e.id)}
+                    className={['flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-2', on ? 'bg-accent-soft' : 'bg-surface'].join(' ')}
+                  >
+                    {body}
+                  </button>
+                ) : (
+                  <div className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md bg-surface px-3 py-2">{body}</div>
+                )}
+                {e.is_custom && (
+                  <button
+                    type="button"
+                    aria-label={'Upraviť cvik ' + e.name}
+                    onClick={() => setForm({ mode: 'edit', exercise: e })}
+                    className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted"
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {picking && selected.length > 0 && (
+        <div
+          className="fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4"
+          style={{ bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}
+        >
+          <Button size="lg" className="w-full shadow-pop" onClick={add} loading={busy}>
+            {confirmLabel} ({selected.length})
+          </Button>
+        </div>
+      )}
+      <BottomSheet open={form != null} onClose={() => setForm(null)} title={form?.mode === 'edit' ? 'Upraviť cvik' : 'Vlastný cvik'}>
+        {form?.mode === 'new' && (
+          <ExerciseForm
+            initial={{ name: form.name }}
+            submitLabel="Vytvoriť cvik"
+            onSubmit={async (v) => {
+              const id = await createExercise(v)
+              if (picking) setSelected((cur) => [...cur, id])
+              setQuery('')
+              setMuscle(null)
+              setForm(null)
+            }}
+          />
+        )}
+        {form?.mode === 'edit' && (
+          <ExerciseForm
+            initial={form.exercise}
+            lockType
+            submitLabel="Uložiť"
+            onSubmit={async (v) => {
+              await updateExercise(form.exercise.id, v)
+              setForm(null)
+            }}
+            onHide={async () => {
+              await archiveExercise(form.exercise.id)
+              setSelected((cur) => cur.filter((x) => x !== form.exercise.id))
+              setForm(null)
+            }}
+          />
+        )}
+      </BottomSheet>
+    </main>
+  )
+}
+
+/** S05: search the exercise library, and add exercises to the workout in progress if there is one. */
+export function ExercisePicker() {
+  const navigate = useNavigate()
+  const active = useActiveWorkout()
+  return (
+    <ExerciseBrowser
+      picking={active != null}
+      title={active != null ? 'Pridať cviky' : 'Cviky'}
+      onCancel={active != null ? () => navigate('/workout', { replace: true }) : undefined}
+      onConfirm={async (ids) => {
+        if (!active) return
+        await addExercises(active.workout.id, ids)
+        navigate('/workout', { replace: true })
+      }}
+    />
+  )
+}

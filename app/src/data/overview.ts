@@ -1,0 +1,89 @@
+import { getCredit, listClients } from './clients'
+import { db, now } from './db'
+import { dayOfDate, getAgenda, getMissed } from './plans'
+import type { PlannedSession } from './plans'
+import type { Client } from './types'
+
+const DAY = 86_400_000
+/** A client who has trained before but not for this long needs a nudge. */
+export const QUIET_DAYS = 14
+
+export type Reason =
+  | { kind: 'owes'; cents: number }
+  | { kind: 'no_credit' }
+  | { kind: 'low'; sessions: number }
+  | { kind: 'quiet'; days: number }
+  | { kind: 'missed'; count: number }
+
+export interface Attention {
+  client: Client
+  reasons: Reason[]
+}
+
+export interface TodayItem {
+  client: Client
+  session: PlannedSession
+}
+
+export interface Overview {
+  today: TodayItem[]
+  attention: Attention[]
+  activeClients: number
+  sessions7: number
+  sessions30: number
+  /** Payments minus write-offs of the last 30 days. */
+  paid30Cents: number
+  /** What clients owe in total. */
+  owedCents: number
+}
+
+const weight = (r: Reason) => ({ owes: 5, no_credit: 4, missed: 3, quiet: 2, low: 1 })[r.kind]
+
+/** What a coach looks at first: who trains today, who needs attention, and the week in numbers. Your own profile is left out. */
+export async function coachOverview(nowMs = now()): Promise<Overview> {
+  const today = dayOfDate(new Date(nowMs))
+  const clients = (await listClients()).filter((c) => !c.is_self)
+  const todayItems: TodayItem[] = []
+  const attention: Attention[] = []
+  let sessions7 = 0
+  let sessions30 = 0
+  let paid30Cents = 0
+  let owedCents = 0
+
+  for (const client of clients) {
+    const agenda = await getAgenda(client.id, today)
+    for (const session of agenda.today) todayItems.push({ client, session })
+
+    const done = (await db.workouts.where('[client_id+started_at]').between([client.id, 0], [client.id, nowMs], true, true).toArray()).filter((w) => w.status === 'done')
+    sessions7 += done.filter((w) => w.started_at > nowMs - 7 * DAY).length
+    sessions30 += done.filter((w) => w.started_at > nowMs - 30 * DAY).length
+    const payments = await db.payments.where('[client_id+paid_at]').between([client.id, nowMs - 30 * DAY], [client.id, nowMs], true, true).toArray()
+    paid30Cents += payments.reduce((s, p) => s + p.amount_cents, 0)
+
+    const credit = await getCredit(client.id)
+    const reasons: Reason[] = []
+    if (credit.balanceCents < 0) {
+      owedCents += -credit.balanceCents
+      reasons.push({ kind: 'owes', cents: -credit.balanceCents })
+    } else if (credit.priceCents > 0 && credit.remainingSessions === 0) reasons.push({ kind: 'no_credit' })
+    else if (credit.remainingSessions === 1) reasons.push({ kind: 'low', sessions: 1 })
+
+    const missed = await getMissed(client.id, today)
+    if (missed.length > 0) reasons.push({ kind: 'missed', count: missed.length })
+
+    const last = done.reduce<number | null>((m, w) => (m == null || w.started_at > m ? w.started_at : m), null)
+    const quietDays = last == null ? 0 : Math.floor((nowMs - last) / DAY)
+    if (quietDays > QUIET_DAYS) reasons.push({ kind: 'quiet', days: quietDays })
+
+    if (reasons.length > 0) attention.push({ client, reasons: reasons.sort((a, b) => weight(b) - weight(a)) })
+  }
+
+  attention.sort(
+    (a, b) =>
+      Math.max(...b.reasons.map(weight)) - Math.max(...a.reasons.map(weight)) ||
+      b.reasons.length - a.reasons.length ||
+      a.client.name.localeCompare(b.client.name, 'sk'),
+  )
+  todayItems.sort((a, b) => Number(a.session.done) - Number(b.session.done) || a.client.name.localeCompare(b.client.name, 'sk'))
+  return { today: todayItems, attention, activeClients: clients.length, sessions7, sessions30, paid30Cents, owedCents }
+}

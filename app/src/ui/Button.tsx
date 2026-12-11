@@ -1,0 +1,53 @@
+import { Loader2 } from 'lucide-react'
+import type { ButtonHTMLAttributes } from 'react'
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type Size = 'md' | 'lg' | 'icon'
+
+const variants: Record<Variant, string> = {
+  primary: 'bg-accent text-on-accent',
+  secondary: 'bg-surface-2 text-text',
+  ghost: 'bg-transparent text-accent',
+  danger: 'bg-danger text-on-danger',
+}
+const sizes: Record<Size, string> = {
+  md: 'min-h-11 px-4 text-base',
+  lg: 'min-h-[52px] px-6 text-base',
+  icon: 'size-11 p-0',
+}
+
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant
+  size?: Size
+  loading?: boolean
+}
+
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  loading = false,
+  className = '',
+  disabled,
+  children,
+  type = 'button',
+  ...rest
+}: Props) {
+  return (
+    <button
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={[
+        'inline-flex items-center justify-center gap-2 rounded-md font-semibold',
+        'transition active:brightness-90 disabled:opacity-50 disabled:pointer-events-none',
+        variants[variant],
+        sizes[size],
+        className,
+      ].join(' ')}
+      {...rest}
+    >
+      {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+      {children}
+    </button>
+  )
+}
