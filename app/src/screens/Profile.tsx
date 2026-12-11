@@ -10,14 +10,14 @@ import { dayOfDate, weekdayOfDay } from '../data/plans'
 import { useRestSeconds, useUnit } from '../hooks'
 import { fmtAgo, fmtSetTime } from '../lib/format'
 import { AccountSection } from '../ui/Account'
-import { CoachNumbers } from '../ui/CoachNumbers'
+import { CoachNumbers, Stat } from '../ui/CoachNumbers'
 import { MonthCalendar } from '../ui/MonthCalendar'
 import { t } from '../i18n'
 
 function Row({ to, icon, title, hint, warn }: { to: string; icon: ReactNode; title: string; hint: string; warn?: boolean }) {
   return (
     <li>
-      <Link to={to} className="flex min-h-16 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
+      <Link to={to} className="flex min-h-16 items-center gap-3 p-3 transition-colors hover:bg-surface-2 active:bg-surface-2">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-2 text-muted" aria-hidden>
           {icon}
         </span>
@@ -56,20 +56,14 @@ function MyTraining() {
   const monthStart = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), 1) / 86_400_000)
   const week = days.filter((d) => d >= weekStart).length
   const month = days.filter((d) => d >= monthStart).length
-  const stat = (label: string, n: number) => (
-    <div className="rounded-lg bg-surface p-3 shadow-card">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="tnum text-2xl font-bold">{n}</dd>
-    </div>
-  )
   return (
     <section className="mb-6" aria-labelledby="mine-title">
-      <h2 id="mine-title" className="mb-2 text-lg font-bold">{t('Môj tréning')}</h2>
+      <h2 id="mine-title" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{t('Môj tréning')}</h2>
       {days.length > 0 && (
-        <dl className="mb-3 grid grid-cols-3 gap-2">
-          {stat(t('Tento týždeň'), week)}
-          {stat(t('Tento mesiac'), month)}
-          {stat(t('Spolu'), days.length)}
+        <dl className="mb-3 grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-border shadow-card">
+          <Stat label={t('Tento týždeň')} value={String(week)} />
+          <Stat label={t('Tento mesiac')} value={String(month)} />
+          <Stat label={t('Spolu')} value={String(days.length)} accent />
         </dl>
       )}
       {days.length === 0 ? (
@@ -101,11 +95,7 @@ export function Profile() {
 
       <AccountSection />
 
-      <CoachNumbers />
-
-      <MyTraining />
-
-      <ul className="flex flex-col gap-2">
+      <ul className="mb-6 divide-y divide-border overflow-hidden rounded-lg bg-surface shadow-card">
         <Row to="/profile/settings" icon={<SlidersHorizontal className="size-5" />} title={t('Nastavenia')} hint={unit + t(' · oddych ') + fmtSetTime(rest)} />
         <Row
           to="/profile/backup"
@@ -116,6 +106,10 @@ export function Profile() {
         />
         <Row to="/profile/import" icon={<Upload className="size-5" />} title={t('Import')} hint={t('Tréningy z CSV, viac klientov naraz')} />
       </ul>
+
+      <CoachNumbers />
+
+      <MyTraining />
     </main>
   )
 }

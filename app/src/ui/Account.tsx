@@ -55,17 +55,27 @@ export function AccountSection() {
 
   return (
     <section className="mb-6" aria-labelledby="account-title">
-      <h2 id="account-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Účet a synchronizácia')}</h2>
-      <div className="rounded-lg bg-surface p-3 shadow-card">
-        <p className="mb-1 text-sm text-muted">{t('Prihlásený ako')}</p>
-        <p className="mb-3 break-all text-base font-medium">{sync.email}</p>
-        <p role="status" className={['mb-3 flex items-start gap-2 text-sm', sync.error ? 'text-danger' : 'text-muted'].join(' ')}>
+      <h2 id="account-title" className="sr-only">{t('Účet a synchronizácia')}</h2>
+      <div className="rounded-lg bg-surface p-4 shadow-card">
+        <div className="mb-3 flex items-center gap-3">
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-accent-soft font-heading text-xl font-bold uppercase text-accent">
+            {(sync.email ?? '?').charAt(0)}
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs text-muted">{t('Prihlásený ako')}</p>
+            <p className="break-all text-base font-semibold">{sync.email}</p>
+          </div>
+        </div>
+        <p
+          role="status"
+          className={['mb-3 flex items-start gap-2 rounded-md bg-surface-2 px-3 py-2 text-sm', sync.error ? 'text-danger' : 'text-muted'].join(' ')}
+        >
           {sync.offline ? <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Cloud className="mt-0.5 size-4 shrink-0" aria-hidden />}
           <span>{text}</span>
         </p>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" loading={sync.syncing} onClick={() => void sync.syncNow()}>{t('Synchronizovať')}</Button>
-          <Button variant="secondary" className="flex-1" onClick={() => setSheet(true)}>{t('Odhlásiť sa')}</Button>
+          <Button variant="ghost" className="flex-1 text-muted!" onClick={() => setSheet(true)}>{t('Odhlásiť sa')}</Button>
         </div>
       </div>
 
