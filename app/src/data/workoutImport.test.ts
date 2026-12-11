@@ -178,3 +178,15 @@ describe('importing for a client', () => {
     expect(await db.workouts.count()).toBe(0)
   })
 })
+
+describe('adding many clients', () => {
+  it('reads a list of names and skips repeats and existing clients', async () => {
+    const { createClients, parseNameList } = await import('./clients')
+    expect(parseNameList('  Ala Pekárová\n\n- Zdenko\r\nala  pekarova\n2) Samo')).toEqual(['Ala Pekárová', 'Zdenko', 'Samo'])
+    await createClient({ name: 'Zdenko' })
+    const r = await createClients(['Ala Pekárová', 'zdenko', 'Samo'])
+    expect(r.created).toEqual(['Ala Pekárová', 'Samo'])
+    expect(r.existing).toEqual(['zdenko'])
+    expect((await db.clients.toArray()).filter((c) => !c.is_self)).toHaveLength(3)
+  })
+})

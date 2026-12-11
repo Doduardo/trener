@@ -9,6 +9,7 @@ import { fmtSetTime, parseRest } from '../lib/format'
 import { AccountSection } from '../ui/Account'
 import { BackupSection } from '../ui/Backup'
 import { Field, SegmentedControl } from '../ui/Inputs'
+import { BulkClientsSection } from '../ui/BulkClients'
 import { WorkoutImportSection } from '../ui/WorkoutImport'
 
 function RestField({ seconds }: { seconds: number }) {
@@ -116,7 +117,10 @@ export function Profile() {
         <h2 id="import-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
           Import
         </h2>
-        <WorkoutImportSection />
+        <div className="flex flex-col gap-3">
+          <BulkClientsSection />
+          <WorkoutImportSection />
+        </div>
       </section>
     </main>
   )

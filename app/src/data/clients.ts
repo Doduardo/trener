@@ -255,3 +255,37 @@ export async function getFootprint(clientId: string): Promise<ErasedCounts> {
     payments: await db.payments.where('[client_id+paid_at]').between([clientId, Dexie.minKey], [clientId, Dexie.maxKey]).count(),
   }
 }
+
+const foldName = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
+
+/** Names from a pasted list, one per line, without empty lines and repeats. */
+export function parseNameList(text: string): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const line of text.split(/\r?\n/)) {
+    const name = line.replace(/^[\s\-*•\d.)]+/, '').replace(/\s+/g, ' ').trim()
+    const key = foldName(name)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    out.push(name)
+  }
+  return out
+}
+
+/** Add many clients at once. A name that matches an existing client (also an archived one) is left alone. */
+export async function createClients(names: string[]): Promise<{ created: string[]; existing: string[] }> {
+  return db.transaction('rw', db.clients, async () => {
+    const have = new Set((await db.clients.toArray()).map((c) => foldName(c.name)))
+    const created: string[] = []
+    const existing: string[] = []
+    for (const name of parseNameList(names.join('\n'))) {
+      if (have.has(foldName(name))) existing.push(name)
+      else {
+        await createClient({ name })
+        have.add(foldName(name))
+        created.push(name)
+      }
+    }
+    return { created, existing }
+  })
+}
