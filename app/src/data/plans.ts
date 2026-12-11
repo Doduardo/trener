@@ -160,6 +160,65 @@ export async function savePlan(draft: PlanDraft): Promise<string> {
   })
 }
 
+/** One workout on one day, scheduled by itself: a plan of a single session, kept apart from the programmes. Returns its id. */
+export async function scheduleSession(clientId: string, routineId: string, date: string): Promise<string> {
+  const day = dayOfText(date)
+  if (day == null) throw new PlanError('bad_date', 'That is not a date')
+  return db.transaction('rw', [db.plans, db.plan_items, db.routines, db.clients], async () => {
+    const client = await db.clients.get(clientId)
+    if (!client || client.archived) throw new PlanError('no_client', 'No such client')
+    const routine = await db.routines.get(routineId)
+    if (!routine || routine.client_id !== clientId) throw new PlanError('bad_routine', 'The routine does not belong to this client')
+    const t = now()
+    const id = newId()
+    await db.plans.add({ id, client_id: clientId, name: routine.name, weeks: 1, start_date: date, notes: '', single: true, created_at: t, updated_at: t })
+    await db.plan_items.add({ id: newId(), plan_id: id, routine_id: routineId, week: 1, weekday: weekdayOfDay(day) })
+    return id
+  })
+}
+
+/** Move a scheduled workout to another day, and optionally to another routine of the same client. */
+export async function rescheduleSession(planId: string, date: string, routineId?: string): Promise<void> {
+  const day = dayOfText(date)
+  if (day == null) throw new PlanError('bad_date', 'That is not a date')
+  await db.transaction('rw', [db.plans, db.plan_items, db.routines], async () => {
+    const plan = await db.plans.get(planId)
+    if (!plan || plan.single !== true) throw new PlanError('not_found', 'No such scheduled workout')
+    const item = await itemsOf(planId).first()
+    if (!item) throw new PlanError('not_found', 'No such scheduled workout')
+    const rid = routineId ?? item.routine_id
+    const routine = await db.routines.get(rid)
+    if (!routine || routine.client_id !== plan.client_id) throw new PlanError('bad_routine', 'The routine does not belong to this client')
+    // Written whole, not patched: screens that watch the plan and its day then see the change at once
+    await db.plans.put({ ...plan, name: routine.name, start_date: date, updated_at: now() })
+    await db.plan_items.delete(item.id)
+    await db.plan_items.add({ id: newId(), plan_id: planId, routine_id: rid, week: 1, weekday: weekdayOfDay(day) })
+  })
+}
+
+export interface UpcomingSession extends PlannedSession {
+  client_id: string
+}
+
+/** Everything planned for one client from one day to another, both included, earliest first. Single workouts and plans alike. */
+export function listSessions(clientId: string, from: number, to: number): Promise<UpcomingSession[]> {
+  // One read transaction: a screen that watches this then sees every change to the plans, however many reads it takes
+  return db.transaction('r', [db.plans, db.plan_items, db.routines], async () => {
+    const plans = (await db.plans.where('client_id').equals(clientId).toArray()).filter((p) => p.start_date)
+    const out: UpcomingSession[] = []
+    for (const plan of plans) {
+      for (const item of await itemsOf(plan.id).toArray()) {
+        const day = dayOfItem(plan, item)
+        if (day == null || day < from || day > to) continue
+        const routine = await db.routines.get(item.routine_id)
+        if (!routine) continue
+        out.push({ client_id: clientId, plan_id: plan.id, plan_name: plan.name, routine_id: routine.id, routine_name: routine.name, week: item.week, weekday: item.weekday, day, done: false, single: plan.single === true })
+      }
+    }
+    return out.sort((a, b) => a.day - b.day || a.routine_name.localeCompare(b.routine_name, 'sk'))
+  })
+}
+
 export async function deletePlan(id: string): Promise<void> {
   await db.transaction('rw', [db.plans, db.plan_items], async () => {
     await itemsOf(id).delete()
@@ -230,7 +289,7 @@ export async function getMissed(clientId: string, today = dayOfDate(new Date()),
       if (!routine) continue
       if (!finished.has(day)) finished.set(day, await routinesFinishedOn(clientId, day))
       if (!finished.get(day)!.has(routine.id))
-        out.push({ plan_id: plan.id, plan_name: plan.name, routine_id: routine.id, routine_name: routine.name, week: item.week, weekday: item.weekday, day, done: false })
+        out.push({ plan_id: plan.id, plan_name: plan.name, routine_id: routine.id, routine_name: routine.name, week: item.week, weekday: item.weekday, day, done: false, single: plan.single === true })
     }
   }
   return out.sort((a, b) => a.day - b.day)
@@ -247,6 +306,8 @@ export interface PlannedSession {
   day: number
   /** A finished workout of this routine exists on that day. */
   done: boolean
+  /** Scheduled by itself for that day, not part of a multi-week plan. */
+  single: boolean
 }
 
 export interface Agenda {
@@ -266,7 +327,7 @@ export async function getAgenda(clientId: string, today = dayOfDate(new Date()))
       if (day == null || day < today) continue
       const routine = await db.routines.get(item.routine_id)
       if (!routine) continue
-      sessions.push({ plan_id: plan.id, plan_name: plan.name, routine_id: routine.id, routine_name: routine.name, week: item.week, weekday: item.weekday, day, done: false })
+      sessions.push({ plan_id: plan.id, plan_name: plan.name, routine_id: routine.id, routine_name: routine.name, week: item.week, weekday: item.weekday, day, done: false, single: plan.single === true })
     }
   }
   const todays = sessions.filter((s) => s.day === today)

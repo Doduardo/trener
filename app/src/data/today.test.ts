@@ -1,0 +1,180 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { archiveClient, createClient, recentClients } from './clients'
+import { initData, listExercises } from './core'
+import { CoachDb, db, useDatabase } from './db'
+import { todayForAll, upcomingForAll } from './overview'
+import { dayOfText, deletePlan, getAgenda, listPlans, listSessions, PlanError, rescheduleSession, savePlan, scheduleSession } from './plans'
+import { saveRoutine } from './routines'
+import { finishWorkout, getActiveWorkout, setCompleted, startFromWorkout, startWorkout, WorkoutError } from './workouts'
+
+let n = 0
+let selfId: string
+beforeEach(async () => {
+  useDatabase(new CoachDb('today-' + ++n))
+  selfId = (await initData()).selfId
+})
+
+async function routine(clientId: string, name: string) {
+  const ex = (await listExercises({ query: 'Drep s činkou' }))[0]
+  return saveRoutine({
+    client_id: clientId,
+    folder_id: null,
+    name,
+    notes: '',
+    exercises: [{ exercise_id: ex.id, rest_seconds: null, notes: '', sets: [{ set_type: 'normal', target_weight_kg: 60, target_reps_min: 5, target_reps_max: 5, target_duration_s: null }] }],
+  })
+}
+
+const MONDAY_10 = new Date(2026, 11, 7, 10).getTime()
+const planFor = (clientId: string, routineId: string) =>
+  savePlan({ client_id: clientId, name: 'Sila', weeks: 4, start_date: '2026-12-07', notes: '', items: [{ week: 1, weekday: 1, routine_id: routineId }] })
+
+/** Train a workout to the end: one set done at the given weight and reps. */
+async function train(clientId: string, routineId: string | null, weight: number, reps: number): Promise<string> {
+  const id = await startWorkout(clientId, routineId)
+  const w = (await getActiveWorkout())!
+  const set = w.exercises[0].sets[0]
+  await db.workout_sets.update(set.id, { weight_kg: weight, reps })
+  await setCompleted(set.id, true)
+  await finishWorkout(id, { title: 'Tlak', notes: '', charge: false })
+  return id
+}
+
+describe('what is planned for today across clients', () => {
+  it('lists every client and your own profile, and puts what is still open first', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    const boris = await createClient({ name: 'Boris' })
+    const rAla = await routine(ala, 'Nohy A')
+    const rBoris = await routine(boris, 'Hrudník B')
+    const rMe = await routine(selfId, 'Moje')
+    await planFor(ala, rAla)
+    await planFor(boris, rBoris)
+    await planFor(selfId, rMe)
+
+    const items = await todayForAll(MONDAY_10)
+    expect(items.map((i) => i.client.name + ':' + i.session.routine_name).sort()).toEqual(['Ala:Nohy A', 'Boris:Hrudník B', 'Ja:Moje'].sort())
+    // nothing on another day
+    expect(await todayForAll(new Date(2026, 11, 8, 10).getTime())).toEqual([])
+  })
+
+  it('leaves out a client who is archived', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    await planFor(ala, await routine(ala, 'Nohy A'))
+    await archiveClient(ala, true)
+    expect(await todayForAll(MONDAY_10)).toEqual([])
+    expect(dayOfText('2026-12-07')).not.toBeNull()
+  })
+})
+
+describe('repeating a finished workout', () => {
+  it('starts the same exercises with last time as the goals, and leaves the old workout alone', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    const r = await routine(ala, 'Nohy A')
+    const old = await train(ala, r, 72.5, 6)
+
+    const id = await startFromWorkout(old)
+    const active = (await getActiveWorkout())!
+    expect(active.workout.id).toBe(id)
+    expect(active.workout.client_id).toBe(ala)
+    expect(active.workout.routine_id).toBe(r)
+    expect(active.exercises).toHaveLength(1)
+    const set = active.exercises[0].sets[0]
+    expect(set.completed).toBe(false)
+    expect([set.target_weight_kg, set.target_reps_min, set.target_reps_max]).toEqual([72.5, 6, 6])
+
+    const before = await db.workouts.get(old)
+    expect(before?.status).toBe('done')
+  })
+
+  it('refuses while another workout is in progress, and for a workout that is not finished', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    const old = await train(ala, await routine(ala, 'Nohy A'), 50, 8)
+    const running = await startWorkout(ala, null)
+    await expect(startFromWorkout(old)).rejects.toMatchObject({ code: 'already_active' })
+    await expect(startFromWorkout(running)).rejects.toBeInstanceOf(WorkoutError)
+  })
+})
+
+describe('recent clients', () => {
+  it('lists who trained last, newest first, once each, without archived ones', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    const boris = await createClient({ name: 'Boris' })
+    const cyril = await createClient({ name: 'Cyril' })
+    const r = (id: string) => routine(id, 'R')
+    await train(ala, await r(ala), 50, 5)
+    await new Promise((res) => setTimeout(res, 5))
+    await train(boris, await r(boris), 50, 5)
+    await new Promise((res) => setTimeout(res, 5))
+    await train(cyril, await r(cyril), 50, 5)
+    await new Promise((res) => setTimeout(res, 5))
+    await train(ala, await r(ala), 55, 5)
+
+    expect((await recentClients()).map((c) => c.name)).toEqual(['Ala', 'Cyril', 'Boris'])
+    expect((await recentClients(2)).map((c) => c.name)).toEqual(['Ala', 'Cyril'])
+    await archiveClient(cyril, true)
+    expect((await recentClients()).map((c) => c.name)).toEqual(['Ala', 'Boris'])
+  })
+})
+
+describe('one workout scheduled on its own day', () => {
+  const day = (t: string) => dayOfText(t)!
+
+  it('shows up on its day for that client, and is flagged as a single workout', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    const boris = await createClient({ name: 'Boris' })
+    const r = await routine(ala, 'Nohy A')
+    await scheduleSession(ala, r, '2026-12-09')
+
+    expect((await getAgenda(ala, day('2026-12-09'))).today).toMatchObject([{ routine_name: 'Nohy A', single: true, day: day('2026-12-09'), done: false }])
+    expect((await getAgenda(ala, day('2026-12-08'))).today).toEqual([])
+    expect((await getAgenda(ala, day('2026-12-08'))).next?.day).toBe(day('2026-12-09'))
+    expect((await getAgenda(boris, day('2026-12-09'))).today).toEqual([])
+    // it appears with the client's plans, marked, so the screen can keep it out of the programmes
+    expect((await listPlans(ala))[0].plan.single).toBe(true)
+  })
+
+  it('refuses a bad date, a routine of another client and a client who is archived', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    const boris = await createClient({ name: 'Boris' })
+    const r = await routine(ala, 'Nohy A')
+    await expect(scheduleSession(ala, r, '2026-02-31')).rejects.toMatchObject({ code: 'bad_date' })
+    await expect(scheduleSession(boris, r, '2026-12-09')).rejects.toMatchObject({ code: 'bad_routine' })
+    await archiveClient(ala, true)
+    await expect(scheduleSession(ala, r, '2026-12-09')).rejects.toBeInstanceOf(PlanError)
+  })
+
+  it('can be moved to another day or routine, and removed', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    const a = await routine(ala, 'Nohy A')
+    const b = await routine(ala, 'Nohy B')
+    const id = await scheduleSession(ala, a, '2026-12-09')
+    await rescheduleSession(id, '2026-12-11', b)
+    const moved = await listSessions(ala, day('2026-12-01'), day('2026-12-31'))
+    expect(moved).toHaveLength(1)
+    expect(moved[0]).toMatchObject({ day: day('2026-12-11'), routine_name: 'Nohy B', weekday: 5, single: true })
+
+    const boris = await createClient({ name: 'Boris' })
+    await expect(rescheduleSession(id, '2026-12-12', await routine(boris, 'Cudzia'))).rejects.toMatchObject({ code: 'bad_routine' })
+    // a multi-week plan is not a single workout and cannot be moved this way
+    const planId = await planFor(ala, a)
+    await expect(rescheduleSession(planId, '2026-12-12')).rejects.toMatchObject({ code: 'not_found' })
+
+    await deletePlan(id)
+    expect(await listSessions(ala, day('2026-12-01'), day('2026-12-31'))).toHaveLength(1) // only the plan's own session is left
+  })
+
+  it('is listed with the plans for the days ahead of every client, without today', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    const boris = await createClient({ name: 'Boris' })
+    const a = await routine(ala, 'Nohy A')
+    const b = await routine(boris, 'Hrudník')
+    await scheduleSession(boris, b, '2026-12-10')
+    await scheduleSession(ala, a, '2026-12-09')
+    await scheduleSession(ala, a, '2026-12-07') // today: not "upcoming"
+    await scheduleSession(ala, a, '2027-03-01') // too far ahead
+
+    const up = await upcomingForAll(MONDAY_10, 30)
+    expect(up.map((u) => u.client.name + ' ' + u.session.day)).toEqual(['Ala ' + day('2026-12-09'), 'Boris ' + day('2026-12-10')])
+  })
+})

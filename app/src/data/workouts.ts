@@ -119,16 +119,18 @@ export async function listWorkouts(clientId: string, limit = 50): Promise<Histor
 }
 
 /** Finished workouts of every client, newest first. For the coach's overall history. */
-export async function listAllWorkouts(limit = 50): Promise<HistoryItem[]> {
-  const workouts = await db.workouts
-    .orderBy('started_at')
-    .reverse()
-    .filter((w) => w.status === 'done')
-    .limit(limit)
-    .toArray()
-  const items: HistoryItem[] = []
-  for (const workout of workouts) items.push(await toHistoryItem(workout))
-  return items
+export function listAllWorkouts(limit = 50): Promise<HistoryItem[]> {
+  return db.transaction('r', [db.workouts, db.workout_exercises, db.workout_sets, db.exercises], async () => {
+    const workouts = await db.workouts
+      .orderBy('started_at')
+      .reverse()
+      .filter((w) => w.status === 'done')
+      .limit(limit)
+      .toArray()
+    const items: HistoryItem[] = []
+    for (const workout of workouts) items.push(await toHistoryItem(workout))
+    return items
+  })
 }
 
 // ---------- writing ----------
@@ -196,6 +198,64 @@ export async function startWorkout(clientId: string, routineId: string | null = 
       return workout.id
     },
   )
+}
+
+/**
+ * Start a new workout that repeats a finished one: the same exercises in the same order, and the sets of last
+ * time as this time's goals. For the client who trained that workout. Nothing of the old workout is changed.
+ */
+export async function startFromWorkout(workoutId: string): Promise<string> {
+  return db.transaction('rw', [db.workouts, db.workout_exercises, db.workout_sets, db.exercises], async () => {
+    if (await db.workouts.where('status').equals('active').first()) throw new WorkoutError('already_active', 'A workout is already in progress')
+    const source = await db.workouts.get(workoutId)
+    if (!source || source.status !== 'done') throw new WorkoutError('workout_not_found', 'No such finished workout')
+    const t = now()
+    const workout: Workout = {
+      id: newId(),
+      client_id: source.client_id,
+      routine_id: source.routine_id,
+      title: '',
+      notes: '',
+      status: 'active',
+      price_cents: 0,
+      started_at: t,
+      ended_at: null,
+      rest_ends_at: null,
+      created_at: t,
+      updated_at: t,
+    }
+    await db.workouts.add(workout)
+    const rows = (await db.workout_exercises.where('workout_id').equals(source.id).toArray()).sort((a, b) => a.position - b.position)
+    const known = new Set((await db.exercises.bulkGet(rows.map((r) => r.exercise_id))).flatMap((e) => (e ? [e.id] : [])))
+    let position = 0
+    for (const row of rows) {
+      if (!known.has(row.exercise_id)) continue
+      const done = (await db.workout_sets.where('workout_exercise_id').equals(row.id).toArray()).filter((x) => x.completed).sort((a, b) => a.position - b.position)
+      if (done.length === 0) continue
+      const we: WorkoutExercise = {
+        id: newId(),
+        workout_id: workout.id,
+        exercise_id: row.exercise_id,
+        position: position++,
+        superset_group: row.superset_group,
+        rest_seconds: row.rest_seconds,
+        notes: '',
+      }
+      await db.workout_exercises.add(we)
+      for (let i = 0; i < done.length; i++) {
+        const g = done[i]
+        await db.workout_sets.add({
+          ...blankSet(we, workout, i),
+          set_type: g.set_type,
+          target_weight_kg: g.weight_kg,
+          target_reps_min: g.reps,
+          target_reps_max: g.reps,
+          target_duration_s: g.duration_s,
+        })
+      }
+    }
+    return workout.id
+  })
 }
 
 function blankSet(we: WorkoutExercise, workout: Workout, position: number): WorkoutSet {

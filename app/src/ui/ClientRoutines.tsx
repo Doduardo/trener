@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { listClients, setCurrentClient } from '../data/clients'
 import { listRoutines } from '../data/routines'
 import type { RoutineSummary } from '../data/routines'
-import { startWorkout, WorkoutError } from '../data/workouts'
+import { useStartFor } from '../hooks'
 import { plural } from '../lib/format'
 import { Button } from './Button'
 
@@ -37,8 +37,8 @@ export function ClientRoutines({ currentId }: { currentId: string | undefined })
     return all.filter((g) => g.routines.length > 0).sort((a, b) => Number(b.client.id === currentId) - Number(a.client.id === currentId))
   }, [currentId])
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(readOpen)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const starter = useStartFor()
+  const { busy, error } = starter
 
   // the folder of the client you are training is open until you choose otherwise; the choice is remembered
   const isOpen = (id: string) => openMap[id] ?? id === currentId
@@ -46,20 +46,6 @@ export function ClientRoutines({ currentId }: { currentId: string | undefined })
     const next = { ...openMap, [id]: !isOpen(id) }
     setOpenMap(next)
     localStorage.setItem(KEY, JSON.stringify(next))
-  }
-
-  async function start(clientId: string, routineId: string) {
-    if (busy) return
-    setBusy(true)
-    setError(null)
-    try {
-      await setCurrentClient(clientId)
-      await startWorkout(clientId, routineId)
-      navigate('/workout')
-    } catch (e) {
-      setBusy(false)
-      setError(e instanceof WorkoutError && e.code === 'already_active' ? 'Už prebieha iný tréning. Dokonči ho alebo ho zahoď.' : 'Tréning sa nepodarilo spustiť. Skús to znova.')
-    }
   }
 
   async function newRoutine(clientId: string) {
@@ -78,7 +64,7 @@ export function ClientRoutines({ currentId }: { currentId: string | undefined })
   return (
     <div className="flex flex-col gap-1">
       {error && (
-        <p role="alert" className="mb-2 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={() => setError(null)}>
+        <p role="alert" className="mb-2 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={starter.clearError}>
           {error}
         </p>
       )}
@@ -123,7 +109,7 @@ export function ClientRoutines({ currentId }: { currentId: string | undefined })
                         <Pencil className="size-5" aria-hidden />
                       </Link>
                     </div>
-                    <Button size="lg" className="mt-3 w-full" disabled={busy} onClick={() => void start(client.id, r.routine.id)}>
+                    <Button size="lg" className="mt-3 w-full" disabled={busy} onClick={() => void starter.routine(client.id, r.routine.id)}>
                       Začať rutinu
                     </Button>
                   </article>

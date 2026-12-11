@@ -1,7 +1,7 @@
 import { getCredit, listClients } from './clients'
 import { db, now } from './db'
-import { dayOfDate, getAgenda, getMissed } from './plans'
-import type { PlannedSession } from './plans'
+import { dayOfDate, getAgenda, getMissed, listSessions } from './plans'
+import type { PlannedSession, UpcomingSession } from './plans'
 import type { Client } from './types'
 
 const DAY = 86_400_000
@@ -35,6 +35,35 @@ export interface Overview {
   paid30Cents: number
   /** What clients owe in total. */
   owedCents: number
+}
+
+/** What is planned for today for every client, your own profile too: the list a coach starts the day from. Open ones first. */
+export function todayForAll(nowMs = now()): Promise<TodayItem[]> {
+  return db.transaction('r', [db.clients, db.plans, db.plan_items, db.routines, db.workouts], async () => {
+    const today = dayOfDate(new Date(nowMs))
+    const items: TodayItem[] = []
+    for (const client of await listClients()) {
+      for (const session of (await getAgenda(client.id, today)).today) items.push({ client, session })
+    }
+    return items
+  }).then((items) => items.sort((a, b) => Number(a.session.done) - Number(b.session.done) || a.client.name.localeCompare(b.client.name, 'sk')))
+}
+
+export interface UpcomingItem {
+  client: Client
+  session: UpcomingSession
+}
+
+/** What is planned after today for every client, soonest first: the next `days` days. */
+export function upcomingForAll(nowMs = now(), days = 30): Promise<UpcomingItem[]> {
+  return db.transaction('r', [db.clients, db.plans, db.plan_items, db.routines], async () => {
+    const today = dayOfDate(new Date(nowMs))
+    const items: UpcomingItem[] = []
+    for (const client of await listClients()) {
+      for (const session of await listSessions(client.id, today + 1, today + days)) items.push({ client, session })
+    }
+    return items
+  }).then((items) => items.sort((a, b) => a.session.day - b.session.day || a.client.name.localeCompare(b.client.name, 'sk')))
 }
 
 const weight = (r: Reason) => ({ owes: 5, no_credit: 4, missed: 3, quiet: 2, low: 1 })[r.kind]

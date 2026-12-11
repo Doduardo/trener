@@ -98,6 +98,8 @@ export interface Plan {
   weeks: number
   start_date: string | null
   notes: string
+  /** One workout on one day, scheduled by itself, not a programme of weeks. Missing on older rows. */
+  single?: boolean
   created_at: number
   updated_at: number
 }

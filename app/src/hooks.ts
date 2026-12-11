@@ -1,12 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getCredit } from './data/clients'
+import { getCredit, recentClients, setCurrentClient } from './data/clients'
 import { DEFAULT_REST_SECONDS, getCurrentClient, getSetting } from './data/core'
 import type { Unit } from './data/core'
+import { todayForAll, upcomingForAll } from './data/overview'
 import { getAgenda } from './data/plans'
 import { listRoutines } from './data/routines'
-import { getActiveWorkout, startWorkout, WorkoutError } from './data/workouts'
+import { getActiveWorkout, startFromWorkout, startWorkout, WorkoutError } from './data/workouts'
 
 /** undefined while loading, null when no workout is in progress. */
 export function useActiveWorkout() {
@@ -62,4 +63,62 @@ export function useStartRoutine(clientId: string | undefined) {
 /** What the client is meant to train today and next, from their scheduled plans. undefined while loading. */
 export function useAgenda(clientId: string | undefined) {
   return useLiveQuery(() => (clientId ? getAgenda(clientId) : undefined), [clientId], undefined)
+}
+
+/**
+ * Start a workout for any client, not just the current one: the client becomes the current one first, so every
+ * screen follows. `error` is a sentence for the screen.
+ */
+export function useStartFor() {
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function run(go: () => Promise<unknown>) {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      await go()
+      navigate('/workout')
+    } catch (e) {
+      setBusy(false)
+      setError(
+        e instanceof WorkoutError && e.code === 'already_active'
+          ? 'Už prebieha iný tréning. Dokonči ho alebo ho zahoď.'
+          : 'Tréning sa nepodarilo spustiť. Skús to znova.',
+      )
+    }
+  }
+  return {
+    busy,
+    error,
+    clearError: () => setError(null),
+    /** A routine of that client. */
+    routine: (clientId: string, routineId: string) =>
+      run(async () => {
+        await setCurrentClient(clientId)
+        await startWorkout(clientId, routineId)
+      }),
+    /** The same exercises and sets as a finished workout. */
+    repeat: (clientId: string, workoutId: string) =>
+      run(async () => {
+        await setCurrentClient(clientId)
+        await startFromWorkout(workoutId)
+      }),
+  }
+}
+
+/** What every client is meant to train today. undefined while loading. */
+export function useToday() {
+  return useLiveQuery(() => todayForAll(), [], undefined)
+}
+
+/** The clients who trained most recently, for quick switching. undefined while loading. */
+export function useRecentClients() {
+  return useLiveQuery(() => recentClients(5), [], undefined)
+}
+
+/** What is planned after today for every client, soonest first. undefined while loading. */
+export function useUpcoming() {
+  return useLiveQuery(() => upcomingForAll(), [], undefined)
 }

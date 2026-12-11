@@ -193,6 +193,20 @@ export async function getActivity(clientId: string, at = now()): Promise<Activit
   return { lastAt, last7: done.filter((w) => w.started_at > at - 7 * 86_400_000).length }
 }
 
+/** The clients who trained most recently, newest first, without archived ones. For quick switching. */
+export async function recentClients(limit = 5): Promise<Client[]> {
+  const ids: string[] = []
+  await db.workouts
+    .orderBy('started_at')
+    .reverse()
+    .until(() => ids.length >= limit)
+    .each((w) => {
+      if (w.status === 'done' && !ids.includes(w.client_id)) ids.push(w.client_id)
+    })
+  const clients = await db.clients.bulkGet(ids)
+  return clients.flatMap((c) => (c && !c.archived ? [c] : []))
+}
+
 export interface ClientStats {
   workouts: number
   /** Start of the last finished workout, null when there is none. */

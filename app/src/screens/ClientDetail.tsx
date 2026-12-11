@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, FileText, MoreHorizontal, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, FileText, MoreHorizontal, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -17,17 +17,19 @@ import {
 } from '../data/clients'
 import type { LedgerEntry } from '../data/clients'
 import { db } from '../data/db'
-import { listPlans, PlanError, planFromHistory } from '../data/plans'
+import { dayOfDate, listPlans, listSessions, PlanError, planFromHistory, weekdayOfDay } from '../data/plans'
 import { listRoutines } from '../data/routines'
 import type { PlanStatus } from '../data/plans'
 import { listWorkouts } from '../data/workouts'
 import { useCredit, useUnit } from '../hooks'
-import { fmtAgo, fmtDate, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput } from '../lib/format'
+import { fmtAgo, fmtDate, fmtDayMonth, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput, WEEKDAY_SHORT } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, Toast } from '../ui/Chrome'
 import { ClientForm } from '../ui/ClientForm'
 import { CreditCard } from '../ui/Credit'
 import { Field, SegmentedControl } from '../ui/Inputs'
+import { ScheduleSheet } from '../ui/ScheduleSheet'
+import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { TabPanel, Tabs } from '../ui/Tabs'
 import { WorkoutCard, WorkoutList } from '../ui/WorkoutList'
 
@@ -195,6 +197,11 @@ export function ClientDetail() {
   const unit = useUnit()
   const stats = useLiveQuery(() => getClientStats(id), [id])
   const [histLimit, setHistLimit] = useState(50)
+  const scheduled = useLiveQuery(async () => {
+    const today = dayOfDate(new Date())
+    return (await listSessions(id, today, today + 365)).filter((x) => x.single)
+  }, [id])
+  const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const asked = params.get('tab') ?? ''
   const rawTab: TabId = TAB_IDS.includes(asked) ? (asked as TabId) : 'prehlad'
   const recent = useLiveQuery(() => listWorkouts(id, rawTab === 'historia' ? histLimit : 3), [id, rawTab, histLimit])
@@ -244,7 +251,8 @@ export function ClientDetail() {
     setParams(t === 'prehlad' ? {} : { tab: t }, { replace: true })
   }
   const statsText = stats === undefined ? ' ' : stats.workouts === 0 ? 'Zatiaľ bez tréningu' : stats.workouts + ' ' + plural(stats.workouts, 'tréning', 'tréningy', 'tréningov') + ' · naposledy ' + fmtAgo(stats.lastAt ?? 0)
-  const running = plans?.find((p) => p.status === 'running')
+  const programs = plans?.filter((p) => !p.plan.single)
+  const running = programs?.find((p) => p.status === 'running')
   const showCredit = credit != null && (credit.priceCents > 0 || credit.paidCents > 0 || credit.chargedCents > 0)
   const iconLink = 'inline-flex size-11 items-center justify-center rounded-md bg-surface-2 text-text'
 
@@ -342,6 +350,39 @@ export function ClientDetail() {
 
       {tab === 'rutiny' && (
         <TabPanel id="rutiny">
+          <section className="mb-6" aria-labelledby="sched-title">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 id="sched-title" className="text-sm font-semibold uppercase tracking-wide text-muted">
+                Naplánované tréningy
+              </h2>
+              {!client.archived && (
+                <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent">
+                  <CalendarPlus className="size-4" aria-hidden /> Naplánovať tréning
+                </button>
+              )}
+            </div>
+            {scheduled && scheduled.length === 0 ? (
+              <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ nič naplánované. Vyber rutinu a deň, a tréning sa objaví na obrazovke Tréning v ten deň.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {scheduled?.map((x) => (
+                  <li key={x.plan_id}>
+                    <button
+                      type="button"
+                      className="flex min-h-14 w-full items-center gap-3 rounded-lg bg-surface p-3 text-left shadow-card"
+                      onClick={() => setScheduling({ editing: { planId: x.plan_id, clientId: id, routineId: x.routine_id, date: new Date(x.day * 86_400_000).toISOString().slice(0, 10) } })}
+                    >
+                      <span className="w-24 shrink-0 text-sm font-semibold text-accent">
+                        {WEEKDAY_SHORT[weekdayOfDay(x.day) - 1]} {fmtDayMonth(x.day)}
+                      </span>
+                      <span className="min-w-0 truncate text-base font-semibold">{x.routine_name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section aria-labelledby="routines-title">
             <h2 id="routines-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
               Rutiny
@@ -386,11 +427,11 @@ export function ClientDetail() {
                 {planNote}
               </p>
             )}
-            {plans && plans.length === 0 ? (
+            {programs && programs.length === 0 ? (
               <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.</p>
             ) : (
               <ul className="flex flex-col gap-2">
-                {plans?.map((p) => (
+                {programs?.map((p) => (
                   <li key={p.plan.id}>
                     <Link to={'/plans/' + p.plan.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface p-3 shadow-card">
                       <span className="min-w-0">
@@ -446,6 +487,14 @@ export function ClientDetail() {
           </section>
         </TabPanel>
       )}
+
+      <ScheduleSheet
+        open={scheduling != null}
+        onClose={() => setScheduling(null)}
+        clientId={id}
+        editing={scheduling?.editing}
+        onDone={say}
+      />
 
       <BottomSheet open={sheet === 'more'} onClose={() => setSheet(null)} title={client.name}>
         <div className="flex flex-col gap-2">

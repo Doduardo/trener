@@ -92,8 +92,8 @@ test('F10: a plan for today shows on Home, in the coach overview, and is ticked 
   await expect(page.getByLabel('Názov plánu')).toHaveValue('Sila')
 
   await page.goto('/#/')
-  await expect(page.getByRole('heading', { name: 'Podľa plánu' })).toBeVisible()
-  await expect(page.getByText(/Dnes · Sila, týždeň 1/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dnes', level: 2 })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Beáta Plán.*Tlak B.*Sila, týždeň 1/ })).toBeVisible()
 
   await page.goto('/#/overview')
   const todaySection = page.getByRole('region', { name: 'Dnes podľa plánu' })
@@ -102,13 +102,13 @@ test('F10: a plan for today shows on Home, in the coach overview, and is ticked 
 
   // train it from Home, then it is ticked off
   await page.goto('/#/')
-  await page.getByText(/Dnes · Sila/).click()
+  await page.getByRole('button', { name: /Beáta Plán.*Tlak B/ }).click()
   await tickFirstSet(page)
   await page.getByRole('button', { name: 'Dokončiť' }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
   await page.goto('/#/')
-  await expect(page.getByText(/Dnes · Sila, týždeň 1 · hotovo/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /Beáta Plán.*Sila, týždeň 1 · hotovo/ })).toBeVisible()
   await page.goto('/#/overview')
   await expect(page.getByRole('region', { name: 'Dnes podľa plánu' }).getByText('Hotovo')).toBeVisible()
   await expectAccessible(page)
