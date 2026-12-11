@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react'
-import { signInWithGoogle, supabase } from '../sync/supabase'
+import { signInWithGoogle, signUpWithEmail, supabase } from '../sync/supabase'
+import type { SignUpResult } from '../sync/supabase'
+import type { Role } from '../lib/role'
+import { RoleOptions } from '../ui/RoleOptions'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Inputs'
 import { Logo } from '../ui/Logo'
@@ -13,7 +16,16 @@ function why(error: { message: string; status?: number }): string {
   return t('Prihlásenie sa nepodarilo. Skús to znova.')
 }
 
-/** The only way in: an account made by the owner. There is no sign-up here. */
+const signUpProblem: Record<Exclude<SignUpResult, 'signed-in' | 'confirm'>, string> = {
+  refused: 'Registrácia je vypnutá. Požiadaj správcu o účet.',
+  exists: 'Na tento e-mail už účet existuje. Prihlás sa.',
+  weak: 'Heslo je príliš slabé. Použi aspoň 8 znakov.',
+  offline: 'Bez internetu sa účet vytvoriť nedá.',
+  rate: 'Príliš veľa pokusov. Skús to o chvíľu.',
+  failed: 'Účet sa nepodarilo vytvoriť. Skús to znova.',
+}
+
+/** Sign in, or make a new account and say what it will be used for. */
 export function Login({ problem }: { problem?: string | null } = {}) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -30,6 +42,9 @@ export function Login({ problem }: { problem?: string | null } = {}) {
           : undefined,
   )
   const latch = useRef(false)
+  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [role, setRole] = useState<Role | null>(null)
+  const [sentTo, setSentTo] = useState<string | null>(null)
 
   async function google() {
     setGoogleBusy(true)
@@ -54,6 +69,20 @@ export function Login({ problem }: { problem?: string | null } = {}) {
     setBusy(true)
     setError(undefined)
     try {
+      if (mode === 'up') {
+        if (!role) {
+          setError(t('Vyber, ako budeš appku používať.'))
+          return
+        }
+        if (password.length < 8) {
+          setError(t('Heslo je príliš slabé. Použi aspoň 8 znakov.'))
+          return
+        }
+        const r = await signUpWithEmail(email.trim(), password, role)
+        if (r === 'confirm') setSentTo(email.trim())
+        else if (r !== 'signed-in') setError(t(signUpProblem[r]))
+        return
+      }
       const { error: err } = await supabase().auth.signInWithPassword({ email: email.trim(), password })
       if (err) setError(why(err))
     } catch {
@@ -64,6 +93,28 @@ export function Login({ problem }: { problem?: string | null } = {}) {
     }
   }
 
+  if (sentTo)
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10">
+        <h1 className="mb-6">
+          <Logo size="lg" />
+        </h1>
+        <h2 className="mb-2 text-lg font-semibold">{t('Skontroluj e-mail')}</h2>
+        <p role="status" className="mb-6 text-muted">{t('Poslali sme potvrdzovací odkaz na {email}. Po jeho otvorení sa appka prihlási.', { email: sentTo })}</p>
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          onClick={() => {
+            setSentTo(null)
+            setMode('in')
+          }}
+        >
+          {t('Späť na prihlásenie')}
+        </Button>
+      </main>
+    )
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10">
       <h1 className="mb-2">
@@ -71,19 +122,20 @@ export function Login({ problem }: { problem?: string | null } = {}) {
       </h1>
       <p className="mb-1 font-heading text-base font-semibold text-text">Forge your progress.</p>
       <p className="mb-8 text-sm text-muted">{t('Systém pre tréningy, plánovanie a sledovanie výsledkov.')}</p>
-      <h2 className="mb-4 text-lg font-semibold">{t('Prihlás sa do svojho účtu.')}</h2>
+      <h2 className="mb-4 text-lg font-semibold">{mode === 'in' ? t('Prihlás sa do svojho účtu.') : t('Vytvor si účet.')}</h2>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Field label={t('E-mail')} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Field
           label={t('Heslo')}
           type="password"
-          autoComplete="current-password"
+          autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={error}
           required
         />
-        <Button type="submit" size="lg" loading={busy} disabled={!email.trim() || !password}>{t('Prihlásiť sa')}</Button>
+        {mode === 'up' && <RoleOptions value={role} onChange={setRole} label={t('Typ účtu')} />}
+        <Button type="submit" size="lg" loading={busy} disabled={!email.trim() || !password}>{mode === 'in' ? t('Prihlásiť sa') : t('Vytvoriť účet')}</Button>
       </form>
       <div className="my-5 flex items-center gap-3 text-sm text-muted" aria-hidden>
         <span className="h-px flex-1 bg-border" />
@@ -96,7 +148,19 @@ export function Login({ problem }: { problem?: string | null } = {}) {
           {googleError}
         </p>
       )}
-      <p className="mt-6 text-sm text-muted">{t('Účet sa nedá vytvoriť v appke. Ak si zabudol heslo, zmeníš ho v správe projektu.')}</p>
+      <p className="mt-6 text-sm text-muted">
+        {mode === 'in' ? t('Ešte nemáš účet?') : t('Už máš účet?')}{' '}
+        <button
+          type="button"
+          className="font-semibold text-accent underline"
+          onClick={() => {
+            setMode(mode === 'in' ? 'up' : 'in')
+            setError(undefined)
+          }}
+        >
+          {mode === 'in' ? t('Vytvoriť účet') : t('Prihlásiť sa')}
+        </button>
+      </p>
     </main>
   )
 }

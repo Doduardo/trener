@@ -8,6 +8,7 @@ import type { ImportPlan, ImportResult, ParsedWorkout } from '../data/workoutImp
 import { plural } from '../lib/format'
 import { Button } from './Button'
 import { Field, SelectField } from './Inputs'
+import { useIsCoach } from '../lib/role'
 import { lazyDate, t } from '../i18n'
 import { clientName } from '../i18n/clientName'
 
@@ -22,11 +23,16 @@ function nameFromFile(file: string): string {
 
 /** S13 part: bring finished workouts of one client in from an exported CSV. */
 export function WorkoutImportSection() {
+  const coach = useIsCoach()
   const clients = useLiveQuery(() => listClients(), [])
+  // an account without clients imports into its own training, with no questions asked
+  const selfId = clients?.find((c) => c.is_self)?.id
+  const startId = !coach && selfId ? selfId : NEW
   const picker = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState('')
   const [parsed, setParsed] = useState<ParsedWorkout[] | null>(null)
-  const [clientId, setClientId] = useState(NEW)
+  const [clientIdState, setClientId] = useState(NEW)
+  const clientId = !coach && selfId ? selfId : clientIdState
   const [newName, setNewName] = useState('')
   const [plan, setPlan] = useState<ImportPlan | null>(null)
   const [makeRoutines, setMakeRoutines] = useState(true)
@@ -50,7 +56,7 @@ export function WorkoutImportSection() {
     setPlan(null)
     setFileName('')
     setError(undefined)
-    setClientId(NEW)
+    setClientId(startId)
     setNewName('')
   }
 
@@ -62,7 +68,7 @@ export function WorkoutImportSection() {
       const rows = parseWorkoutCsv(await file.text())
       setFileName(file.name)
       setNewName(nameFromFile(file.name))
-      setClientId(NEW)
+      setClientId(startId)
       setPlan(null)
       setParsed(rows)
     } catch (e) {
@@ -127,7 +133,7 @@ export function WorkoutImportSection() {
         <div role="status" className="mt-3 rounded-md bg-accent-soft p-3 text-sm">
           <p className="font-medium">{t('Hotovo: {workouts} {plural} pre klienta {name}.', { workouts: done.result.workouts, plural: plural(done.result.workouts, 'tréning', 'tréningy', 'tréningov'), name: done.name })}</p>
           <p className="text-muted">{t('{sets} sérií, {newExercises} nových cvikov{routines}.', { sets: done.result.sets, newExercises: done.result.newExercises, routines: done.result.routines > 0 ? ', ' + done.result.routines + ' ' + plural(done.result.routines, 'rutina', 'rutiny', 'rutín') : '' })}</p>
-          <Link to={'/clients/' + done.result.clientId} className="mt-1 inline-block font-medium text-accent underline">{t('Otvoriť klienta')}</Link>
+          {coach && <Link to={'/clients/' + done.result.clientId} className="mt-1 inline-block font-medium text-accent underline">{t('Otvoriť klienta')}</Link>}
         </div>
       )}
 
@@ -136,13 +142,13 @@ export function WorkoutImportSection() {
           <p className="text-sm text-muted">
             {t('Súbor')} <span className="break-all font-medium text-text">{fileName}</span>: {parsed.length} {plural(parsed.length, 'tréning', 'tréningy', 'tréningov')}.
           </p>
-          <SelectField
+          {coach && <SelectField
             label={t('Komu patria tieto tréningy')}
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
             options={[{ value: NEW, label: t('Nový klient…') }, ...(clients ?? []).map((c) => ({ value: c.id, label: c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name }))]}
-          />
-          {clientId === NEW && <Field label={t('Meno nového klienta')} value={newName} maxLength={80} autoComplete="off" onChange={(e) => setNewName(e.target.value)} />}
+          />}
+          {coach && clientId === NEW && <Field label={t('Meno nového klienta')} value={newName} maxLength={80} autoComplete="off" onChange={(e) => setNewName(e.target.value)} />}
 
           {plan && (
             <div className="rounded-md bg-surface-2 p-3 text-sm">

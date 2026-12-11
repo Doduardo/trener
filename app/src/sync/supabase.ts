@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Remote, RemoteRow } from './engine'
 import type { SharedRemote, SharedRow } from './shared'
+import { parseRole } from '../lib/role'
+import type { Role } from '../lib/role'
 import { t } from '../i18n'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -23,15 +25,45 @@ export function supabase(): SupabaseClient {
   return client
 }
 
+/** Who is signed in. `role` is what they said at sign-up, when they did. */
+export interface AppUser {
+  id: string
+  email: string
+  role?: Role
+}
+
 /** The signed-in person as stored on this phone. Works offline: it does not ask the server. */
-export function storedUser(): { id: string; email: string } | null {
+export function storedUser(): AppUser | null {
   try {
     const raw = localStorage.getItem('treningovy-dennik-auth')
     if (!raw) return null
-    const user = (JSON.parse(raw) as { user?: { id?: unknown; email?: unknown } }).user
-    return typeof user?.id === 'string' ? { id: user.id, email: typeof user.email === 'string' ? user.email : '' } : null
+    const user = (JSON.parse(raw) as { user?: { id?: unknown; email?: unknown; user_metadata?: { role?: unknown } } }).user
+    return typeof user?.id === 'string' ? { id: user.id, email: typeof user.email === 'string' ? user.email : '', role: parseRole(user.user_metadata?.role) } : null
   } catch {
     return null
+  }
+}
+
+export type SignUpResult = 'signed-in' | 'confirm' | 'refused' | 'exists' | 'weak' | 'offline' | 'rate' | 'failed'
+
+/** Makes an account. The chosen role travels with it, so every phone that signs in knows it. */
+export async function signUpWithEmail(email: string, password: string, role: Role): Promise<SignUpResult> {
+  try {
+    const { data, error } = await supabase().auth.signUp({ email, password, options: { data: { role }, emailRedirectTo: returnUrl() } })
+    if (error) {
+      const m = error.message
+      if (/signups? (are |is )?(not allowed|disabled)|not allowed/i.test(m)) return 'refused'
+      if (/already|registered/i.test(m)) return 'exists'
+      if (/password/i.test(m)) return 'weak'
+      if (error.status === 429 || /rate limit/i.test(m)) return 'rate'
+      if (/fetch|network|load failed|timeout/i.test(m)) return 'offline'
+      return 'failed'
+    }
+    // With e-mail confirmation on, a repeat sign-up looks like success but carries no identities
+    if (data.user && data.user.identities?.length === 0) return 'exists'
+    return data.session ? 'signed-in' : 'confirm'
+  } catch {
+    return 'offline'
   }
 }
 

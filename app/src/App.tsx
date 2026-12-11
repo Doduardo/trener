@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { initData } from './data/core'
 import { useLang } from './i18n'
@@ -21,9 +22,17 @@ import { Routines } from './screens/Routines'
 import { Training } from './screens/Training'
 import { WorkoutDetail } from './screens/WorkoutDetail'
 import { WorkoutScreen } from './screens/Workout'
+import { useRole } from './lib/role'
 import { t } from './i18n'
 
 type Boot = 'loading' | 'ready' | 'failed'
+
+/** Screens about clients and plans: an account that only logs its own workouts goes home instead. */
+function CoachOnly({ children }: { children: ReactNode }) {
+  const role = useRole()
+  if (role === undefined) return null
+  return role === 'self' ? <Navigate to="/" replace /> : <>{children}</>
+}
 
 export default function App() {
   // With a server configured, a login comes first; the app itself starts after the first sync decision
@@ -73,12 +82,12 @@ function Main() {
           <Route path="routines/:id/edit" element={<RoutineEditor />} />
           <Route path="history" element={<History />} />
           <Route path="history/:id" element={<WorkoutDetail />} />
-          <Route path="clients" element={<Clients />} />
+          <Route path="clients" element={<CoachOnly><Clients /></CoachOnly>} />
           <Route path="overview" element={<Navigate to="/" replace />} />
-          <Route path="clients/:id" element={<ClientDetail />} />
-          <Route path="clients/:id/report" element={<ClientReport />} />
-          <Route path="clients/:clientId/plans/new" element={<PlanEditor />} />
-          <Route path="plans/:id" element={<PlanEditor />} />
+          <Route path="clients/:id" element={<CoachOnly><ClientDetail /></CoachOnly>} />
+          <Route path="clients/:id/report" element={<CoachOnly><ClientReport /></CoachOnly>} />
+          <Route path="clients/:clientId/plans/new" element={<CoachOnly><PlanEditor /></CoachOnly>} />
+          <Route path="plans/:id" element={<CoachOnly><PlanEditor /></CoachOnly>} />
           <Route path="profile" element={<Profile />} />
           <Route path="profile/settings" element={<ProfileSettings />} />
           <Route path="profile/backup" element={<ProfileBackup />} />

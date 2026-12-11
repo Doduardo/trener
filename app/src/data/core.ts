@@ -89,6 +89,8 @@ export async function getSelfClient(): Promise<Client> {
 
 /** The client every screen is showing. Falls back to "me". */
 export async function getCurrentClient(): Promise<Client> {
+  // an account that only logs its own workouts always trains as "me"
+  if ((await getSetting('account_role')) === 'self') return getSelfClient()
   const id = await getSetting('current_client_id')
   const c = id ? await db.clients.get(id) : undefined
   return c && !c.archived ? c : getSelfClient()

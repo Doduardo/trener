@@ -8,11 +8,13 @@ import { fmtDate } from '../lib/format'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
 import { Logo } from './Logo'
-import { tabs } from './Chrome'
+import { useTabs } from './Chrome'
+import { useIsCoach } from '../lib/role'
 import type { Tab } from './Chrome'
 
 /** Desktop only (a wide window): the main tabs as a left column instead of the bar at the bottom. */
 export function SideNav({ current, onChange }: { current: Tab; onChange: (t: Tab) => void }) {
+  const tabs = useTabs()
   return (
     <aside
       aria-label={t('Hlavná navigácia')}
@@ -51,6 +53,7 @@ export function SideNav({ current, onChange }: { current: Tab; onChange: (t: Tab
 
 /** Wide desktop only: whose data is open, a few numbers and the latest workout. */
 export function SideSummary() {
+  const coach = useIsCoach()
   const client = useCurrentClient()
   const numbers = useLiveQuery(
     async () => ({
@@ -63,17 +66,19 @@ export function SideSummary() {
   return (
     <aside aria-label={t('Súhrn')} className="no-print sticky top-6 hidden w-[300px] shrink-0 self-start xl:block">
       <div className="rounded-lg bg-surface p-4 shadow-card">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Teraz otvorené')}</p>
-        <p className="mt-1 text-lg font-semibold">{client ? clientName(client) : '…'}</p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-center">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{coach ? t('Teraz otvorené') : t('Môj tréning')}</p>
+        {coach && <p className="mt-1 text-lg font-semibold">{client ? clientName(client) : '…'}</p>}
+        <dl className={['mt-4 grid gap-3 text-center', coach ? 'grid-cols-2' : 'grid-cols-1'].join(' ')}>
           <div className="rounded-md bg-surface-2 py-2">
             <dd className="tnum text-xl font-bold">{numbers?.workouts ?? '–'}</dd>
             <dt className="text-xs text-muted">{t('Tréningy')}</dt>
           </div>
-          <div className="rounded-md bg-surface-2 py-2">
-            <dd className="tnum text-xl font-bold">{numbers?.clients ?? '–'}</dd>
-            <dt className="text-xs text-muted">{t('Klienti')}</dt>
-          </div>
+          {coach && (
+            <div className="rounded-md bg-surface-2 py-2">
+              <dd className="tnum text-xl font-bold">{numbers?.clients ?? '–'}</dd>
+              <dt className="text-xs text-muted">{t('Klienti')}</dt>
+            </div>
+          )}
         </dl>
         <Link to="/profile" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-surface-2 text-sm font-semibold hover:bg-border">
           {t('Profil')}

@@ -1,12 +1,18 @@
 import { liveQuery } from 'dexie'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { getSetting } from '../data/core'
 import { db } from '../data/db'
+import { parseRole, ROLE_KEY, setRole } from '../lib/role'
+import type { Role } from '../lib/role'
+import { RoleChoice } from '../screens/RoleChoice'
 import { Login } from '../screens/Login'
 import { ChooseSide, Splash } from '../screens/ChooseSide'
 import { bootstrap, getSyncStatus, syncOnce, wipeData } from './engine'
 import type { BootstrapResult } from './engine'
 import { completeOAuthRedirect, returningFromOAuth, storedUser, supabase, supabaseRemote, supabaseSharedRemote, syncConfigured, SyncError } from './supabase'
+import type { AppUser } from './supabase'
 import { syncShared } from './shared'
 import { t } from '../i18n'
 
@@ -69,7 +75,7 @@ function Gate({ children }: { children: ReactNode }) {
   useEffect(() => {
     const { data } = supabase().auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') setUser(null)
-      else if (session?.user) setUser((u) => (u?.id === session.user.id ? u : { id: session.user.id, email: session.user.email ?? '' }))
+      else if (session?.user) setUser((u) => (u?.id === session.user.id ? u : { id: session.user.id, email: session.user.email ?? '', role: parseRole(session.user.user_metadata?.role) }))
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -84,7 +90,7 @@ function Gate({ children }: { children: ReactNode }) {
 
 type Phase = 'checking' | 'failed' | BootstrapResult
 
-function Account({ user, children }: { user: { id: string; email: string }; children: ReactNode }) {
+function Account({ user, children }: { user: AppUser; children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>('checking')
   const [failure, setFailure] = useState('')
   const ranFor = useRef<string | null>(null)
@@ -112,7 +118,7 @@ function Account({ user, children }: { user: { id: string; email: string }; chil
   return <Syncing user={user}>{children}</Syncing>
 }
 
-function Syncing({ user, children }: { user: { id: string; email: string }; children: ReactNode }) {
+function Syncing({ user, children }: { user: AppUser; children: ReactNode }) {
   const remote = useMemo(() => supabaseRemote(), [])
   const shared = useMemo(() => supabaseSharedRemote(), [])
   const [syncing, setSyncing] = useState(false)
@@ -221,5 +227,28 @@ function Syncing({ user, children }: { user: { id: string; email: string }; chil
         retry={error || offline ? () => void syncNow() : undefined}
       />
     )
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>
+  return (
+    <Ctx.Provider value={api}>
+      <RoleGate metaRole={user.role}>{children}</RoleGate>
+    </Ctx.Provider>
+  )
+}
+
+/**
+ * Makes sure the account has a role before the app opens. What the person chose when signing up is taken over;
+ * an account that has data but no role (made before roles existed) stays a coach; a brand new one is asked.
+ */
+function RoleGate({ metaRole, children }: { metaRole?: Role; children: ReactNode }) {
+  const state = useLiveQuery(async () => {
+    if (parseRole(await getSetting(ROLE_KEY))) return 'chosen' as const
+    if (metaRole) return 'adopt' as const
+    const hasData = (await db.workouts.count()) > 0 || (await db.clients.toArray()).some((c) => !c.is_self)
+    return hasData ? ('implicit' as const) : ('ask' as const)
+  }, [metaRole])
+  useEffect(() => {
+    if (state === 'adopt' && metaRole) void setRole(metaRole)
+  }, [state, metaRole])
+  if (state === undefined || state === 'adopt') return <Splash text={t('Načítavam…')} />
+  if (state === 'ask') return <RoleChoice />
+  return <>{children}</>
 }

@@ -12,6 +12,7 @@ import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState } from '../ui/Chrome'
 import { ClientPicker } from '../ui/ClientPicker'
 import { Field } from '../ui/Inputs'
+import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 
@@ -161,6 +162,7 @@ function Confirm({ text, action, onConfirm, onCancel }: { text: string; action: 
 
 /** S02: the routines of the current client, in folders. */
 export function Routines() {
+  const coach = useIsCoach()
   const navigate = useNavigate()
   const client = useCurrentClient()
   const data = useRoutines(client?.id)
@@ -243,7 +245,7 @@ export function Routines() {
         {sheet?.kind === 'routine' && (
           <div className="flex flex-col gap-2">
             <Button variant="secondary" size="lg" onClick={() => navigate('/routines/' + sheet.id + '/edit')}>{t('Upraviť')}</Button>
-            <Button variant="secondary" size="lg" onClick={() => setSheet({ kind: 'copy', id: sheet.id })}>{t('Kopírovať klientom…')}</Button>
+            {coach && <Button variant="secondary" size="lg" onClick={() => setSheet({ kind: 'copy', id: sheet.id })}>{t('Kopírovať klientom…')}</Button>}
             <Button
               variant="secondary"
               size="lg"

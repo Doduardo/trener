@@ -13,11 +13,13 @@ import { Logo } from '../ui/Logo'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { formatClock, useTick } from '../ui/Workout'
+import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
 
 /** S01: the coach's first look. Who trains today and what is coming, who needs attention, the latest workouts. */
 export function Home() {
+  const coach = useIsCoach()
   const active = useActiveWorkout()
   const unit = useUnit()
   const starter = useStartFor()
@@ -69,7 +71,7 @@ export function Home() {
                 <li key={c.id + sn.plan_id + sn.routine_id}>
                   <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-lg bg-accent-soft p-3 text-left">
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-accent">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>
+                      {coach && <span className="block truncate text-sm font-semibold text-accent">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>}
                       <span className="block break-words text-base font-semibold">{sn.routine_name}</span>
                       <span className="block text-sm text-muted">
                         {sn.single ? (sn.time ? sn.time + ' · ' : '') + t('Naplánovaný tréning') : sn.plan_name + t(', týždeň ') + sn.week}
@@ -99,7 +101,7 @@ export function Home() {
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-base font-semibold">{sn.routine_name}</span>
-                        <span className="block truncate text-sm text-muted">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>
+                        {coach && <span className="block truncate text-sm text-muted">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>}
                       </span>
                     </>
                   )
@@ -161,7 +163,7 @@ export function Home() {
           <ul className="flex flex-col gap-2">
             {latest.map((it) => {
               const w = it.workout
-              const mine = names?.get(w.client_id)
+              const mine = coach ? names?.get(w.client_id) : undefined
               return (
                 <li key={w.id} className="flex items-center gap-2 rounded-lg bg-surface p-3 shadow-card">
                   <Link to={'/history/' + w.id} className="min-w-0 flex-1">

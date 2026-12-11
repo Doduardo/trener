@@ -10,6 +10,7 @@ import { dayOfDate, weekdayOfDay } from '../data/plans'
 import { useRestSeconds, useUnit } from '../hooks'
 import { fmtAgo, fmtSetTime } from '../lib/format'
 import { useSync } from '../sync/SyncProvider'
+import { useIsCoach } from '../lib/role'
 import { AccountSection } from '../ui/Account'
 import { CoachNumbers, Stat } from '../ui/CoachNumbers'
 import { MonthCalendar } from '../ui/MonthCalendar'
@@ -33,7 +34,7 @@ function Row({ to, icon, title, hint, warn }: { to: string; icon: ReactNode; tit
 }
 
 /** Your own training: this week, this month, all time, and the calendar. "Ja" is a client like any other. */
-function MyTraining() {
+function MyTraining({ coach }: { coach: boolean }) {
   const days = useLiveQuery(
     () =>
       db.transaction('r', [db.clients, db.workouts], async () => {
@@ -68,7 +69,7 @@ function MyTraining() {
         </dl>
       )}
       {days.length === 0 ? (
-        <p className="rounded-lg bg-surface p-4 text-muted shadow-card">{t('Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.')}</p>
+        <p className="rounded-lg bg-surface p-4 text-muted shadow-card">{coach ? t('Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.') : t('Tvoje tréningy sa tu ukážu v kalendári.')}</p>
       ) : (
         <MonthCalendar
           year={shown.year}
@@ -91,6 +92,7 @@ export function Profile() {
   const rest = useRestSeconds()
   const backup = useLiveQuery(() => getBackupStatus(), [])
   const synced = useSync() != null
+  const coach = useIsCoach()
   return (
     <main className="pt-4">
       <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Profil')}</h1>
@@ -106,12 +108,12 @@ export function Profile() {
           hint={backup == null ? ' ' : backup.lastBackupAt == null ? t('Zatiaľ nezálohované') : t('Naposledy {when}', { when: fmtAgo(backup.lastBackupAt) })}
           warn={!synced && backup != null && backup.lastBackupAt == null}
         />
-        <Row to="/profile/import" icon={<Upload className="size-5" />} title={t('Import')} hint={t('Tréningy z CSV, viac klientov naraz')} />
+        <Row to="/profile/import" icon={<Upload className="size-5" />} title={t('Import')} hint={coach ? t('Tréningy z CSV, viac klientov naraz') : t('Tréningy z CSV')} />
       </ul>
 
-      <CoachNumbers />
+      {coach && <CoachNumbers />}
 
-      <MyTraining />
+      <MyTraining coach={coach} />
     </main>
   )
 }

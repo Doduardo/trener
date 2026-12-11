@@ -18,6 +18,8 @@ import type { PushState } from '../lib/restPush'
 import { Button } from '../ui/Button'
 import { Toast } from '../ui/Chrome'
 import { setTheme, useTheme } from '../lib/theme'
+import { setRole, useIsCoach, useRole } from '../lib/role'
+import type { Role } from '../lib/role'
 import type { Theme } from '../lib/theme'
 
 function RestField({ seconds, onSaved }: { seconds: number; onSaved: () => void }) {
@@ -146,6 +148,7 @@ export function ProfileSettings() {
   const rest = useRestSeconds()
   const lang = useLang()
   const theme = useTheme()
+  const role = useRole()
   // Everything here is saved the moment it changes; this says so, so nobody hunts for a Save button.
   const [savedAt, setSavedAt] = useState(0)
   const saved = () => setSavedAt(Date.now())
@@ -173,6 +176,26 @@ export function ProfileSettings() {
               { value: 'system', label: t('Podľa telefónu'), short: <Smartphone className="size-5" aria-hidden /> },
             ]}
           />
+        </div>
+      </section>
+
+      <section className="mb-6" aria-labelledby="role-title">
+        <h2 id="role-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Typ účtu')}</h2>
+        <div className="rounded-lg bg-surface p-3 shadow-card">
+          <SegmentedControl<Role>
+            label={t('Typ účtu')}
+            value={role ?? 'coach'}
+            onChange={(r) => void setRole(r).then(saved)}
+            options={[
+              { value: 'coach', label: t('Tréner') },
+              { value: 'self', label: t('Trénujem sám') },
+            ]}
+          />
+          <p className="mt-2 text-sm text-muted">
+            {role === 'self'
+              ? t('Appka ukazuje len tvoje tréningy. Ak sa vrátiš k trénerovi, klienti a plány, ktoré si už mal, sa znova objavia.')
+              : t('Klienti, plány a platby. Keď prepneš na „Trénujem sám“, skryjú sa, ale nezmažú.')}
+          </p>
         </div>
       </section>
 
@@ -238,11 +261,12 @@ export function ProfileBackup() {
 }
 
 export function ProfileImport() {
+  const coach = useIsCoach()
   return (
     <SubPage title={t('Import')}>
       <div className="flex flex-col gap-3">
         <WorkoutImportSection />
-        <BulkClientsSection />
+        {coach && <BulkClientsSection />}
       </div>
     </SubPage>
   )

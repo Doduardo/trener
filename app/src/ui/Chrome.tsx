@@ -1,6 +1,7 @@
 import { ChevronDown, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
 
 export type Tab = 'home' | 'workout' | 'history' | 'clients' | 'profile'
@@ -13,7 +14,14 @@ export const tabs: { id: Tab; label: string; Icon: typeof History }[] = [
   { id: 'profile', label: 'Profil', Icon: User },
 ]
 
+/** The tabs this account sees: a client-less account has no Klienti. */
+export function useTabs() {
+  const coach = useIsCoach()
+  return coach ? tabs : tabs.filter((x) => x.id !== 'clients')
+}
+
 export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab) => void }) {
+  const shown = useTabs()
   return (
     <nav
       aria-label={t('Hlavná navigácia')}
@@ -21,7 +29,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
       style={{ paddingBottom: 'var(--safe-bottom)' }}
     >
       <ul className="mx-auto flex h-[60px] max-w-[560px] items-stretch">
-        {tabs.map(({ id, label, Icon }) => {
+        {shown.map(({ id, label, Icon }) => {
           const on = id === current
           return (
             <li key={id} className="flex-1">

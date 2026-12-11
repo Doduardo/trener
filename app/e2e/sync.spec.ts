@@ -17,7 +17,7 @@ interface Row {
 }
 
 function newServer() {
-  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '', shared: [] as Record<string, string>[], subs: [] as Record<string, string>[], alarms: [] as Record<string, string>[], pushCalls: [] as Record<string, string>[] }
+  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '', role: 'coach' as string | undefined, googleRole: 'coach' as string | undefined, signup: 'open' as 'open' | 'confirm' | 'off', signups: [] as Record<string, unknown>[], shared: [] as Record<string, string>[], subs: [] as Record<string, string>[], alarms: [] as Record<string, string>[], pushCalls: [] as Record<string, string>[] }
 }
 
 async function attach(page: Page, server: ReturnType<typeof newServer>) {
@@ -42,14 +42,23 @@ async function attach(page: Page, server: ReturnType<typeof newServer>) {
       const body = req.postDataJSON() as { auth_code?: string; code_verifier?: string }
       if (body.auth_code !== 'fake-google-code' || !body.code_verifier) return json(400, { code: 'bad_code', error_code: 'bad_code', msg: 'bad code' })
       server.logins++
-      const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'tester@example.com', app_metadata: { provider: 'google' }, user_metadata: {}, created_at: '2031-01-01T00:00:00Z' }
+      const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'tester@example.com', app_metadata: { provider: 'google' }, user_metadata: server.googleRole ? { role: server.googleRole } : {}, created_at: '2031-01-01T00:00:00Z' }
       return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
     }
     if (url.pathname === '/auth/v1/token') {
       const body = req.postDataJSON() as { password?: string }
       if (body.password !== PASSWORD) return json(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials', error: 'invalid_grant', error_description: 'Invalid login credentials' })
       server.logins++
-      const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'tester@example.com', app_metadata: {}, user_metadata: {}, created_at: '2031-01-01T00:00:00Z' }
+      const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'tester@example.com', app_metadata: {}, user_metadata: server.role ? { role: server.role } : {}, created_at: '2031-01-01T00:00:00Z' }
+      return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
+    }
+    if (url.pathname === '/auth/v1/signup') {
+      const body = req.postDataJSON() as { email?: string; password?: string; data?: { role?: string } }
+      server.signups.push(body)
+      if (server.signup === 'off') return json(422, { code: 'signup_disabled', error_code: 'signup_disabled', msg: 'Signups not allowed for this provider' })
+      const user = { id: '22222222-2222-4222-8222-222222222222', aud: 'authenticated', role: 'authenticated', email: body.email, app_metadata: {}, user_metadata: body.data ?? {}, identities: [{ id: 'x' }], created_at: '2031-01-01T00:00:00Z' }
+      if (server.signup === 'confirm') return json(200, user)
+      server.logins++
       return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
     }
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors })
@@ -347,4 +356,82 @@ test('with an account the backup page says the data is on the server, not that i
   await expect(page.getByText(/Údaje sa ukladajú aj na server/)).toBeVisible()
   await expect(page.getByText(/Všetko je len v tomto telefóne/)).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test.describe('accounts and what they are used for', () => {
+  async function openSignUp(page: Page) {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Vytvoriť účet' }).click()
+    await page.getByLabel('E-mail').fill('new@example.com')
+    await page.getByLabel('Heslo').fill('dlhe-heslo-123')
+  }
+
+  test('signing up as someone who trains alone: no client features, only their own workouts', async ({ page }) => {
+    const server = newServer()
+    await attach(page, server)
+    await openSignUp(page)
+    // the type has to be chosen before the account is made
+    await page.getByRole('button', { name: 'Vytvoriť účet' }).last().click()
+    await expect(page.getByText('Vyber, ako budeš appku používať.')).toBeVisible()
+    await page.getByRole('radio', { name: /Trénujem sám/ }).click()
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Vytvoriť účet' }).last().click()
+    await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+    expect(server.signups[0]).toMatchObject({ email: 'new@example.com', data: { role: 'self' } })
+
+    // no Klienti tab, and the address does not open it either
+    await expect(page.getByRole('button', { name: 'Klienti' })).toHaveCount(0)
+    await page.goto('/#/clients')
+    await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+    await page.goto('/#/profile')
+    await expect(page.getByRole('heading', { name: 'Čísla' })).toHaveCount(0)
+    await expect(page.getByText(/Klientov tréningy/)).toHaveCount(0)
+    await page.goto('/#/profile/import')
+    await expect(page.getByRole('heading', { name: 'Import', level: 1 })).toBeVisible()
+    await expect(page.getByText('Pridať viac klientov naraz')).toHaveCount(0)
+
+    // the choice can be changed in settings; the client features come back
+    await page.goto('/#/profile/settings')
+    await expect(page.getByRole('radio', { name: 'Trénujem sám' })).toBeChecked()
+    await page.getByRole('radio', { name: 'Tréner' }).click()
+    await expect(page.getByRole('button', { name: 'Klienti' })).toBeVisible()
+    await page.waitForTimeout(300)
+    await expectAccessible(page)
+  })
+
+  test('sign-up that needs an e-mail confirmation says so; a project with sign-up switched off says that', async ({ page }) => {
+    const server = newServer()
+    server.signup = 'confirm'
+    await attach(page, server)
+    await openSignUp(page)
+    await page.getByRole('radio', { name: /Som tréner/ }).click()
+    await page.getByRole('button', { name: 'Vytvoriť účet' }).last().click()
+    await expect(page.getByRole('heading', { name: 'Skontroluj e-mail' })).toBeVisible()
+    await expect(page.getByText(/new@example.com/)).toBeVisible()
+    expect(server.signups[0]).toMatchObject({ data: { role: 'coach' } })
+
+    const off = newServer()
+    off.signup = 'off'
+    const page2 = await page.context().newPage()
+    await attach(page2, off)
+    await openSignUp(page2)
+    await page2.getByRole('radio', { name: /Som tréner/ }).click()
+    await page2.getByRole('button', { name: 'Vytvoriť účet' }).last().click()
+    await expect(page2.getByText('Registrácia je vypnutá. Požiadaj správcu o účet.')).toBeVisible()
+  })
+
+  test('a new account with no chosen type (for example from Google) is asked once, then the app opens', async ({ page }) => {
+    const server = newServer()
+    server.googleRole = undefined
+    await attach(page, server)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Pokračovať cez Google' }).click()
+    await expect(page.getByRole('heading', { name: 'Ako budeš appku používať?' })).toBeVisible()
+    await expectAccessible(page)
+    await page.getByRole('radio', { name: /Som tréner/ }).click()
+    await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Klienti' })).toBeVisible()
+    // asked once: the answer is on the server for every other phone
+    await expect.poll(() => server.rows.some((r) => r.tbl === 'settings' && r.id === 'account_role')).toBe(true)
+  })
 })

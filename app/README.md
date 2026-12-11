@@ -26,7 +26,10 @@ without a signal and survives a lost phone. Without a project configured (tests,
 runs on the phone alone, with no login.
 
 - `supabase/0001_init.sql` creates the one table (`records`) with row level security. Run it once in the Supabase SQL editor.
-- Accounts are made by the owner in the Supabase dashboard (Authentication, Users, Add user). Sign-up is switched off.
+- Accounts: the login screen has "Vytvoriť účet" (e-mail and password, and what the account is for). It only works while
+  "Allow new users to sign up" is on (Authentication, Sign In / Providers). Switch it off to go back to accounts made by hand
+  (Authentication, Users, Add user); the screen then says sign-up is off. With "Confirm e-mail" on, the person is told to check
+  their e-mail and the link signs them in (add the app's address to Redirect URLs).
 - `.env.production` holds the project address and the **publishable (anon)** key. Both are public by design.
   Never put the `service_role` / secret key anywhere in this repository.
 - How it works: every change to a synced store is noted in a local queue (`src/sync/queue.ts`); a round
@@ -36,6 +39,15 @@ runs on the phone alone, with no login.
 - Tests: `src/sync/sync.test.ts` (two devices against an in-memory server) and `e2e/sync.spec.ts`
   (the signed-in build against a fake server). Not covered by tests: the real server's row level security with a
   second account; check it in the Supabase dashboard (Authentication, Policies) or with a second test user.
+
+### What an account is used for
+
+At sign-up (or, for an account made another way, the first time it opens) the person says "Som tréner" or "Trénujem sám".
+It is stored as the synced setting `account_role` (`coach` or `self`; no value counts as coach, so older accounts are unchanged)
+and can be changed in Nastavenia. An account that only trains on its own has no Klienti tab, no client numbers, no plans,
+no payments and no bulk import, and the client addresses go back to the home screen. This is how the app is shown, not a
+lock: every account only ever reads its own rows (row level security), so a person cannot see anyone else's data either way.
+Linking a client's account to a coach's (the coach sees the client's workouts) is not built.
 
 ### Sign in with Google
 
@@ -47,9 +59,9 @@ The login screen has a "Pokračovať cez Google" button. It needs setting up onc
 2. In Supabase switch the Google provider on and paste the Client ID and secret there. The secret lives only in Supabase.
 3. In Supabase, Authentication, URL Configuration: set the Site URL to the app's address and add it to Redirect URLs
    (for example `https://doduardo.github.io/trener/`, and `http://localhost:5173/` for development).
-4. Keep sign-ups switched off (Authentication, Sign In / Providers, "Allow new users to sign up"), so only accounts the owner
-   made can get in. A Google account with the same verified e-mail as an existing account signs in to that account and its data.
-   Any other Google account is refused with a sentence on the login screen.
+4. With "Allow new users to sign up" off, only accounts the owner made can get in: a Google account with the same verified
+   e-mail as an existing account signs in to that account and its data, any other Google account is refused with a sentence.
+   With it on, any Google account can make a new account and is then asked what it will be used for.
 
 The app asks Supabase for the PKCE flow: Google sends the person back to the app's address with `?code=…` before the `#`,
 the app exchanges it for a session and removes it from the address.
