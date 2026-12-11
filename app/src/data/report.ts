@@ -135,6 +135,9 @@ export async function clientReport(clientId: string, from: number, to: number): 
   // --- attendance and volume
   const sets = await db.workout_sets.where('workout_id').anyOf(workouts.map((w) => w.id)).toArray()
   const counted = sets.filter((s) => s.completed && s.set_type !== 'warm_up')
+  // each workout's volume, worked out once instead of searching every set for every workout
+  const volumeOf = new Map<string, number>()
+  for (const s of counted) volumeOf.set(s.workout_id, (volumeOf.get(s.workout_id) ?? 0) + (s.weight_kg ?? 0) * (s.reps ?? 0))
   const rangeDays = Math.max(1, Math.round((to - from) / DAY))
   const bucket: 'week' | 'month' = rangeDays <= 100 ? 'week' : 'month'
   const buckets: Bucket[] = []
@@ -146,7 +149,7 @@ export async function clientReport(clientId: string, from: number, to: number): 
       const b = buckets.find((x) => x.start === at)
       if (b) {
         b.sessions++
-        b.volumeKg += counted.filter((s) => s.workout_id === w.id).reduce((n, s) => n + (s.weight_kg ?? 0) * (s.reps ?? 0), 0)
+        b.volumeKg += volumeOf.get(w.id) ?? 0
       }
     }
   }
@@ -182,7 +185,12 @@ export async function clientReport(clientId: string, from: number, to: number): 
     ).filter((s) => s.completed && s.set_type !== 'warm_up')
     const owners = new Map((await db.workouts.bulkGet([...new Set(all.map((s) => s.workout_id))])).flatMap((w) => (w && w.status === 'done' ? [[w.id, w] as const] : [])))
     const byWorkout = new Map<string, WorkoutSet[]>()
-    for (const s of all) if (owners.has(s.workout_id)) byWorkout.set(s.workout_id, [...(byWorkout.get(s.workout_id) ?? []), s])
+    for (const s of all) {
+      if (!owners.has(s.workout_id)) continue
+      const list = byWorkout.get(s.workout_id)
+      if (list) list.push(s)
+      else byWorkout.set(s.workout_id, [s])
+    }
     const history = [...byWorkout.entries()].map(([wid, ss]) => point(owners.get(wid)!, ss)).sort((a, b) => a.at - b.at)
     const f = fieldsOf(exercise.type)
     const metric: Metric = f.duration ? 'duration' : f.weight && history.some((p) => (p.topWeightKg ?? 0) > 0) ? 'weight' : 'reps'
