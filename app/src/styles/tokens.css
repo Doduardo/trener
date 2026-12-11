@@ -1,5 +1,5 @@
 /* Forge palette (premium fitness-tech, industrial minimalism): background #0B0B0C, card #16181C,
-   elevated #1E2126, accent #C6FF00, text #F7F7F4, secondary #A0A7AF, muted #6B737C, border #272B30.
+   elevated #1E2126, accent #a3e635, text #F7F7F4, secondary #A0A7AF, muted #6B737C, border #272B30.
    Dark is the brand look and the default. `data-theme="light"` on <html> gives the light variant
    (lime is too pale for text on white, so light uses a darker green). Lime is for the main button,
    the active tab, progress and finished work only. No gradients, glows or heavy shadows. */
@@ -14,9 +14,9 @@
   --border-input: #6b737c;
   --text: #f7f7f4;
   --text-muted: #a0a7af;
-  --accent: #c6ff00;
-  --on-accent: #0b0b0c;
-  --accent-soft: #252d05;
+  --accent: #a3e635;
+  --on-accent: #1a2e05;
+  --accent-soft: #232e0b;
   --danger: #f87171;
   --on-danger: #2a0a07;
   --danger-soft: #3f1b1b;
@@ -80,9 +80,9 @@
   --border-input: #7b8493;
   --text: #0b0d12;
   --text-muted: #566070;
-  --accent: #3a7a00;
+  --accent: #4d7c0f;
   --on-accent: #ffffff;
-  --accent-soft: #e4f5cc;
+  --accent-soft: #ecfccb;
   --danger: #b42318;
   --on-danger: #ffffff;
   --danger-soft: #fde8e6;
@@ -139,7 +139,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
 @media print {
   :root, :root[data-theme='dark'] {
     --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f0ec; --border: #cfcfc8;
-    --text: #000000; --text-muted: #444444; --accent: #3a7a00;
+    --text: #000000; --text-muted: #444444; --accent: #4d7c0f;
     --rpe-6: #15803d; --rpe-7: #4d7c0f; --rpe-8: #a16207; --rpe-9: #c2410c; --rpe-10: #b91c1c;
     color-scheme: light;
   }
