@@ -14,6 +14,7 @@ import { Finish } from './screens/Finish'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Profile } from './screens/Profile'
+import { ProfileBackup, ProfileImport, ProfileSettings } from './screens/ProfilePages'
 import { RoutineEditor } from './screens/RoutineEditor'
 import { Routines } from './screens/Routines'
 import { WorkoutDetail } from './screens/WorkoutDetail'
@@ -75,6 +76,9 @@ function Main() {
           <Route path="clients/:clientId/plans/new" element={<PlanEditor />} />
           <Route path="plans/:id" element={<PlanEditor />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="profile/settings" element={<ProfileSettings />} />
+          <Route path="profile/backup" element={<ProfileBackup />} />
+          <Route path="profile/import" element={<ProfileImport />} />
           <Route path="design" element={<DesignPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

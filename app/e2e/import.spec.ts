@@ -10,7 +10,7 @@ const CSV = [
 ].join('\n')
 
 test('importing a CSV: preview first, then the client has the workouts, and a second import adds nothing', async ({ page }) => {
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/import')
   const file = { name: 'Ala Pekárová.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) }
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles(file)
 
@@ -21,7 +21,7 @@ test('importing a CSV: preview first, then the client has the workouts, and a se
   await page.goto('/#/clients')
   await expect(page.getByText('Ala Pekárová')).toHaveCount(0)
 
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/import')
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles(file)
   await page.getByRole('button', { name: 'Importovať' }).click()
   await expect(page.getByText(/Hotovo: 2 tréningy pre klienta Ala Pekárová/)).toBeVisible()
@@ -29,7 +29,7 @@ test('importing a CSV: preview first, then the client has the workouts, and a se
   await expect(page.getByRole('heading', { name: 'Ala Pekárová', level: 1 })).toBeVisible()
 
   // the same file again for the same client: nothing new
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/import')
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles(file)
   await page.getByLabel('Komu patria tieto tréningy').selectOption({ label: 'Ala Pekárová' })
   await expect(page.getByText(/už tento klient má/)).toBeVisible()
@@ -37,13 +37,13 @@ test('importing a CSV: preview first, then the client has the workouts, and a se
 })
 
 test('a file that is not an export is refused with a sentence', async ({ page }) => {
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/import')
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('hello') })
   await expect(page.getByRole('alert').filter({ hasText: /nevyzerá ako export/ })).toBeVisible()
 })
 
 test('several clients at once from a list of names', async ({ page }) => {
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/import')
   await page.getByLabel('Mená klientov').fill('Ala Testová\nZdenko Skúšobný\n')
   await expect(page.getByText('Pridá sa 2 mená.')).toBeVisible()
   await page.getByRole('button', { name: 'Pridať klientov' }).click()
@@ -54,7 +54,7 @@ test('several clients at once from a list of names', async ({ page }) => {
 })
 
 test('after an import, a plan can be made from the client history', async ({ page }) => {
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/import')
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Plánový Klient.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
   await page.getByRole('button', { name: 'Importovať' }).click()
   await page.getByRole('link', { name: 'Otvoriť klienta' }).click()
@@ -66,7 +66,7 @@ test('after an import, a plan can be made from the client history', async ({ pag
 })
 
 test('the Workout tab lists routines by client, and starting one trains that client', async ({ page }) => {
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/import')
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Klient Domovský.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
   await page.getByRole('button', { name: 'Importovať' }).click()
   await expect(page.getByText(/Hotovo: 2 tréningy/)).toBeVisible()
@@ -82,7 +82,7 @@ test('the Workout tab lists routines by client, and starting one trains that cli
 })
 
 test('History shows every client and can be narrowed to one, and the client page has the same history in a tab', async ({ page }) => {
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/import')
   for (const [name, body] of [
     ['Ala Prvá', CSV],
     ['Boris Druhý', CSV.replace(/Plán A/g, 'Plán C').replace(/Plán B/g, 'Plán D')],
@@ -90,7 +90,7 @@ test('History shows every client and can be narrowed to one, and the client page
     await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: name + '.csv', mimeType: 'text/csv', buffer: Buffer.from(body) })
     await page.getByRole('button', { name: 'Importovať' }).click()
     await expect(page.getByText(/Hotovo/)).toBeVisible()
-    await page.goto('/#/profile')
+    await page.goto('/#/profile/import')
   }
 
   await page.goto('/#/history')

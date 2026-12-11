@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, LayoutDashboard, Plus, Users } from 'lucide-react'
+import { ChevronRight, LayoutDashboard, Play, Plus, Search, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { coachOverview } from '../data/overview'
-import { createClient, getActivity, getCredit, listArchivedClients, listClients } from '../data/clients'
+import { ClientError, createClient, foldName, getActivity, getCredit, listArchivedClients, listClients, setCurrentClient } from '../data/clients'
 import { QUIET_DAYS } from '../data/overview'
 import { fmtAgo, plural } from '../lib/format'
 import { Button } from '../ui/Button'
@@ -18,6 +18,8 @@ const quiet = (lastAt: number | null) => lastAt != null && Math.floor((Date.now(
 export function Clients() {
   const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
+  const [query, setQuery] = useState('')
+  const [note, setNote] = useState<string | null>(null)
   const rows = useLiveQuery(async () => {
     const clients = await listClients()
     return Promise.all(clients.map(async (client) => ({ client, credit: await getCredit(client.id), activity: await getActivity(client.id) })))
@@ -26,11 +28,23 @@ export function Clients() {
   const archived = useLiveQuery(() => listArchivedClients(), [])
 
   const others = rows?.filter((r) => !r.client.is_self) ?? []
+  const needle = foldName(query)
+  const shown = rows?.filter((r) => needle === '' || foldName(r.client.name).includes(needle)) ?? []
+
+  async function train(id: string) {
+    setNote(null)
+    try {
+      await setCurrentClient(id)
+      navigate('/')
+    } catch (e) {
+      setNote(e instanceof ClientError && e.code === 'workout_active' ? 'Najprv dokonči alebo zahoď prebiehajúci tréning.' : 'Klienta sa nepodarilo prepnúť.')
+    }
+  }
 
   return (
     <main className="pt-4">
       <header className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold">Klienti</h1>
+        <h1 className="text-[34px] font-bold leading-10">Klienti</h1>
         <Button size="md" onClick={() => setAdding(true)}>
           <Plus className="size-4" aria-hidden /> Pridať
         </Button>
@@ -49,6 +63,26 @@ export function Clients() {
         </Link>
       )}
 
+      {others.length >= 6 && (
+        <div className="relative mb-3">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            type="search"
+            aria-label="Hľadať klienta"
+            placeholder="Hľadať klienta"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            autoComplete="off"
+            className="h-11 w-full rounded-pill border border-border-input bg-surface pl-10 pr-4 text-base"
+          />
+        </div>
+      )}
+      {note && (
+        <p role="alert" className="mb-3 text-sm text-danger">
+          {note}
+        </p>
+      )}
+
       {rows === undefined && <p className="text-muted">Načítavam…</p>}
 
       {rows && others.length === 0 && (
@@ -59,11 +93,12 @@ export function Clients() {
         />
       )}
 
-      {rows && rows.length > 0 && (
+      {rows && rows.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Nikto sa nezhoduje s „{query}".</p>}
+      {rows && shown.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {rows.map(({ client, credit, activity }) => (
-            <li key={client.id}>
-              <Link to={'/clients/' + client.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface p-3 shadow-card">
+          {shown.map(({ client, credit, activity }) => (
+            <li key={client.id} className="flex items-stretch gap-2">
+              <Link to={'/clients/' + client.id} className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg bg-surface p-3 shadow-card">
                 <span className="min-w-0">
                   <span className="block truncate text-base font-semibold">
                     {client.name}
@@ -77,6 +112,14 @@ export function Clients() {
                 </span>
                 {!client.is_self && <CreditBadge credit={credit} />}
               </Link>
+              <button
+                type="button"
+                aria-label={'Trénovať: ' + client.name}
+                onClick={() => void train(client.id)}
+                className="flex w-14 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"
+              >
+                <Play className="size-5" aria-hidden />
+              </button>
             </li>
           ))}
         </ul>

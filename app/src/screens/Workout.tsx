@@ -5,10 +5,10 @@ import { fromDisplay, toDisplay } from '../data/core'
 import type { Unit } from '../data/core'
 import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
-import { addSet, discardWorkout, removeExercise, removeSet, setCompleted, updateExerciseNote, updateSet } from '../data/workouts'
+import { addSet, discardWorkout, removeExercise, removeSet, setCompleted, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkout, useCurrentClient, useUnit } from '../hooks'
-import { fmtSet, fmtSetTime, parseSetTime } from '../lib/format'
+import { fmtSet, fmtSetTime, fmtVolume, parseSetTime } from '../lib/format'
 import { Button } from '../ui/Button'
 import { ActiveWorkoutBanner, BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { TextArea, useDraft } from '../ui/Inputs'
@@ -132,6 +132,7 @@ export function WorkoutScreen() {
   if (active === null) return <Navigate to="/" replace />
 
   const { workout, exercises } = active
+  const allSets = exercises.flatMap((e) => e.sets)
   const sheetSet = sheet?.kind === 'set' ? exercises.flatMap((e) => e.sets).find((x) => x.id === sheet.setId) : undefined
   const clearInvalid = (id: string) =>
     setInvalid((cur) => {
@@ -161,11 +162,27 @@ export function WorkoutScreen() {
 
   return (
     <main className="pt-2">
-      <div className="sticky top-0 z-10 -mx-4 mb-3 flex items-center gap-2 bg-bg px-4 pb-2 pt-2">
-        <div className="min-w-0 flex-1">
-          <ActiveWorkoutBanner client={client?.name ?? ''} elapsed={formatClock((Date.now() - workout.started_at) / 1000)} />
+      <div className="sticky top-0 z-10 -mx-4 mb-3 bg-bg px-4 pb-2 pt-2">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <ActiveWorkoutBanner client={client?.name ?? ''} elapsed={formatClock((Date.now() - workout.started_at) / 1000)} />
+          </div>
+          <Button onClick={() => navigate('/workout/finish')}>Dokončiť</Button>
         </div>
-        <Button onClick={() => navigate('/workout/finish')}>Dokončiť</Button>
+        {allSets.length > 0 && (
+          <dl className="tnum mt-2 flex gap-6 px-1 text-sm">
+            <div>
+              <dt className="text-muted">Objem</dt>
+              <dd className="font-semibold">{fmtVolume(volumeOf(allSets), unit)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted">Série</dt>
+              <dd className="font-semibold">
+                {allSets.filter((x) => x.completed).length} / {allSets.length}
+              </dd>
+            </div>
+          </dl>
+        )}
       </div>
 
       {exercises.length === 0 ? (

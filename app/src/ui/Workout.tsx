@@ -214,7 +214,7 @@ export function ExerciseCard({
   return (
     <section className="rounded-lg bg-surface p-3 shadow-card">
       <header className="mb-2 flex items-start justify-between gap-2">
-        <h3 className="min-w-0 break-words pt-2.5 text-lg font-semibold leading-6 text-accent">{name}</h3>
+        <h3 className="min-w-0 break-words pt-2.5 text-lg font-semibold leading-6">{name}</h3>
         <button
           type="button"
           onClick={onMenu}

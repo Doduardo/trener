@@ -268,7 +268,7 @@ export async function getFootprint(clientId: string): Promise<ErasedCounts> {
   }
 }
 
-const foldName = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
+export const foldName = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
 /** Names from a pasted list, one per line, without empty lines and repeats. */
 export function parseNameList(text: string): string[] {
