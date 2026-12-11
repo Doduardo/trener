@@ -5,6 +5,7 @@ import { useActiveWorkout, useCurrentClient } from './hooks'
 import { playBeep, useWakeLock, vibrate } from './lib/device'
 import { cancelRestPush, scheduleRestPush } from './lib/restPush'
 import { ActiveWorkoutBanner, TabBar } from './ui/Chrome'
+import { SideNav, SideSummary } from './ui/SidePanel'
 import type { Tab } from './ui/Chrome'
 import { formatClock, RestTimerBar, useTick } from './ui/Workout'
 import { t } from './i18n'
@@ -62,23 +63,29 @@ export function Layout() {
   }, [workoutId, endsAt])
 
   return (
-    <div className="app-shell mx-auto min-h-dvh max-w-[560px] px-4" style={{ paddingTop: 'var(--safe-top)', paddingBottom: inWorkout ? '13rem' : '8rem' }}>
+    <div className="app-shell min-h-dvh lg:pl-60" style={{ paddingTop: 'var(--safe-top)' }}>
+     <div className="mx-auto flex max-w-[560px] justify-center gap-8 lg:max-w-none lg:px-8 xl:px-10">
+      <div className={['w-full max-w-[560px] px-4 lg:max-w-[680px] lg:px-0', inWorkout ? 'pb-52 lg:pb-40' : 'pb-32 lg:pb-12'].join(' ')}>
       {inWorkout && !onWorkoutScreen && active && (
         <Link to="/workout" className="no-print sticky top-0 z-10 -mx-4 mb-2 block bg-bg px-4 pb-2 pt-2" aria-label={t('Späť do prebiehajúceho tréningu')}>
           <ActiveWorkoutBanner client={client ? clientName(client) : ''} elapsed={formatClock((Date.now() - active.workout.started_at) / 1000)} />
         </Link>
       )}
       <Outlet />
+      </div>
+      <SideSummary />
+     </div>
 
       {inWorkout && endsAt != null && pathname !== '/workout/finish' && active && (
         <div
-          className="no-print fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4"
-          style={{ bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}
+          className="no-print fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4 lg:max-w-[680px]"
+          style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}
         >
           <RestTimerBar endsAt={endsAt} onAdd={(s) => void adjustRest(active.workout.id, s)} onSkip={() => void skipRest(active.workout.id)} />
         </div>
       )}
       <TabBar current={tabOf(pathname)} onChange={(t) => navigate(paths[t])} />
+      <SideNav current={tabOf(pathname)} onChange={(t) => navigate(paths[t])} />
     </div>
   )
 }

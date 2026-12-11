@@ -59,6 +59,15 @@
   --set-row-h: 52px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
+  --side-w: 0px;
+}
+
+/* A wide window: the tabs move to a column on the left, so nothing sits at the bottom. */
+@media (min-width: 1024px) {
+  :root {
+    --side-w: 15rem;
+    --tabbar-h: 0px;
+  }
 }
 
 :root[data-theme='light'] {

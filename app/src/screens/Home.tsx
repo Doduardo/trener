@@ -34,7 +34,7 @@ export function Home() {
 
   return (
     <main className="pt-4">
-      <div className="mb-3">
+      <div className="mb-3 lg:hidden">
         <Logo size="sm" />
       </div>
       <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Prehľad')}</h1>

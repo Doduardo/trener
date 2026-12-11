@@ -5,7 +5,7 @@ import { t } from '../i18n'
 
 export type Tab = 'home' | 'workout' | 'history' | 'clients' | 'profile'
 
-const tabs: { id: Tab; label: string; Icon: typeof History }[] = [
+export const tabs: { id: Tab; label: string; Icon: typeof History }[] = [
   { id: 'home', label: 'Prehľad', Icon: LayoutDashboard },
   { id: 'workout', label: 'Tréning', Icon: Dumbbell },
   { id: 'history', label: 'História', Icon: History },
@@ -17,7 +17,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
   return (
     <nav
       aria-label={t('Hlavná navigácia')}
-      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface"
+      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface lg:hidden"
       style={{ paddingBottom: 'var(--safe-bottom)' }}
     >
       <ul className="mx-auto flex h-[60px] max-w-[560px] items-stretch">
@@ -112,7 +112,7 @@ export function Toast({ message }: { message: string | null }) {
     <div
       role="status"
       className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-4"
-      style={{ bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 80px)' }}
+      style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 80px)' }}
     >
       {message && <p className="rounded-md bg-text px-4 py-3 text-sm font-medium text-bg shadow-pop">{message}</p>}
     </div>
