@@ -400,6 +400,69 @@ export async function setExerciseRest(workoutExerciseId: string, seconds: number
   await db.workout_exercises.update(workoutExerciseId, { rest_seconds: seconds })
 }
 
+/** Moves an exercise one place up (-1) or down (1) in the running workout. */
+export async function moveExercise(workoutExerciseId: string, delta: -1 | 1): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, async () => {
+    const we = await db.workout_exercises.get(workoutExerciseId)
+    if (!we) return
+    const all = (await db.workout_exercises.where('workout_id').equals(we.workout_id).toArray()).sort((a, b) => a.position - b.position)
+    const i = all.findIndex((x) => x.id === we.id)
+    const other = all[i + delta]
+    if (i < 0 || !other) return
+    await db.workout_exercises.update(we.id, { position: other.position })
+    await db.workout_exercises.update(other.id, { position: we.position })
+    await db.workouts.update(we.workout_id, { updated_at: now() })
+  })
+}
+
+/**
+ * Swaps the exercise for another one and keeps the number of sets. What was typed and ticked belongs to the old
+ * exercise, so the sets start empty again.
+ */
+export async function replaceExercise(workoutExerciseId: string, exerciseId: string): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
+    const we = await db.workout_exercises.get(workoutExerciseId)
+    if (!we || we.exercise_id === exerciseId) return
+    await activeOrThrow(we.workout_id)
+    await db.workout_exercises.update(we.id, { exercise_id: exerciseId })
+    const sets = await db.workout_sets.where('workout_exercise_id').equals(we.id).toArray()
+    for (const s of sets) {
+      await db.workout_sets.put({
+        id: s.id, workout_exercise_id: s.workout_exercise_id, workout_id: s.workout_id, client_id: s.client_id,
+        exercise_id: exerciseId, position: s.position, set_type: s.set_type,
+        weight_kg: null, reps: null, duration_s: null, distance_m: null, rpe: null,
+        completed: false, completed_at: null, performed_at: s.performed_at,
+      })
+    }
+    await db.workouts.update(we.workout_id, { updated_at: now() })
+  })
+}
+
+/** Puts two exercises into one superset (joins the other one's group if it has one). */
+export async function addToSuperset(workoutExerciseId: string, otherId: string): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, async () => {
+    const we = await db.workout_exercises.get(workoutExerciseId)
+    const other = await db.workout_exercises.get(otherId)
+    if (!we || !other || we.workout_id !== other.workout_id) return
+    const all = await db.workout_exercises.where('workout_id').equals(we.workout_id).toArray()
+    const group = other.superset_group ?? all.reduce((m, e) => Math.max(m, e.superset_group ?? 0), 0) + 1
+    await db.workout_exercises.update(other.id, { superset_group: group })
+    await db.workout_exercises.update(we.id, { superset_group: group })
+  })
+}
+
+/** Takes an exercise out of its superset; a group of one is no group. */
+export async function leaveSuperset(workoutExerciseId: string): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, async () => {
+    const we = await db.workout_exercises.get(workoutExerciseId)
+    if (!we || we.superset_group == null) return
+    const group = we.superset_group
+    await db.workout_exercises.update(we.id, { superset_group: null })
+    const left = (await db.workout_exercises.where('workout_id').equals(we.workout_id).toArray()).filter((e) => e.superset_group === group)
+    if (left.length === 1) await db.workout_exercises.update(left[0]!.id, { superset_group: null })
+  })
+}
+
 export async function addSet(workoutExerciseId: string): Promise<void> {
   await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
     const we = await db.workout_exercises.get(workoutExerciseId)

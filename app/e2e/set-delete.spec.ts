@@ -103,7 +103,7 @@ test('the name and notes typed on the finish screen survive going back to change
   // back to the workout, change the exercises, finish again
   await page.goBack()
   await page.getByRole('button', { name: /^Možnosti, Drep s činkou/ }).click()
-  await page.getByRole('button', { name: 'Odstrániť cvik z tréningu' }).click()
+  await page.getByRole('button', { name: 'Odstrániť cvik', exact: true }).click()
   await page.goto('/#/exercises')
   await page.getByLabel('Hľadať cvik').fill('kliky')
   await page.getByRole('checkbox', { name: /^Kliky/ }).first().check()
@@ -175,4 +175,48 @@ test('every exercise has its own rest: a chip under the name, off, a preset or a
   await chip.click()
   await page.getByRole('dialog').getByRole('radio', { name: /^Predvolený/ }).click()
   await expect(chip).toContainText('1:30')
+})
+
+test('exercise menu: reorder, replace, superset, note; and the name list follows', async ({ page }) => {
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('drep s činkou')
+  await page.getByRole('checkbox', { name: /Drep s činkou/ }).first().check()
+  await page.getByLabel('Hľadať cvik').fill('plank')
+  await page.getByRole('checkbox', { name: /^Plank/ }).first().check()
+  await page.getByRole('button', { name: /^Pridať \(2\)/ }).click()
+  const names = () => page.getByRole('heading', { level: 3 }).allTextContents()
+  await expect.poll(names).toEqual(['Drep s činkou', 'Plank'])
+
+  // reorder: move the second exercise up
+  await page.getByRole('button', { name: /^Možnosti, Plank/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Zmeniť poradie cvikov' }).click()
+  await page.getByRole('button', { name: 'Posunúť vyššie, Plank' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Hotovo' }).click()
+  await expect.poll(names).toEqual(['Plank', 'Drep s činkou'])
+
+  // superset: join the two
+  await page.getByRole('button', { name: /^Možnosti, Plank/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Pridať do supersérie' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Drep s činkou' }).click()
+  await expect(page.getByText('Superset A')).toHaveCount(2)
+  await page.getByRole('button', { name: /^Možnosti, Plank/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Odstrániť zo supersérie' }).click()
+  await expect(page.getByText('Superset A')).toHaveCount(0)
+
+  // note: a chip next to the rest, the text shows under it
+  await page.getByRole('button', { name: 'Poznámka' }).first().click()
+  await page.getByRole('dialog').getByLabel('Poznámka k cviku').fill('úchop na šírku ramien')
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('úchop na šírku ramien')).toBeVisible()
+
+  // replace: Plank becomes Kliky, the set stays, the name changes
+  await page.getByRole('button', { name: /^Možnosti, Plank/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Nahradiť cvik' }).click()
+  await page.getByLabel('Hľadať cvik').fill('kliky')
+  await page.getByRole('checkbox', { name: /^Kliky/ }).first().check()
+  await page.getByRole('button', { name: 'Nahradiť', exact: true }).click()
+  await expect.poll(names).toEqual(['Kliky', 'Drep s činkou'])
 })

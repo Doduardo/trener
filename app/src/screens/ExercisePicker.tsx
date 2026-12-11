@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Pencil, Plus, SearchX } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { listExercises } from '../data/core'
 import { archiveExercise, createExercise, fieldsOf, updateExercise } from '../data/exercises'
 import type { Exercise } from '../data/types'
 import { MUSCLES } from '../data/seed'
-import { addExercises } from '../data/workouts'
+import { addExercises, replaceExercise } from '../data/workouts'
 import { useActiveWorkout } from '../hooks'
 import { plural } from '../lib/format'
 import { Button } from '../ui/Button'
@@ -25,12 +25,15 @@ export function ExerciseBrowser({
   picking,
   title,
   confirmLabel = t('Pridať'),
+  single,
   onConfirm,
   onCancel,
 }: {
   picking: boolean
   title: string
   confirmLabel?: string
+  /** Only one exercise can be chosen (replacing an exercise). */
+  single?: boolean
   onConfirm: (ids: string[]) => Promise<void>
   onCancel?: () => void
 }) {
@@ -41,7 +44,8 @@ export function ExerciseBrowser({
   const [form, setForm] = useState<{ mode: 'new'; name: string } | { mode: 'edit'; exercise: Exercise } | null>(null)
   const list = useLiveQuery(() => listExercises({ query, muscle }), [query, muscle])
 
-  const toggle = (id: string) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
+  const toggle = (id: string) =>
+    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : single ? [id] : [...cur, id]))
 
   async function add() {
     if (busy || selected.length === 0) return
@@ -173,7 +177,7 @@ export function ExerciseBrowser({
           style={{ bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px + var(--rest-h, 0px))' }}
         >
           <Button size="lg" className="w-full shadow-pop" onClick={add} loading={busy}>
-            {confirmLabel} ({selected.length})
+            {single ? confirmLabel : `${confirmLabel} (${selected.length})`}
           </Button>
         </div>
       )}
@@ -184,7 +188,7 @@ export function ExerciseBrowser({
             submitLabel={t('Vytvoriť cvik')}
             onSubmit={async (v) => {
               const id = await createExercise(v)
-              if (picking) setSelected((cur) => [...cur, id])
+              if (picking) setSelected((cur) => (single ? [id] : [...cur, id]))
               setQuery('')
               setMuscle(null)
               setForm(null)
@@ -216,6 +220,23 @@ export function ExerciseBrowser({
 export function ExercisePicker() {
   const navigate = useNavigate()
   const active = useActiveWorkout()
+  // "?replace=<id>": choosing one exercise to take the place of an exercise of the running workout
+  const replaceId = useSearchParams()[0].get('replace')
+  if (active != null && replaceId) {
+    return (
+      <ExerciseBrowser
+        picking
+        single
+        title={t('Nahradiť cvik')}
+        confirmLabel={t('Nahradiť')}
+        onCancel={() => navigate('/workout', { replace: true })}
+        onConfirm={async (ids) => {
+          await replaceExercise(replaceId, ids[0]!)
+          navigate('/workout', { replace: true })
+        }}
+      />
+    )
+  }
   return (
     <ExerciseBrowser
       picking={active != null}

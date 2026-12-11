@@ -1,4 +1,4 @@
-import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, Timer, Trash2, Trophy } from 'lucide-react'
+import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, StickyNote, Timer, Trash2, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './Button'
@@ -176,7 +176,7 @@ export function SetRow({
           tabIndex={open ? 0 : -1}
           aria-hidden={!open}
           aria-label={t('Odstrániť sériu ') + position}
-          style={{ width: SWIPE_OPEN }}
+          style={{ width: SWIPE_OPEN, visibility: offset === 0 && !dragging ? 'hidden' : 'visible' }}
           className="absolute inset-y-0 right-0 flex flex-col items-center justify-center gap-0.5 bg-danger text-xs font-semibold text-on-danger"
         >
           <Trash2 className="size-5" aria-hidden />
@@ -304,6 +304,8 @@ export function ExerciseCard({
   onAddSet,
   onMenu,
   rest,
+  onNote,
+  superset,
 }: {
   name: string
   muscle?: string
@@ -316,13 +318,20 @@ export function ExerciseCard({
   onMenu?: () => void
   /** The rest chip under the name: what it says, and what happens on a tap. */
   rest?: { label: string; onClick: () => void }
+  /** Opens the note of this exercise. */
+  onNote?: () => void
+  /** The name of the superset this exercise is in, for example "Superset A". */
+  superset?: string
 }) {
   return (
-    <section className="rounded-lg bg-surface p-3 shadow-card">
+    <section className={['rounded-lg bg-surface p-3 shadow-card', superset ? 'border-l-4 border-accent' : ''].join(' ')}>
       <header className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
           {muscle && <MuscleIcon muscle={muscle} className="size-11" />}
-          <h3 className="min-w-0 break-words text-lg font-semibold leading-6">{name}</h3>
+          <div className="min-w-0">
+            <h3 className="break-words text-lg font-semibold leading-6">{name}</h3>
+            {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent">{superset}</p>}
+          </div>
         </div>
         <button
           type="button"
@@ -333,11 +342,21 @@ export function ExerciseCard({
           <MoreHorizontal className="size-5" aria-hidden />
         </button>
       </header>
-      {rest && (
-        <button type="button" onClick={rest.onClick} className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold text-text">
-          <Timer className="size-4" aria-hidden />
-          {rest.label}
-        </button>
+      {(rest || onNote) && (
+        <div className="mb-2 flex flex-wrap gap-2">
+          {rest && (
+            <button type="button" onClick={rest.onClick} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold text-text">
+              <Timer className="size-4" aria-hidden />
+              {rest.label}
+            </button>
+          )}
+          {onNote && (
+            <button type="button" onClick={onNote} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold text-text">
+              <StickyNote className="size-4" aria-hidden />
+              {t('Poznámka')}
+            </button>
+          )}
+        </div>
       )}
       {note && <p className="mb-2 text-sm text-muted">{note}</p>}
       <div className={['mb-1 grid gap-1.5 px-1.5 text-xs font-medium text-muted', gridCols(usesWeight, timed)].join(' ')} aria-hidden>

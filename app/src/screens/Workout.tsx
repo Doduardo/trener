@@ -1,4 +1,5 @@
-import { Dumbbell, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Dumbbell, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { fromDisplay, toDisplay } from '../data/core'
@@ -6,7 +7,7 @@ import type { Unit } from '../data/core'
 import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
 import { allowExtraWeight } from '../data/exercises'
-import { addSet, discardWorkout, removeExercise, removeSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
+import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkout, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
 import { fmtSet, fmtSetTime, fmtVolume, parseRest, parseSetTime } from '../lib/format'
@@ -95,6 +96,18 @@ function SetLine({
   )
 }
 
+/** One row of an action list: an icon and a label, rows divided by a line. */
+function MenuRow({ icon, danger, onClick, children }: { icon?: ReactNode; danger?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <li className="border-b border-border last:border-b-0">
+      <button type="button" onClick={onClick} className={['flex min-h-14 w-full items-center gap-4 px-4 text-left text-base font-medium', danger ? 'text-danger' : 'text-text'].join(' ')}>
+        {icon}
+        {children}
+      </button>
+    </li>
+  )
+}
+
 const restLabel = (own: number | null, usual: number) =>
   own === 0 ? t('Oddych: vypnutý') : t('Oddych: {time}', { time: fmtSetTime(own ?? usual) })
 
@@ -157,6 +170,9 @@ type Sheet =
   | { kind: 'set'; setId: string; position: number; exercise: string }
   | { kind: 'exercise'; weId: string; name: string }
   | { kind: 'rest'; weId: string; name: string }
+  | { kind: 'note'; weId: string; name: string }
+  | { kind: 'reorder' }
+  | { kind: 'superset'; weId: string; name: string }
   | { kind: 'discard' }
   | null
 
@@ -183,6 +199,7 @@ export function WorkoutScreen() {
 
   const { workout, exercises } = active
   const allSets = exercises.flatMap((e) => e.sets)
+  const supersets = [...new Set(exercises.flatMap((e) => (e.we.superset_group != null ? [e.we.superset_group] : [])))]
   const sheetSet = sheet?.kind === 'set' ? exercises.flatMap((e) => e.sets).find((x) => x.id === sheet.setId) : undefined
   const clearInvalid = (id: string) =>
     setInvalid((cur) => {
@@ -256,6 +273,8 @@ export function WorkoutScreen() {
               note={ae.we.notes || undefined}
               unit={unit}
               onAddSet={() => void addSet(ae.we.id)}
+              onNote={() => setSheet({ kind: 'note', weId: ae.we.id, name: exName(ae.exercise.name) })}
+              superset={ae.we.superset_group != null ? t('Superset {letter}', { letter: String.fromCharCode(65 + Math.max(0, supersets.indexOf(ae.we.superset_group))) }) : undefined}
               rest={{ label: restLabel(ae.we.rest_seconds, defaultRest), onClick: () => setSheet({ kind: 'rest', weId: ae.we.id, name: exName(ae.exercise.name) }) }}
               onMenu={() => setSheet({ kind: 'exercise', weId: ae.we.id, name: exName(ae.exercise.name) })}
             >
@@ -331,32 +350,60 @@ export function WorkoutScreen() {
       </BottomSheet>
 
       <BottomSheet open={sheet?.kind === 'exercise'} onClose={() => setSheet(null)} title={sheet?.kind === 'exercise' ? sheet.name : ''}>
-        {sheet?.kind === 'exercise' && (
-          <div className="flex flex-col gap-4">
-            <NoteField key={sheet.weId} weId={sheet.weId} value={exercises.find((e) => e.we.id === sheet.weId)?.we.notes ?? ''} />
-            {exercises.find((e) => e.we.id === sheet.weId)?.exercise.type === 'bodyweight_reps' && (
-              <div>
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => {
-                    const ex = exercises.find((e) => e.we.id === sheet.weId)?.exercise
-                    if (ex) void allowExtraWeight(ex.id)
-                    setSheet(null)
-                  }}
-                >{t('Pridať váhu navyše')}</Button>
-                <p className="mt-1 text-sm text-muted">{t('Pre cvik s kotúčom, vestou alebo opaskom. Séria bude mať aj kolónku na váhu.')}</p>
-              </div>
-            )}
-            <Button
-              variant="danger"
-              className="w-full"
-              onClick={() => {
-                void removeExercise(sheet.weId)
-                setSheet(null)
-              }}
-            >{t('Odstrániť cvik z tréningu')}</Button>
-          </div>
+        {sheet?.kind === 'exercise' && (() => {
+          const ae = exercises.find((e) => e.we.id === sheet.weId)
+          const close = () => setSheet(null)
+          return (
+            <ul className="overflow-hidden rounded-lg bg-surface-2">
+              {exercises.length > 1 && (
+                <MenuRow icon={<ArrowUpDown className="size-5" aria-hidden />} onClick={() => setSheet({ kind: 'reorder' })}>{t('Zmeniť poradie cvikov')}</MenuRow>
+              )}
+              <MenuRow icon={<RefreshCw className="size-5" aria-hidden />} onClick={() => navigate('/exercises?replace=' + sheet.weId)}>{t('Nahradiť cvik')}</MenuRow>
+              {ae?.we.superset_group != null ? (
+                <MenuRow icon={<X className="size-5" aria-hidden />} onClick={() => { void leaveSuperset(sheet.weId); close() }}>{t('Odstrániť zo supersérie')}</MenuRow>
+              ) : (
+                exercises.length > 1 && <MenuRow icon={<Link2 className="size-5" aria-hidden />} onClick={() => setSheet({ kind: 'superset', weId: sheet.weId, name: sheet.name })}>{t('Pridať do supersérie')}</MenuRow>
+              )}
+              {ae?.exercise.type === 'bodyweight_reps' && (
+                <MenuRow icon={<Weight className="size-5" aria-hidden />} onClick={() => { void allowExtraWeight(ae.exercise.id); close() }}>{t('Pridať váhu navyše')}</MenuRow>
+              )}
+              <MenuRow danger icon={<X className="size-5" aria-hidden />} onClick={() => { void removeExercise(sheet.weId); close() }}>{t('Odstrániť cvik')}</MenuRow>
+            </ul>
+          )
+        })()}
+      </BottomSheet>
+
+      <BottomSheet open={sheet?.kind === 'note'} onClose={() => setSheet(null)} title={sheet?.kind === 'note' ? sheet.name : ''}>
+        {sheet?.kind === 'note' && <NoteField key={sheet.weId} weId={sheet.weId} value={exercises.find((e) => e.we.id === sheet.weId)?.we.notes ?? ''} />}
+      </BottomSheet>
+
+      <BottomSheet open={sheet?.kind === 'reorder'} onClose={() => setSheet(null)} title={t('Zmeniť poradie cvikov')}>
+        <ul className="mb-3 overflow-hidden rounded-lg bg-surface-2">
+          {exercises.map((e, i) => (
+            <li key={e.we.id} className="flex items-center gap-2 border-b border-border px-3 last:border-b-0">
+              <span className="min-w-0 flex-1 truncate py-3 font-medium">{exName(e.exercise.name)}</span>
+              <Button variant="ghost" size="icon" disabled={i === 0} aria-label={t('Posunúť vyššie, ') + exName(e.exercise.name)} onClick={() => void moveExercise(e.we.id, -1)}>
+                <ArrowUp className="size-5" aria-hidden />
+              </Button>
+              <Button variant="ghost" size="icon" disabled={i === exercises.length - 1} aria-label={t('Posunúť nižšie, ') + exName(e.exercise.name)} onClick={() => void moveExercise(e.we.id, 1)}>
+                <ArrowDown className="size-5" aria-hidden />
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <Button className="w-full" onClick={() => setSheet(null)}>{t('Hotovo')}</Button>
+      </BottomSheet>
+
+      <BottomSheet open={sheet?.kind === 'superset'} onClose={() => setSheet(null)} title={t('Pridať do supersérie')}>
+        {sheet?.kind === 'superset' && (
+          <>
+            <p className="mb-3 text-sm text-muted">{t('Vyber cvik, s ktorým sa {name} bude striedať.', { name: sheet.name })}</p>
+            <ul className="overflow-hidden rounded-lg bg-surface-2">
+              {exercises.filter((e) => e.we.id !== sheet.weId).map((e) => (
+                <MenuRow key={e.we.id} onClick={() => { void addToSuperset(sheet.weId, e.we.id); setSheet(null) }}>{exName(e.exercise.name)}</MenuRow>
+              ))}
+            </ul>
+          </>
         )}
       </BottomSheet>
 
