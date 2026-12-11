@@ -1,4 +1,4 @@
--- Séria: a notification when the rest between sets is over, even with the phone locked.
+-- Forge: a notification when the rest between sets is over, even with the phone locked.
 -- Run once in Supabase: SQL Editor -> New query -> paste -> Run. Safe to run again.
 --
 -- push_subscriptions: where to send a notification to (one row per phone that turned it on).

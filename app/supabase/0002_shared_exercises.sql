@@ -1,4 +1,4 @@
--- Séria: exercises shared between accounts.
+-- Forge: exercises shared between accounts.
 -- Run once in Supabase: SQL Editor -> New query -> paste -> Run. Safe to run again.
 --
 -- A person can publish a custom exercise (name, muscle, equipment, type; nothing else).

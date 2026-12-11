@@ -9,6 +9,7 @@ import { useActiveWorkout, useCoachOverview, useStartFor, useToday, useUnit, use
 import { fmtDate, fmtDayMonth, fmtDuration, fmtTime, fmtVolume, plural, weekdayShort } from '../lib/format'
 import { reasonText, reasonTone } from '../lib/when'
 import { Toast } from '../ui/Chrome'
+import { Logo } from '../ui/Logo'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { formatClock, useTick } from '../ui/Workout'
@@ -33,6 +34,9 @@ export function Home() {
 
   return (
     <main className="pt-4">
+      <div className="mb-3">
+        <Logo size="sm" />
+      </div>
       <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Prehľad')}</h1>
 
       {active && (

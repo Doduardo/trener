@@ -26,6 +26,7 @@ const part: Part = {
     'E-mail alebo heslo nesedí.': 'The email or password is wrong.',
     'Prihlásenie sa nepodarilo. Skús to znova.': 'Sign-in failed. Try again.',
     'Prihlás sa do svojho účtu.': 'Sign in to your account.',
+    'Systém pre tréningy, plánovanie a sledovanie výsledkov.': 'A system for workouts, planning and tracking results.',
     Heslo: 'Password',
     'Prihlásiť sa': 'Sign in',
     alebo: 'or',

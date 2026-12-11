@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { signInWithGoogle, supabase } from '../sync/supabase'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Inputs'
+import { Logo } from '../ui/Logo'
 import { t } from '../i18n'
 
 /** What to say about a failed sign-in, in words a person can act on. */
@@ -65,8 +66,12 @@ export function Login({ problem }: { problem?: string | null } = {}) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10">
-      <h1 className="mb-1 text-2xl font-bold">{t('Séria')}</h1>
-      <p className="mb-6 text-muted">{t('Prihlás sa do svojho účtu.')}</p>
+      <h1 className="mb-2">
+        <Logo size="lg" />
+      </h1>
+      <p className="mb-1 font-brand text-sm italic tracking-widest text-accent">Where progress is built.</p>
+      <p className="mb-8 text-sm text-muted">{t('Systém pre tréningy, plánovanie a sledovanie výsledkov.')}</p>
+      <h2 className="mb-4 text-lg font-semibold">{t('Prihlás sa do svojho účtu.')}</h2>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Field label={t('E-mail')} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Field

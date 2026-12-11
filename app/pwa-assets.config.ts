@@ -1,7 +1,7 @@
 import { defineConfig, minimal2023Preset as base } from '@vite-pwa/assets-generator/config'
 
-/** The brand orange fills the padding of the maskable and Apple icons, so no white frame shows around the mark. */
-const brand = '#d9480f'
+/** The deep brand colour fills the padding of the maskable and Apple icons, so no white frame shows around the mark. */
+const brand = '#0b0d12'
 
 export default defineConfig({
   preset: {

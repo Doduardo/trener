@@ -1,39 +1,41 @@
-/* Generated from tokens.json by hand. Change values in tokens.json first,
-   run `node replica/design/contrast.mjs`, then mirror them here.
-   Theme: follows the phone (prefers-color-scheme). `data-theme="light"` or
-   `data-theme="dark"` on <html> forces one (the Settings screen sets it). */
+/* Forge palette: LIME #A8FF3E, ICE #EAF2FF, GRAPHITE #2A2F37, DEEP #0B0D12.
+   Dark is the brand look and the default. `data-theme="light"` on <html> gives the light variant
+   (lime is too pale for text on white, so light uses a darker green). */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
-  --bg: #f2f2f7;
-  --surface: #ffffff;
-  --surface-2: #e9e9ee;
-  --border: #dcdce2;
-  --border-input: #86868e;
-  --text: #111113;
-  --text-muted: #5c5c66;
-  --accent: #b83a0b;
-  --on-accent: #ffffff;
-  --accent-soft: #ffe9d6;
-  --danger: #b42318;
-  --on-danger: #ffffff;
-  --danger-soft: #fde8e6;
-  --success: #126b36;
-  --on-success: #ffffff;
-  --success-soft: #dcf5e3;
-  --warning: #8a5200;
-  --warning-soft: #fdf0d2;
-  --pr: #8a4b08;
-  --pr-soft: #fdebc8;
+  --bg: #0b0d12;
+  --bg-glow: radial-gradient(760px 460px at 105% -8%, rgba(168, 255, 62, .13), transparent 62%),
+    radial-gradient(640px 400px at -12% 2%, rgba(120, 160, 255, .09), transparent 60%);
+  --surface: #141922;
+  --surface-2: #1e252f;
+  --border: #2a2f37;
+  --border-input: #7c8798;
+  --text: #eaf2ff;
+  --text-muted: #9ba7b8;
+  --accent: #a8ff3e;
+  --on-accent: #0b0d12;
+  --accent-soft: #1f3010;
+  --danger: #ff7a70;
+  --on-danger: #2a0a07;
+  --danger-soft: #451c1a;
+  --success: #4ade80;
+  --on-success: #04210f;
+  --success-soft: #103a20;
+  --warning: #fbbf24;
+  --warning-soft: #3d2c05;
+  --pr: #fcd34d;
+  --pr-soft: #3d2e06;
 
-  --rpe-6: #15803d;
-  --rpe-7: #4d7c0f;
-  --rpe-8: #a16207;
-  --rpe-9: #c2410c;
-  --rpe-10: #b91c1c;
+  --rpe-6: #4ade80;
+  --rpe-7: #a3e635;
+  --rpe-8: #fbbf24;
+  --rpe-9: #fb923c;
+  --rpe-10: #f87171;
 
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-brand: 'Exo 2 Variable', 'Exo 2', 'Inter Variable', Inter, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --radius-sm: 6px;
@@ -41,8 +43,9 @@
   --radius-lg: 22px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 1px 2px rgba(23, 23, 26, .06), 0 1px 3px rgba(23, 23, 26, .08);
-  --shadow-pop: 0 12px 32px rgba(23, 23, 26, .18);
+  /* a faint glass edge instead of a drop shadow */
+  --shadow-card: 0 0 0 1px rgba(234, 242, 255, .06), inset 0 1px 0 rgba(234, 242, 255, .05);
+  --shadow-pop: 0 -10px 32px rgba(0, 0, 0, .55);
 
   --motion-fast: 120ms;
   --motion-base: 200ms;
@@ -57,76 +60,44 @@
   --safe-top: env(safe-area-inset-top, 0px);
 }
 
-/* Dark values appear twice on purpose: once for the system preference (unless
-   the user forced light) and once for the manual override. Keep both in step. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #000000;
-    --surface: #151517;
-    --surface-2: #232326;
-    --border: #2c2c30;
-    --border-input: #8a8a90;
-    --text: #ffffff;
-    --text-muted: #a0a0a8;
-    --accent: #ff8a4c;
-    --on-accent: #2b0f00;
-    --accent-soft: #3a1a0a;
-    --danger: #f97066;
-    --on-danger: #2a0a07;
-    --danger-soft: #4a1b17;
-    --success: #4ade80;
-    --on-success: #04210f;
-    --success-soft: #103a20;
-    --warning: #fbbf24;
-    --warning-soft: #3d2c05;
-    --pr: #fcd34d;
-    --pr-soft: #3d2e06;
-    --rpe-6: #4ade80;
-    --rpe-7: #a3e635;
-    --rpe-8: #fbbf24;
-    --rpe-9: #fb923c;
-    --rpe-10: #f87171;
-    --shadow-card: none;
-    --shadow-pop: 0 12px 32px rgba(0, 0, 0, .6);
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f2f4f7;
+  --bg-glow: none;
+  --surface: #ffffff;
+  --surface-2: #e9ecf1;
+  --border: #d9dde4;
+  --border-input: #7b8493;
+  --text: #0b0d12;
+  --text-muted: #566070;
+  --accent: #3a7a00;
+  --on-accent: #ffffff;
+  --accent-soft: #e4f5cc;
+  --danger: #b42318;
+  --on-danger: #ffffff;
+  --danger-soft: #fde8e6;
+  --success: #126b36;
+  --on-success: #ffffff;
+  --success-soft: #dcf5e3;
+  --warning: #8a5200;
+  --warning-soft: #fdf0d2;
+  --pr: #8a4b08;
+  --pr-soft: #fdebc8;
+  --rpe-6: #15803d;
+  --rpe-7: #4d7c0f;
+  --rpe-8: #a16207;
+  --rpe-9: #c2410c;
+  --rpe-10: #b91c1c;
+  --shadow-card: 0 1px 2px rgba(11, 13, 18, .06), 0 1px 3px rgba(11, 13, 18, .08);
+  --shadow-pop: 0 -8px 28px rgba(11, 13, 18, .16);
 }
-:root[data-theme='dark'] {
-  --bg: #000000;
-  --surface: #151517;
-  --surface-2: #232326;
-  --border: #2c2c30;
-  --border-input: #8a8a90;
-  --text: #ffffff;
-  --text-muted: #a0a0a8;
-  --accent: #ff8a4c;
-  --on-accent: #2b0f00;
-  --accent-soft: #3a1a0a;
-  --danger: #f97066;
-    --on-danger: #2a0a07;
-  --danger-soft: #4a1b17;
-  --success: #4ade80;
-    --on-success: #04210f;
-  --success-soft: #103a20;
-  --warning: #fbbf24;
-  --warning-soft: #3d2c05;
-  --pr: #fcd34d;
-  --pr-soft: #3d2e06;
-  --rpe-6: #4ade80;
-  --rpe-7: #a3e635;
-  --rpe-8: #fbbf24;
-  --rpe-9: #fb923c;
-  --rpe-10: #f87171;
-  --shadow-card: none;
-  --shadow-pop: 0 12px 32px rgba(0, 0, 0, .6);
-  color-scheme: dark;
-}
-:root[data-theme='light'] { color-scheme: light; }
 
 html {
   font-family: var(--font-sans);
   font-size: 16px;            /* inputs stay at 16px or more so iOS does not zoom on focus */
   line-height: 1.5;
-  background: var(--bg);
+  background: var(--bg-glow, none) fixed, var(--bg);
   color: var(--text);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -145,7 +116,7 @@ html {
 @media print {
   :root, :root[data-theme='dark'] {
     --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f0ec; --border: #cfcfc8;
-    --text: #000000; --text-muted: #444444; --accent: #b83a0b;
+    --text: #000000; --text-muted: #444444; --accent: #3a7a00;
     --rpe-6: #15803d; --rpe-7: #4d7c0f; --rpe-8: #a16207; --rpe-9: #c2410c; --rpe-10: #b91c1c;
     color-scheme: light;
   }

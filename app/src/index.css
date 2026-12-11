@@ -4,7 +4,7 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: transparent; /* the glow and colour are on <html> */
   color: var(--text);
 }
 
@@ -17,8 +17,8 @@ body {
   --border: #d4d4cc;
   --text: #17171a;
   --text-muted: #5a5a62;
-  --accent: #b83a0b;
-  --accent-soft: #ffe9d6;
+  --accent: #3a7a00;
+  --accent-soft: #e4f5cc;
   --success: #126b36;
   --danger: #b42318;
   background: #ffffff;

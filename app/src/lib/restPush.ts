@@ -65,7 +65,7 @@ async function schedule(id: string, fireAt: number, body: string) {
   const iso = new Date(fireAt).toISOString()
   const { error } = await sb.from('rest_alarms').upsert({ id, fire_at: iso }, { onConflict: 'user_id,id' })
   if (error) throw new Error(error.message)
-  await sb.functions.invoke('rest-push', { body: { alarm_id: id, fire_at: iso, title: t('Séria'), body } })
+  await sb.functions.invoke('rest-push', { body: { alarm_id: id, fire_at: iso, title: 'Forge', body } })
   localStorage.setItem(SCHEDULED, id)
 }
 

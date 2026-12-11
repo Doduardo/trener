@@ -1,4 +1,4 @@
-// Séria: sends the "rest is over" notification.
+// Forge: sends the "rest is over" notification.
 //
 // The phone calls this when a rest starts: { alarm_id, fire_at, title, body }. The function answers at once
 // and keeps running in the background until `fire_at`, then checks that the alarm is still in `rest_alarms`
@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   let job: Job
   try {
     const j = await req.json()
-    job = { alarm_id: String(j.alarm_id ?? ''), fire_at: String(j.fire_at ?? ''), title: String(j.title ?? 'Séria').slice(0, 80), body: String(j.body ?? '').slice(0, 160) }
+    job = { alarm_id: String(j.alarm_id ?? ''), fire_at: String(j.fire_at ?? ''), title: String(j.title ?? 'Forge').slice(0, 80), body: String(j.body ?? '').slice(0, 160) }
   } catch {
     return reply(400, { error: 'bad body' })
   }
