@@ -5,7 +5,8 @@ import { fromDisplay, toDisplay } from '../data/core'
 import type { Unit } from '../data/core'
 import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
-import { addSet, discardWorkout, removeExercise, removeSet, setCompleted, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
+import { allowExtraWeight } from '../data/exercises'
+import { addSet, discardWorkout, removeExercise, removeSet, setCompleted, startSetTimer, stopSetTimer, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkout, useCurrentClient, useUnit } from '../hooks'
 import { fmtSet, fmtSetTime, fmtVolume, parseSetTime } from '../lib/format'
@@ -88,6 +89,8 @@ function SetLine({
       done={set.completed}
       onToggle={() => onToggle(set)}
       onMenu={() => onMenu(set, number)}
+      onRemove={() => void removeSet(set.id)}
+      timer={f.duration ? { startedAt: set.timer_started_at ?? null, onStart: () => void startSetTimer(set.id), onStop: () => void stopSetTimer(set.id) } : undefined}
     />
   )
 }
@@ -272,6 +275,20 @@ export function WorkoutScreen() {
         {sheet?.kind === 'exercise' && (
           <div className="flex flex-col gap-4">
             <NoteField key={sheet.weId} weId={sheet.weId} value={exercises.find((e) => e.we.id === sheet.weId)?.we.notes ?? ''} />
+            {exercises.find((e) => e.we.id === sheet.weId)?.exercise.type === 'bodyweight_reps' && (
+              <div>
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => {
+                    const ex = exercises.find((e) => e.we.id === sheet.weId)?.exercise
+                    if (ex) void allowExtraWeight(ex.id)
+                    setSheet(null)
+                  }}
+                >{t('Pridať váhu navyše')}</Button>
+                <p className="mt-1 text-sm text-muted">{t('Pre cvik s kotúčom, vestou alebo opaskom. Séria bude mať aj kolónku na váhu.')}</p>
+              </div>
+            )}
             <Button
               variant="danger"
               className="w-full"

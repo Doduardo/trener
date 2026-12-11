@@ -1,0 +1,108 @@
+import { expect, expectAccessible, test } from './fixtures'
+
+test('a set added in a running workout can be removed: swipe the row, or tap its number', async ({ page }) => {
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('drep s činkou')
+  await page.getByRole('checkbox', { name: /Drep s činkou/ }).first().check()
+  await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
+
+  const rows = page.getByRole('group', { name: /^Séria \d/ })
+  await expect(rows.first()).toBeVisible()
+  const before = await rows.count()
+  await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
+  await expect(rows).toHaveCount(before + 1)
+
+  // swipe the new last row to the left: a delete button shows under it
+  const last = rows.last()
+  const box = (await last.boundingBox())!
+  await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 60, box.y + box.height / 2, { steps: 5 })
+  await page.mouse.move(box.x + box.width - 140, box.y + box.height / 2, { steps: 5 })
+  await page.mouse.up()
+  const del = page.getByRole('button', { name: new RegExp('^Odstrániť sériu ' + (before + 1)) })
+  await expect(del).toBeVisible()
+  await expectAccessible(page)
+  await del.click()
+  await expect(rows).toHaveCount(before)
+
+  // the other way, for anyone who does not find the swipe: the number of the set opens its options
+  await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
+  await expect(rows).toHaveCount(before + 1)
+  await rows.last().getByRole('button', { name: /možnosti/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Odstrániť sériu' }).click()
+  await expect(rows).toHaveCount(before)
+})
+
+async function startWith(page: import('@playwright/test').Page, exercise: RegExp, search: string) {
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill(search)
+  await page.getByRole('checkbox', { name: exercise }).first().check()
+  await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
+}
+
+test('a timed exercise has a stopwatch: start, stop, the time lands in the set', async ({ page }) => {
+  await startWith(page, /^Plank/, 'plank')
+  await page.getByRole('button', { name: /^Spustiť časomieru/ }).first().click()
+  const watch = page.getByRole('timer', { name: /^Časomiera/ })
+  await expect(watch).toBeVisible()
+  await expect(watch).toContainText(/0:0[1-9]/, { timeout: 5000 })
+  await expectAccessible(page)
+  await page.getByRole('button', { name: /^Zastaviť časomieru/ }).first().click()
+  const field = page.getByRole('textbox', { name: /^Čas, / }).first()
+  await expect(field).toHaveValue(/^0:0[1-9]$/)
+
+  // ticking a set that is still running stops it and counts the time
+  await page.getByRole('button', { name: /^Spustiť časomieru/ }).first().click()
+  await expect(page.getByRole('timer', { name: /^Časomiera/ })).toBeVisible()
+  await page.waitForTimeout(1200)
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await expect(page.getByRole('timer', { name: /^Časomiera/ })).toHaveCount(0)
+  await expect(page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first()).toBeChecked()
+})
+
+test('an exercise with only repetitions can get a weight field', async ({ page }) => {
+  await startWith(page, /^Kliky/, 'kliky')
+  await expect(page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first()).toBeVisible()
+  await expect(page.getByRole('textbox', { name: /^Váha, Séria 1/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Možnosti, Kliky/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Pridať váhu navyše' }).click()
+  await expect(page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first()).toBeVisible()
+  await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill('10')
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('12')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await expect(page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first()).toBeChecked()
+  // the option is gone once used
+  await page.getByRole('button', { name: /^Možnosti, Kliky/ }).click()
+  await expect(page.getByRole('button', { name: 'Pridať váhu navyše' })).toHaveCount(0)
+})
+
+test('the name and notes typed on the finish screen survive going back to change the exercises', async ({ page }) => {
+  await startWith(page, /Drep s činkou/, 'drep s činkou')
+  await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill('60')
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('8')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
+  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByLabel('Názov tréningu').fill('Nohy s Líviou')
+  await page.getByLabel('Poznámky').fill('ľahký deň')
+  // back to the workout, change the exercises, finish again
+  await page.goBack()
+  await page.getByRole('button', { name: /^Možnosti, Drep s činkou/ }).click()
+  await page.getByRole('button', { name: 'Odstrániť cvik z tréningu' }).click()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('kliky')
+  await page.getByRole('checkbox', { name: /^Kliky/ }).first().check()
+  await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('10')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await expect(page.getByLabel('Názov tréningu')).toHaveValue('Nohy s Líviou')
+  await expect(page.getByLabel('Poznámky')).toHaveValue('ľahký deň')
+})

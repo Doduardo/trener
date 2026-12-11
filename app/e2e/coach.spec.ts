@@ -240,7 +240,7 @@ test('accessibility scan of the screens that need data', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
   await page.waitForTimeout(350)
   await expectAccessible(page) // history with a card
-  await page.getByRole('link', { name: /tréning/i }).first().click()
+  await page.getByRole('link', { name: /Sken A/ }).first().click()
   await page.waitForTimeout(350)
   await expectAccessible(page) // workout detail
   await page.goto('/#/clients')

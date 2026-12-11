@@ -1,6 +1,8 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { finishWorkout, volumeOf, WorkoutError } from '../data/workouts'
+import { db } from '../data/db'
+import { finishWorkout, saveWorkoutText, volumeOf, WorkoutError } from '../data/workouts'
 import { useActiveWorkout, useCredit, useUnit } from '../hooks'
 import { fmtDuration, fmtMoney, fmtSessions, fmtVolume, plural, suggestedTitle } from '../lib/format'
 import { Button } from '../ui/Button'
@@ -21,8 +23,13 @@ export function Finish() {
   const navigate = useNavigate()
   const active = useActiveWorkout()
   const unit = useUnit()
-  const [title, setTitle] = useState(() => suggestedTitle(Date.now()))
-  const [notes, setNotes] = useState('')
+  // what was typed is kept on the workout itself (see saveWorkoutText); until then the name is the routine's, or a time of day
+  const [typedTitle, setTypedTitle] = useState<string | null>(null)
+  const [typedNotes, setTypedNotes] = useState<string | null>(null)
+  const routineName = useLiveQuery(async () => {
+    const id = active?.workout.routine_id
+    return id ? (await db.routines.get(id))?.name ?? '' : ''
+  }, [active?.workout.routine_id], '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [charge, setCharge] = useState(true)
@@ -32,6 +39,8 @@ export function Finish() {
   if (saved.current) return null
   if (active === undefined) return null
   if (active === null) return <Navigate to="/" replace />
+  const title = typedTitle ?? (active.workout.title || routineName || suggestedTitle(active.workout.started_at))
+  const notes = typedNotes ?? active.workout.notes
 
   const all = active.exercises.flatMap((e) => e.sets)
   const done = all.filter((s) => s.completed)
@@ -93,8 +102,8 @@ export function Finish() {
       })()}
 
       <div className="flex flex-col gap-3">
-        <Field label={t('Názov tréningu')} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
-        <TextArea label={t('Poznámky')} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
+        <Field label={t('Názov tréningu')} value={title} onChange={(e) => { setTypedTitle(e.target.value); void saveWorkoutText(active.workout.id, { title: e.target.value }) }} maxLength={80} />
+        <TextArea label={t('Poznámky')} value={notes} onChange={(e) => { setTypedNotes(e.target.value); void saveWorkoutText(active.workout.id, { notes: e.target.value }) }} maxLength={2000} />
       </div>
 
       {error && (

@@ -165,6 +165,8 @@ export interface WorkoutSet {
   target_reps_min?: number | null
   target_reps_max?: number | null
   target_duration_s?: number | null
+  /** While a timed set runs on the stopwatch: when it was started. */
+  timer_started_at?: number | null
 }
 
 export interface BodyMeasurement {

@@ -1,9 +1,10 @@
-import { Check, MoreHorizontal, Plus, SkipForward, Trophy } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Check, MoreHorizontal, Play, Plus, SkipForward, Square, Trash2, Trophy } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './Button'
 import { NumberInput } from './Inputs'
 import type { Draft } from './Inputs'
+import { fmtSetTime } from '../lib/format'
 import { decimalMark, t } from '../i18n'
 import { MuscleIcon } from './MuscleIcon'
 
@@ -74,7 +75,7 @@ export function SetTypePicker({ value, onPick }: { value: SetType; onPick: (t: S
  *  minmax(0,1fr) lets the Previous column shrink instead of pushing the others. */
 const gridCols = (usesWeight: boolean, timed = false) =>
   timed
-    ? 'grid-cols-[32px_minmax(0,1fr)_96px_44px]'
+    ? 'grid-cols-[32px_minmax(0,1fr)_88px_44px_44px]'
     : usesWeight
       ? 'grid-cols-[32px_minmax(0,1fr)_64px_64px_44px]'
       : 'grid-cols-[32px_minmax(0,1fr)_64px_44px]'
@@ -98,7 +99,13 @@ type SetRowProps = {
   pr?: boolean
   onToggle: () => void
   onMenu?: () => void
+  /** Shows a delete button under the row when it is swiped to the left. */
+  onRemove?: () => void
+  /** Timed sets: a stopwatch (start time while it runs, null when stopped). */
+  timer?: { startedAt: number | null; onStart: () => void; onStop: () => void }
 }
+
+const SWIPE_OPEN = 88 // px the row slides to show the delete button
 
 export function SetRow({
   position,
@@ -118,13 +125,80 @@ export function SetRow({
   pr,
   onToggle,
   onMenu,
+  onRemove,
+  timer,
 }: SetRowProps) {
+  const running = timer?.startedAt != null
+  useTick(1000, running)
   const label = t(typeName[type]) + ' ' + position
   const letter = typeLetter[type]
+
+  // Swipe to the left: the row slides aside and a delete button shows under it. Vertical scrolling is left alone.
+  const [offset, setOffset] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const drag = useRef<{ x: number; y: number; from: number; active: boolean } | null>(null)
+  const open = offset <= -SWIPE_OPEN / 2
+  const justDragged = useRef(false) // the click the browser sends after a drag must not close the row again
+
+  function down(e: React.PointerEvent) {
+    if (!onRemove || (e.pointerType === 'mouse' && e.button !== 0)) return
+    drag.current = { x: e.clientX, y: e.clientY, from: offset, active: false }
+  }
+  function move(e: React.PointerEvent) {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.x
+    if (!d.active) {
+      if (Math.abs(e.clientY - d.y) > 10 && Math.abs(e.clientY - d.y) > Math.abs(dx)) return void (drag.current = null) // scrolling
+      if (Math.abs(dx) < 10) return
+      d.active = true
+      setDragging(true)
+      ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    }
+    setOffset(Math.max(-SWIPE_OPEN, Math.min(0, d.from + dx)))
+  }
+  function up() {
+    const d = drag.current
+    drag.current = null
+    if (!d?.active) return
+    justDragged.current = true
+    setTimeout(() => (justDragged.current = false), 0)
+    setDragging(false)
+    setOffset((o) => (o <= -SWIPE_OPEN / 2 ? -SWIPE_OPEN : 0))
+  }
+
   return (
+    <div className="relative overflow-hidden rounded-md">
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          tabIndex={open ? 0 : -1}
+          aria-hidden={!open}
+          aria-label={t('Odstrániť sériu ') + position}
+          style={{ width: SWIPE_OPEN }}
+          className="absolute inset-y-0 right-0 flex flex-col items-center justify-center gap-0.5 bg-danger text-xs font-semibold text-on-danger"
+        >
+          <Trash2 className="size-5" aria-hidden />
+          {t('Zmazať')}
+        </button>
+      )}
     <div
       role="group"
       aria-label={label}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onClickCapture={(e) => {
+        // a tap on an opened row only closes it
+        if (open && !justDragged.current) {
+          e.preventDefault()
+          e.stopPropagation()
+          setOffset(0)
+        }
+      }}
+      style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'none' : 'transform 0.18s ease-out', touchAction: onRemove ? 'pan-y' : undefined }}
       className={[
         'grid min-h-[52px] items-center gap-1.5 rounded-md px-1.5',
         gridCols(usesWeight, !!time),
@@ -135,7 +209,7 @@ export function SetRow({
         type="button"
         onClick={onMenu}
         aria-label={label + t(', možnosti')}
-        className="tnum flex size-8 items-center justify-center rounded-sm text-sm font-semibold text-muted"
+        className="tnum flex size-8 items-center justify-center rounded-sm bg-surface-2 text-sm font-semibold text-text"
       >
         {letter || position}
       </button>
@@ -152,14 +226,24 @@ export function SetRow({
         />
       )}
       {time ? (
-        <NumberInput
-          draft={time}
-          kind="time"
-          label={t('Čas, ') + label + t(', minúty a sekundy')}
-          placeholder={timePlaceholder ?? '0:00'}
-          done={done}
-          invalid={invalid === 'time'}
-        />
+        running ? (
+          <span
+            role="timer"
+            aria-label={t('Časomiera, ') + label}
+            className="tnum flex h-11 w-full items-center justify-center rounded-sm bg-surface-2 text-num font-semibold text-accent outline-2 outline-accent"
+          >
+            {fmtSetTime((Date.now() - timer!.startedAt!) / 1000)}
+          </span>
+        ) : (
+          <NumberInput
+            draft={time}
+            kind="time"
+            label={t('Čas, ') + label + t(', minúty a sekundy')}
+            placeholder={timePlaceholder ?? '0:00'}
+            done={done}
+            invalid={invalid === 'time'}
+          />
+        )
       ) : (
         <NumberInput
           draft={reps}
@@ -170,6 +254,21 @@ export function SetRow({
           invalid={invalid === 'reps'}
         />
       )}
+      {time && (timer ? (
+        <button
+          type="button"
+          onClick={running ? timer.onStop : timer.onStart}
+          aria-label={(running ? t('Zastaviť časomieru, ') : t('Spustiť časomieru, ')) + label}
+          className={[
+            'flex size-11 items-center justify-center rounded-md',
+            running ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
+          ].join(' ')}
+        >
+          {running ? <Square className="size-4 fill-current" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}
+        </button>
+      ) : (
+        <span />
+      ))}
       <button
         type="button"
         role="checkbox"
@@ -189,6 +288,7 @@ export function SetRow({
           {rpe != null && <Badge tone="neutral">{t('RPE {p0}', { p0: String(rpe).replace('.', decimalMark()) })}</Badge>}
         </span>
       )}
+    </div>
     </div>
   )
 }
@@ -236,6 +336,7 @@ export function ExerciseCard({
         <span>{t('Minule')}</span>
         {usesWeight && !timed && <span className="text-center">{unit}</span>}
         <span className="text-center">{timed ? t('Čas') : t('Opak.')}</span>
+        {timed && <span />}
         <span />
       </div>
       <div className="flex flex-col gap-1">{children}</div>

@@ -377,6 +377,19 @@ export async function addExercises(workoutId: string, exerciseIds: string[]): Pr
   })
 }
 
+/** Starts the stopwatch of a timed set (a plank). The time is counted from the start, so it stays right when the phone sleeps. */
+export async function startSetTimer(setId: string): Promise<void> {
+  await db.workout_sets.update(setId, { timer_started_at: now(), completed: false, completed_at: null })
+}
+
+/** Stops the stopwatch and puts the elapsed seconds into the set. */
+export async function stopSetTimer(setId: string): Promise<void> {
+  const s = await db.workout_sets.get(setId)
+  if (!s || s.timer_started_at == null) return
+  const seconds = Math.round((now() - s.timer_started_at) / 1000)
+  await db.workout_sets.update(setId, { timer_started_at: null, ...(seconds >= 1 ? { duration_s: seconds } : {}) })
+}
+
 export async function addSet(workoutExerciseId: string): Promise<void> {
   await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
     const we = await db.workout_exercises.get(workoutExerciseId)
@@ -420,8 +433,13 @@ export type CompleteResult = { ok: true } | { ok: false; reason: 'weight_missing
  */
 export async function setCompleted(setId: string, done: boolean): Promise<CompleteResult> {
   return db.transaction('rw', [db.workouts, db.workout_exercises, db.workout_sets, db.exercises, db.settings], async () => {
-    const set = await db.workout_sets.get(setId)
+    let set = await db.workout_sets.get(setId)
     if (!set) return { ok: true }
+    if (done && set.timer_started_at != null) {
+      // ticking a set that is still on the stopwatch stops it first
+      await stopSetTimer(setId)
+      set = (await db.workout_sets.get(setId)) ?? set
+    }
     if (!done) {
       await db.workout_sets.update(setId, { completed: false, completed_at: null })
       return { ok: true }
@@ -491,6 +509,16 @@ export async function previewFinish(workoutId: string): Promise<FinishSummary> {
     durationMs: (w.ended_at ?? now()) - w.started_at,
     priceCents: await priceOf(w.client_id),
   }
+}
+
+/**
+ * The name and notes typed on the finish screen are kept on the running workout as they are typed, so going back
+ * to add or remove an exercise and returning does not start them over.
+ */
+export async function saveWorkoutText(workoutId: string, text: { title?: string; notes?: string }): Promise<void> {
+  const w = await db.workouts.get(workoutId)
+  if (!w || w.status !== 'active') return
+  await db.workouts.update(workoutId, { ...text, updated_at: now() })
 }
 
 /** `charge: false` saves the session as free (a trial, a gift) without touching the client's price. */

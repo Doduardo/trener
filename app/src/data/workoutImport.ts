@@ -192,6 +192,8 @@ export function guessType(name: string, sets: ParsedSet[]): ExerciseType {
   if (any((s) => s.distance_m != null)) return 'distance_duration'
   if (any((s) => !s.reps && s.duration_s != null)) return 'duration'
   if (/assisted/.test(fold(name)) && any((s) => s.weight_kg != null)) return 'assisted_bodyweight'
+  // "Weighted pull-up" is a weight field even when the file has no weight in it yet
+  if (/weighted/.test(fold(name))) return 'weighted_bodyweight'
   if (!any((s) => s.weight_kg != null)) return 'bodyweight_reps'
   return 'weight_reps'
 }

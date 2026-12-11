@@ -35,6 +35,7 @@ export function fieldsOf(type: ExerciseType): Fields {
 export const CUSTOM_TYPES: { value: ExerciseType; label: string; hint: string }[] = [
   { value: 'weight_reps', label: 'Váha a opakovania', hint: 'Činky, stroje, kladky' },
   { value: 'bodyweight_reps', label: 'Len opakovania', hint: 'Kliky, zhyby, vlastná váha' },
+  { value: 'weighted_bodyweight', label: 'Vlastná váha so záťažou', hint: 'Zhyby, dipy alebo hyperextenzie s kotúčom' },
   { value: 'duration', label: 'Čas', hint: 'Plank, kardio, držanie pozície' },
 ]
 
@@ -85,6 +86,16 @@ export async function updateExercise(id: string, input: Omit<ExerciseInput, 'typ
   if (!e || !e.is_custom) throw new ExerciseError('not_custom', 'Only your own exercises can be edited')
   const v = await checked({ ...input, type: e.type }, id)
   await db.exercises.update(id, { name: v.name, muscle_primary: v.muscle_primary, equipment: v.equipment, updated_at: now() })
+}
+
+/**
+ * An exercise that records only repetitions also gets a weight field (a belt, a plate, a vest). Old sets stay as they
+ * were, they just have no weight. It works on any exercise, the starter ones too, and does not go back.
+ */
+export async function allowExtraWeight(id: string): Promise<void> {
+  const e = await db.exercises.get(id)
+  if (!e || e.type !== 'bodyweight_reps') return
+  await db.exercises.update(id, { type: 'weighted_bodyweight', updated_at: now() })
 }
 
 /** Hides a custom exercise from the library. Workouts that used it keep showing it. */
