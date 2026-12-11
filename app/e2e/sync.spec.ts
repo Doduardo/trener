@@ -17,7 +17,7 @@ interface Row {
 }
 
 function newServer() {
-  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '', shared: [] as Record<string, string>[] }
+  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '', shared: [] as Record<string, string>[], subs: [] as Record<string, string>[], alarms: [] as Record<string, string>[], pushCalls: [] as Record<string, string>[] }
 }
 
 async function attach(page: Page, server: ReturnType<typeof newServer>) {
@@ -53,6 +53,26 @@ async function attach(page: Page, server: ReturnType<typeof newServer>) {
       return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
     }
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors })
+    if (url.pathname === '/rest/v1/push_subscriptions' && req.method() === 'POST') {
+      server.subs.push(req.postDataJSON() as Record<string, string>)
+      return route.fulfill({ status: 201, headers: cors, body: '' })
+    }
+    if (url.pathname === '/rest/v1/rest_alarms') {
+      if (req.method() === 'POST') {
+        const a = req.postDataJSON() as Record<string, string>
+        server.alarms = server.alarms.filter((x) => x.id !== a.id).concat(a)
+        return route.fulfill({ status: 201, headers: cors, body: '' })
+      }
+      if (req.method() === 'DELETE') {
+        const id = url.searchParams.get('id')?.replace(/^eq\./, '')
+        server.alarms = server.alarms.filter((x) => x.id !== id)
+        return route.fulfill({ status: 204, headers: cors })
+      }
+    }
+    if (url.pathname === '/functions/v1/rest-push' && req.method() === 'POST') {
+      server.pushCalls.push(req.postDataJSON() as Record<string, string>)
+      return json(202, { ok: true })
+    }
     if (url.pathname === '/rest/v1/shared_exercises') {
       if (req.method() === 'GET') {
         const since = url.searchParams.get('updated_at')?.replace(/^gt\./, '')
@@ -258,4 +278,62 @@ test('shared exercises: another account\'s exercise shows up, and a new one can 
   await expect(page.getByText('Môj súkromný cvik')).toBeVisible()
   await page.waitForTimeout(1500)
   expect(server.shared.map((r) => r.name)).not.toContain('Môj súkromný cvik')
+})
+
+test('rest notification for a locked phone: turned on in settings, scheduled when a rest starts, cancelled when it is skipped', async ({ page }) => {
+  const server = newServer()
+  await attach(page, server)
+  // The browser's own push service does not exist in a test: stand in for it
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' })
+    Notification.requestPermission = async () => 'granted'
+    const sub = {
+      endpoint: 'https://push.example.test/send/abc123',
+      toJSON: () => ({ endpoint: 'https://push.example.test/send/abc123', keys: { p256dh: 'p256dh-key', auth: 'auth-key' } }),
+      unsubscribe: async () => true,
+    }
+    PushManager.prototype.getSubscription = async () => null
+    PushManager.prototype.subscribe = async () => sub as unknown as PushSubscription
+  })
+  await page.goto('/')
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+
+  await page.goto('/#/profile/settings')
+  await expect(page.getByRole('heading', { name: 'Upozornenie po prestávke' })).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Zapnúť upozornenie' }).click()
+  await expect(page.getByText('Zapnuté na tomto telefóne.')).toBeVisible()
+  expect(server.subs).toEqual([{ endpoint: 'https://push.example.test/send/abc123', p256dh: 'p256dh-key', auth: 'auth-key' }])
+
+  // the test button sends an alarm a few seconds ahead
+  await page.getByRole('button', { name: 'Vyskúšať' }).click()
+  await expect.poll(() => server.pushCalls.map((c) => c.alarm_id)).toContain('test')
+
+  // a workout: ticking a set starts the rest and schedules the notification
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('drep s činkou')
+  await page.getByRole('checkbox', { name: /Drep s činkou/ }).first().check()
+  await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
+  await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill('60')
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('8')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await expect.poll(() => server.alarms.filter((a) => a.id !== 'test')).toHaveLength(1)
+  const alarm = server.alarms.find((a) => a.id !== 'test')!
+  const ahead = Date.parse(alarm.fire_at) - Date.now()
+  expect(ahead).toBeGreaterThan(85_000) // the default 1:30 rest, plus a few seconds of grace
+  expect(ahead).toBeLessThan(97_000)
+  const call = server.pushCalls.find((c) => c.alarm_id === alarm.id)!
+  expect(call.fire_at).toBe(alarm.fire_at)
+  expect(call.body).toBe('Oddych skončil. Môžeš ísť na ďalšiu sériu.')
+
+  // skipping the rest takes the alarm back
+  await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
+  await expect.poll(() => server.alarms.filter((a) => a.id !== 'test')).toHaveLength(0)
 })

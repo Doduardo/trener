@@ -26,6 +26,8 @@ export default defineConfig({
     },
     {
       command: 'npx vite build --outDir dist-e2e-signed && npx vite preview --outDir dist-e2e-signed --port 4180 --strictPort --bypass-lock',
+      // a made-up public key (the test replaces the browser's push service), so the notification setting is offered
+      env: { VITE_VAPID_PUBLIC_KEY: 'BND22MrTzeOWtSz-GGY3ubfMeI5FpRVISOTizhB6oFGMGjrOiRhfBhy_F6gAOB4qzMAcw6wijVY2IQbLmkYWvCs' },
       url: 'http://localhost:4180',
       reuseExistingServer: false,
       timeout: 120_000,

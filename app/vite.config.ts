@@ -35,6 +35,8 @@ export default defineConfig({
         // Everything the app needs, so it opens with no network.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: 'index.html',
+        // push notifications (the rest is over): see public/push-sw.js
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

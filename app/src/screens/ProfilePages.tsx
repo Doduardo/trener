@@ -13,6 +13,9 @@ import { BackupSection } from '../ui/Backup'
 import { Field, SegmentedControl } from '../ui/Inputs'
 import { BulkClientsSection } from '../ui/BulkClients'
 import { WorkoutImportSection } from '../ui/WorkoutImport'
+import { disableRestPush, enableRestPush, restPushState, testRestPush } from '../lib/restPush'
+import type { PushState } from '../lib/restPush'
+import { Button } from '../ui/Button'
 
 function RestField({ seconds }: { seconds: number }) {
   const [text, setText] = useState<string | null>(null)
@@ -86,6 +89,54 @@ function SubPage({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+/** The notification for when the rest is over, for a locked phone. Offered only where it can work. */
+function RestPushField() {
+  const [state, setState] = useState<PushState>(restPushState)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  if (state === 'unavailable') return null
+
+  async function run(job: () => Promise<unknown>, failed: string, done?: string) {
+    setBusy(true)
+    setNote(null)
+    try {
+      await job()
+      if (done) setNote(done)
+    } catch {
+      setNote(failed)
+    } finally {
+      setState(restPushState())
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="mt-6" aria-labelledby="push-title">
+      <h2 id="push-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Upozornenie po prestávke')}</h2>
+      <div className="rounded-lg bg-surface p-3 shadow-card">
+        {state === 'needs-install' && <p className="text-sm">{t('Na iPhone najprv pridaj appku na plochu (Zdieľať, Pridať na plochu) a otvor ju odtiaľ. Potom sa tu dá upozornenie zapnúť.')}</p>}
+        {state === 'denied' && <p className="text-sm">{t('Upozornenia sú v nastaveniach telefónu pre túto appku zakázané. Povoľ ich tam a vráť sa sem.')}</p>}
+        {state === 'off' && (
+          <>
+            <p className="mb-3 text-sm text-muted">{t('Keď skončí prestávka, telefón ťa upozorní, aj keď je zamknutý alebo appka nie je otvorená.')}</p>
+            <Button variant="secondary" className="w-full" loading={busy} onClick={() => void run(enableRestPush, t('Upozornenie sa nepodarilo zapnúť. Skús to znova.'))}>{t('Zapnúť upozornenie')}</Button>
+          </>
+        )}
+        {state === 'on' && (
+          <>
+            <p className="mb-3 text-sm">{t('Zapnuté na tomto telefóne.')}</p>
+            <div className="flex flex-col gap-2">
+              <Button variant="secondary" loading={busy} onClick={() => void run(testRestPush, t('Skúšku sa nepodarilo poslať.'), t('Zamkni telefón. Upozornenie príde asi o 8 sekúnd.'))}>{t('Vyskúšať')}</Button>
+              <Button variant="ghost" loading={busy} onClick={() => void run(disableRestPush, t('Vypnutie sa nepodarilo.'))}>{t('Vypnúť')}</Button>
+            </div>
+          </>
+        )}
+        {note && <p role="status" className="mt-3 text-sm">{note}</p>}
+      </div>
+    </section>
+  )
+}
+
 /** Units, the default rest and the name on reports. */
 export function ProfileSettings() {
   const unit = useUnit()
@@ -137,6 +188,7 @@ export function ProfileSettings() {
           </div>
         </div>
       </section>
+      <RestPushField />
     </SubPage>
   )
 }

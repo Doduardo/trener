@@ -66,6 +66,25 @@ One-time setup: run `supabase/0002_shared_exercises.sql` in the Supabase SQL edi
 the shared list is simply empty. Because sign-ups are off, the people who can see and add to the shared list are the
 accounts the owner made.
 
+### Notification when the rest is over (locked phone)
+
+While the app is open it beeps and vibrates when the rest ends. With the phone locked, only a push notification can reach
+it. This is Web Push, sent by a Supabase Edge Function. On iPhone it works only for the app added to the home screen
+(iOS 16.4 or newer). Until the steps below are done the setting does not appear in the app.
+
+1. Make a pair of VAPID keys, once: `npx web-push generate-vapid-keys`. The public key is not a secret; keep the private key to yourself.
+2. Supabase SQL editor: run `supabase/0003_rest_push.sql` (two private tables: push subscriptions and rest alarms).
+3. Supabase, Edge Functions, Secrets: add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:` and an
+   address of yours; push services use it to contact you if something is wrong).
+4. Deploy the function `rest-push` from `supabase/functions/rest-push/index.ts` (dashboard: Edge Functions, Deploy a new
+   function, paste the file; or with the CLI: `npx supabase functions deploy rest-push --project-ref <ref>`). Leave "Verify JWT" on.
+5. Put the public key in `app/.env.production` as `VITE_VAPID_PUBLIC_KEY=…` and push.
+6. On the phone: Profil, Jednotky a tréning, Upozornenie po prestávke, Zapnúť, then Vyskúšať and lock the phone.
+
+How it works: when a rest starts, the phone writes an alarm (the end time plus 3 s) and calls the function, which waits until
+then and sends the notification only if the alarm is still there. Skipping or changing the rest removes or moves the alarm,
+and an app that is open at the end of the rest removes it too, so you are not told twice.
+
 ## Import of workouts from CSV
 
 Profile, section Import: one CSV file (the export of the Hevy app) belongs to one client. The screen shows a preview

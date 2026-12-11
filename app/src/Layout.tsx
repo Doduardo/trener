@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { adjustRest, skipRest } from './data/workouts'
 import { useActiveWorkout, useCurrentClient } from './hooks'
 import { playBeep, useWakeLock, vibrate } from './lib/device'
+import { cancelRestPush, scheduleRestPush } from './lib/restPush'
 import { ActiveWorkoutBanner, TabBar } from './ui/Chrome'
 import type { Tab } from './ui/Chrome'
 import { formatClock, RestTimerBar, useTick } from './ui/Workout'
@@ -44,6 +45,21 @@ export function Layout() {
     }, ms)
     return () => clearTimeout(id)
   }, [endsAt])
+
+  // A notification for when the phone is locked: the server sends it unless the app is open when the rest ends
+  const workoutId = active?.workout.id
+  useEffect(() => {
+    if (!workoutId) return
+    if (endsAt == null || endsAt <= Date.now()) {
+      void cancelRestPush(workoutId)
+      return
+    }
+    void scheduleRestPush(workoutId, endsAt)
+    const id = setTimeout(() => {
+      if (document.visibilityState === 'visible') void cancelRestPush(workoutId)
+    }, endsAt - Date.now())
+    return () => clearTimeout(id)
+  }, [workoutId, endsAt])
 
   return (
     <div className="app-shell mx-auto min-h-dvh max-w-[560px] px-4" style={{ paddingTop: 'var(--safe-top)', paddingBottom: inWorkout ? '13rem' : '8rem' }}>
