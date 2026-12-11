@@ -58,6 +58,8 @@ test('after an import, a plan can be made from the client history', async ({ pag
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Plánový Klient.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
   await page.getByRole('button', { name: 'Importovať' }).click()
   await page.getByRole('link', { name: 'Otvoriť klienta' }).click()
+  await expect(page.getByRole('heading', { name: 'Rutiny' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Plán A/ })).toBeVisible()
   await page.getByRole('button', { name: 'Plán z histórie' }).click()
   await expect(page.getByRole('textbox', { name: 'Názov plánu' })).toHaveValue('Typický týždeň z histórie')
 })

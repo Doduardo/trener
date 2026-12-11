@@ -17,6 +17,7 @@ import {
 import type { LedgerEntry } from '../data/clients'
 import { db } from '../data/db'
 import { listPlans, PlanError, planFromHistory } from '../data/plans'
+import { listRoutines } from '../data/routines'
 import type { PlanStatus } from '../data/plans'
 import { useCredit } from '../hooks'
 import { fmtDate, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput } from '../lib/format'
@@ -182,6 +183,7 @@ export function ClientDetail() {
   const credit = useCredit(id)
   const ledger = useLiveQuery(() => listLedger(id), [id])
   const plans = useLiveQuery(() => listPlans(id), [id])
+  const routines = useLiveQuery(() => listRoutines(id), [id])
   const [sheet, setSheet] = useState<'payment' | 'edit' | 'archive' | 'erase' | null>(null)
   const [toDelete, setToDelete] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -258,6 +260,29 @@ export function ClientDetail() {
           <p className="whitespace-pre-wrap rounded-lg bg-surface p-3 shadow-card">{client.notes}</p>
         </section>
       )}
+
+      <section className="mt-6" aria-labelledby="routines-title">
+        <h2 id="routines-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+          Rutiny
+        </h2>
+        {routines && routines.routines.length === 0 ? (
+          <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadna rutina. Vzniknú pri importe tréningov alebo v záložke Rutiny.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {routines?.routines.map((r) => (
+              <li key={r.routine.id}>
+                <Link to={'/routines/' + r.routine.id} className="block min-h-14 rounded-lg bg-surface p-3 shadow-card">
+                  <span className="block break-words font-semibold">{r.routine.name}</span>
+                  <span className="block text-sm text-muted">
+                    {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
+                    {r.exerciseNames.length > 0 && ' · ' + r.exerciseNames.slice(0, 3).join(', ') + (r.exerciseCount > 3 ? ', …' : '')}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="mt-6" aria-labelledby="plans-title">
         <div className="mb-2 flex items-center justify-between">
