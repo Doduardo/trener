@@ -7,6 +7,7 @@ import { ChooseSide, Splash } from '../screens/ChooseSide'
 import { bootstrap, getSyncStatus, syncOnce, wipeData } from './engine'
 import type { BootstrapResult } from './engine'
 import { storedUser, supabase, supabaseRemote, syncConfigured, SyncError } from './supabase'
+import { t } from '../i18n'
 
 export interface SyncApi {
   email: string
@@ -33,8 +34,8 @@ const AFTER_CHANGE_MS = 2_000
 
 export function whyFailed(e: unknown): string {
   const m = e instanceof Error ? e.message : ''
-  if (/jwt|token|not authenticated|401/i.test(m)) return 'Prihlásenie vypršalo. Odhlás sa a prihlás sa znova.'
-  return 'Synchronizácia zlyhala. Skúsime to znova. (' + (m || 'neznáma chyba') + ')'
+  if (/jwt|token|not authenticated|401/i.test(m)) return t('Prihlásenie vypršalo. Odhlás sa a prihlás sa znova.')
+  return t('Synchronizácia zlyhala. Skúsime to znova. ({reason})', { reason: m || t('neznáma chyba') })
 }
 
 /**
@@ -76,7 +77,7 @@ function Account({ user, children }: { user: { id: string; email: string }; chil
     try {
       setPhase(await bootstrap(db, supabaseRemote(), user.id))
     } catch (e) {
-      setFailure(e instanceof SyncError && e.offline ? 'Pri prvom prihlásení na tomto zariadení treba internet.' : whyFailed(e))
+      setFailure(e instanceof SyncError && e.offline ? t('Pri prvom prihlásení na tomto zariadení treba internet.') : whyFailed(e))
       setPhase('failed')
     }
   }, [user.id])
@@ -87,7 +88,7 @@ function Account({ user, children }: { user: { id: string; email: string }; chil
     void check()
   }, [check, user.id])
 
-  if (phase === 'checking') return <Splash text="Pripájam sa k účtu…" />
+  if (phase === 'checking') return <Splash text={t('Pripájam sa k účtu…')} />
   if (phase === 'failed')
     return <Splash text={failure} retry={() => void check()} signOut={() => void supabase().auth.signOut({ scope: 'local' })} />
   if (phase === 'conflict' || phase === 'foreign') return <ChooseSide kind={phase} userId={user.id} email={user.email} onDone={() => setPhase('ready')} />
@@ -192,11 +193,11 @@ function Syncing({ user, children }: { user: { id: string; email: string }; chil
   )
 
   const api = useMemo<SyncApi>(() => ({ email: user.email, syncing, error, offline, syncNow, signOut }), [user.email, syncing, error, offline, syncNow, signOut])
-  if (primed === null) return <Splash text="Načítavam…" />
+  if (primed === null) return <Splash text={t('Načítavam…')} />
   if (!primed)
     return (
       <Splash
-        text={error ?? (offline ? 'Bez internetu sa dáta zo servera načítať nedajú.' : 'Načítavam dáta zo servera…')}
+        text={error ?? (offline ? t('Bez internetu sa dáta zo servera načítať nedajú.') : t('Načítavam dáta zo servera…'))}
         retry={error || offline ? () => void syncNow() : undefined}
       />
     )

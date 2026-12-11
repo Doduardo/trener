@@ -12,6 +12,8 @@ import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/Chrome'
 import { firstDayOf, MonthCalendar } from '../ui/MonthCalendar'
 import { WorkoutList } from '../ui/WorkoutList'
+import { t } from '../i18n'
+import { exName } from '../i18n/exercises'
 
 const PAGE = 50
 /** Searching and the calendar look at far more than one page. */
@@ -20,7 +22,7 @@ const WIDE = 1000
 type View = 'list' | 'calendar'
 
 const dayOf = (it: HistoryItem) => dayOfDate(new Date(it.workout.started_at))
-const haystack = (it: HistoryItem, client?: string) => foldName([it.workout.title, client ?? '', ...it.exercises.map((e) => e.exercise.name)].join(' '))
+const haystack = (it: HistoryItem, client?: string) => foldName([it.workout.title, client ?? '', ...it.exercises.map((e) => exName(e.exercise.name))].join(' '))
 const KEY = 'history-filter'
 const ALL = 'all'
 
@@ -81,9 +83,9 @@ export function History() {
   return (
     <main className="pt-4">
       <header className="mb-3 flex items-center justify-between gap-2">
-        <h1 className="text-[34px] font-bold leading-10">História</h1>
-        <div role="group" aria-label="Zobrazenie" className="inline-flex rounded-md bg-surface-2 p-1">
-          {([['list', 'Zoznam', List], ['calendar', 'Kalendár', CalendarDays]] as const).map(([v, label, Icon]) => (
+        <h1 className="text-[34px] font-bold leading-10">{t('História')}</h1>
+        <div role="group" aria-label={t('Zobrazenie')} className="inline-flex rounded-md bg-surface-2 p-1">
+          {([['list', t('Zoznam'), List], ['calendar', t('Kalendár'), CalendarDays]] as const).map(([v, label, Icon]) => (
             <button
               key={v}
               type="button"
@@ -102,8 +104,8 @@ export function History() {
         <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input
           type="search"
-          aria-label="Hľadať v histórii"
-          placeholder="Rutina alebo cvik"
+          aria-label={t('Hľadať v histórii')}
+          placeholder={t('Rutina alebo cvik')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"
@@ -112,8 +114,8 @@ export function History() {
       </div>
 
       {several && clients && (
-        <div role="group" aria-label="Čí tréningy zobraziť" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {[{ id: ALL, name: 'Všetci' }, ...clients.map((c) => ({ id: c.id, name: c.name }))].map((o) => {
+        <div role="group" aria-label={t('Čí tréningy zobraziť')} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {[{ id: ALL, name: t('Všetci') }, ...clients.map((c) => ({ id: c.id, name: c.name }))].map((o) => {
             const on = o.id === filter
             return (
               <button
@@ -137,36 +139,32 @@ export function History() {
       )}
 
       {items === undefined ? (
-        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Načítavam históriu">
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label={t('Načítavam históriu')}>
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-28 animate-pulse rounded-lg bg-surface-2" />
           ))}
         </div>
       ) : items.length === 0 && (needle !== '' || view === 'calendar') ? (
         <p className="rounded-lg bg-surface p-4 text-muted shadow-card">
-          {needle !== '' ? 'Nič sa nezhoduje s „' + query + '".' : picked != null ? 'V tento deň nebol žiadny tréning.' : 'V tomto mesiaci nebol žiadny tréning.'}
+          {needle !== '' ? t('Nič sa nezhoduje s „{query}".', { query }) : picked != null ? t('V tento deň nebol žiadny tréning.') : t('V tomto mesiaci nebol žiadny tréning.')}
         </p>
       ) : items.length === 0 ? (
         <EmptyState
           icon={<HistoryIcon className="size-10" />}
           text={
             filter === ALL
-              ? 'Zatiaľ tu nie je žiadny tréning. Prvý sa zobrazí po uložení.'
-              : (names?.get(filter) ?? 'Tento klient') + ' zatiaľ nemá žiadny tréning.'
+              ? t('Zatiaľ tu nie je žiadny tréning. Prvý sa zobrazí po uložení.')
+              : (names?.get(filter) ?? t('Tento klient')) + t(' zatiaľ nemá žiadny tréning.')
           }
           action={
-            <Link to="/training" className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-semibold text-on-accent">
-              Začať tréning
-            </Link>
+            <Link to="/training" className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-semibold text-on-accent">{t('Začať tréning')}</Link>
           }
         />
       ) : (
         <>
           <WorkoutList items={items} unit={unit} clientNames={filter === ALL && several ? names : undefined} />
           {!wide && items.length === limit && (
-            <Button variant="secondary" className="w-full" onClick={() => setLimit(limit + PAGE)}>
-              Zobraziť staršie
-            </Button>
+            <Button variant="secondary" className="w-full" onClick={() => setLimit(limit + PAGE)}>{t('Zobraziť staršie')}</Button>
           )}
         </>
       )}

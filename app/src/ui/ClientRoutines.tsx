@@ -5,11 +5,13 @@ import { listClients } from '../data/clients'
 import { listRoutines } from '../data/routines'
 import type { RoutineSummary } from '../data/routines'
 import { plural } from '../lib/format'
+import { t } from '../i18n'
+import { exName } from '../i18n/exercises'
 
 function preview(s: RoutineSummary): string {
-  const shown = s.exerciseNames.slice(0, 3).join(', ')
+  const shown = s.exerciseNames.slice(0, 3).map(exName).join(', ')
   const more = s.exerciseCount - Math.min(3, s.exerciseNames.length)
-  return more > 0 ? shown + ' a ' + more + ' ďalšie' : shown
+  return more > 0 ? t('{shown} a {more} ďalšie', { shown, more }) : shown
 }
 
 /**
@@ -28,17 +30,17 @@ export function ClientRoutines({ clientId }: { clientId: string | null }) {
   if (items.length === 0)
     return (
       <p className="rounded-lg bg-surface p-4 text-muted shadow-card">
-        {clientId == null ? 'Zatiaľ žiadna rutina. Vytvor ju tlačidlom Nová rutina, alebo importuj tréningy v Profile.' : 'Tento klient zatiaľ nemá žiadnu rutinu.'}
+        {clientId == null ? t('Zatiaľ žiadna rutina. Vytvor ju tlačidlom Nová rutina, alebo importuj tréningy v Profile.') : t('Tento klient zatiaľ nemá žiadnu rutinu.')}
       </p>
     )
 
   return (
-    <ul className="flex flex-col gap-2" aria-label="Všetky rutiny">
+    <ul className="flex flex-col gap-2" aria-label={t('Všetky rutiny')}>
       {items.map(({ client, r }) => (
         <li key={r.routine.id}>
           <Link to={'/routines/' + r.routine.id} className="flex min-h-16 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
             <span className="min-w-0 flex-1">
-              {clientId == null && <span className="block truncate text-sm font-semibold text-accent">{client.is_self ? client.name + ' (tvoj tréning)' : client.name}</span>}
+              {clientId == null && <span className="block truncate text-sm font-semibold text-accent">{client.is_self ? client.name + t(' (tvoj tréning)') : client.name}</span>}
               <span className="block break-words text-lg font-bold">{r.routine.name}</span>
               <span className="block text-base text-muted">
                 {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}

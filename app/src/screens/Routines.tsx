@@ -12,6 +12,8 @@ import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState } from '../ui/Chrome'
 import { ClientPicker } from '../ui/ClientPicker'
 import { Field } from '../ui/Inputs'
+import { t } from '../i18n'
+import { exName } from '../i18n/exercises'
 
 type Sheet =
   | { kind: 'routine'; id: string }
@@ -24,9 +26,9 @@ type Sheet =
   | null
 
 function preview(s: RoutineSummary): string {
-  const shown = s.exerciseNames.slice(0, 3).join(', ')
+  const shown = s.exerciseNames.slice(0, 3).map(exName).join(', ')
   const more = s.exerciseCount - Math.min(3, s.exerciseNames.length)
-  return more > 0 ? shown + ' a ' + more + ' ďalšie' : shown
+  return more > 0 ? t('{shown} a {more} ďalšie', { shown, more }) : shown
 }
 
 function RoutineCard({ item, onMenu }: { item: RoutineSummary; onMenu: () => void }) {
@@ -43,7 +45,7 @@ function RoutineCard({ item, onMenu }: { item: RoutineSummary; onMenu: () => voi
         <button
           type="button"
           onClick={onMenu}
-          aria-label={'Možnosti rutiny ' + item.routine.name}
+          aria-label={t('Možnosti rutiny ') + item.routine.name}
           className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted"
         >
           <MoreHorizontal className="size-5" aria-hidden />
@@ -64,7 +66,7 @@ function NameForm({ initial, label, submit, onSubmit }: { initial: string; label
       onSubmit={async (e) => {
         e.preventDefault()
         if (!name.trim()) {
-          setError('Zadaj názov.')
+          setError(t('Zadaj názov.'))
           return
         }
         setBusy(true)
@@ -72,7 +74,7 @@ function NameForm({ initial, label, submit, onSubmit }: { initial: string; label
           await onSubmit(name)
         } catch {
           setBusy(false)
-          setError('Nepodarilo sa uložiť. Skús to znova.')
+          setError(t('Nepodarilo sa uložiť. Skús to znova.'))
         }
       }}
     >
@@ -91,22 +93,20 @@ function CopyForm({ routineId, fromClient, onDone }: { routineId: string; fromCl
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
   const [done, setDone] = useState<string[] | null>(null)
-  if (clients === undefined) return <p className="text-muted">Načítavam…</p>
+  if (clients === undefined) return <p className="text-muted">{t('Načítavam…')}</p>
   if (done)
     return (
       <div className="flex flex-col gap-3">
-        <p role="status">Hotovo. Rutina je skopírovaná: {done.join(', ')}. Každý má vlastnú kópiu, ktorú môžeš upraviť.</p>
-        <Button size="lg" onClick={onDone}>
-          Zavrieť
-        </Button>
+        <p role="status">{t('Hotovo. Rutina je skopírovaná: {p0}. Každý má vlastnú kópiu, ktorú môžeš upraviť.', { p0: done.join(', ') })}</p>
+        <Button size="lg" onClick={onDone}>{t('Zavrieť')}</Button>
       </div>
     )
-  if (clients.length === 0) return <p className="text-muted">Nemáš žiadneho ďalšieho klienta. Najprv ho pridaj v časti Klienti.</p>
+  if (clients.length === 0) return <p className="text-muted">{t('Nemáš žiadneho ďalšieho klienta. Najprv ho pridaj v časti Klienti.')}</p>
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted">Klient dostane vlastnú kópiu mimo priečinkov. Neskoršia úprava jednej kópie nezmení ostatné.</p>
+      <p className="text-sm text-muted">{t('Klient dostane vlastnú kópiu mimo priečinkov. Neskoršia úprava jednej kópie nezmení ostatné.')}</p>
       <fieldset>
-        <legend className="sr-only">Komu kopírovať</legend>
+        <legend className="sr-only">{t('Komu kopírovať')}</legend>
         {clients.map((c) => (
           <label key={c.id} className="flex min-h-12 items-center gap-3">
             <input
@@ -115,7 +115,7 @@ function CopyForm({ routineId, fromClient, onDone }: { routineId: string; fromCl
               checked={picked.includes(c.id)}
               onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((x) => x !== c.id))}
             />
-            <span className="min-w-0 truncate">{c.is_self ? c.name + ' (tvoj tréning)' : c.name}</span>
+            <span className="min-w-0 truncate">{c.is_self ? c.name + t(' (tvoj tréning)') : c.name}</span>
           </label>
         ))}
       </fieldset>
@@ -135,14 +135,12 @@ function CopyForm({ routineId, fromClient, onDone }: { routineId: string; fromCl
             await copyRoutineToClients(routineId, picked)
             setDone(clients.filter((c) => picked.includes(c.id)).map((c) => c.name))
           } catch {
-            setError('Kopírovanie sa nepodarilo a nič sa nezmenilo. Skús to znova.')
+            setError(t('Kopírovanie sa nepodarilo a nič sa nezmenilo. Skús to znova.'))
           } finally {
             setBusy(false)
           }
         }}
-      >
-        Kopírovať ({picked.length})
-      </Button>
+      >{t('Kopírovať ({length})', { length: picked.length })}</Button>
     </div>
   )
 }
@@ -155,9 +153,7 @@ function Confirm({ text, action, onConfirm, onCancel }: { text: string; action: 
         <Button variant="danger" size="lg" onClick={() => void onConfirm()}>
           {action}
         </Button>
-        <Button variant="secondary" size="lg" onClick={onCancel}>
-          Zrušiť
-        </Button>
+        <Button variant="secondary" size="lg" onClick={onCancel}>{t('Zrušiť')}</Button>
       </div>
     </>
   )
@@ -188,17 +184,15 @@ export function Routines() {
       <header className="mb-4 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <Link to="/training" className="inline-flex min-h-11 items-center gap-1 text-accent">
-            <ChevronLeft className="size-4" aria-hidden /> Tréning
-          </Link>
-          <h1 className="text-xl font-bold">Priečinky a správa rutín</h1>
+            <ChevronLeft className="size-4" aria-hidden />{' '}{t('Tréning')}</Link>
+          <h1 className="text-xl font-bold">{t('Priečinky a správa rutín')}</h1>
         </div>
         <div className="flex gap-1">
-          <Button variant="secondary" size="icon" aria-label="Nový priečinok" onClick={() => setSheet({ kind: 'newFolder' })}>
+          <Button variant="secondary" size="icon" aria-label={t('Nový priečinok')} onClick={() => setSheet({ kind: 'newFolder' })}>
             <FolderPlus className="size-5" aria-hidden />
           </Button>
           <Button onClick={() => navigate('/routines/new')}>
-            <Plus className="size-4" aria-hidden /> Nová
-          </Button>
+            <Plus className="size-4" aria-hidden />{' '}{t('Nová')}</Button>
         </div>
       </header>
       <div className="mb-4">
@@ -206,12 +200,12 @@ export function Routines() {
       </div>
 
       {data === undefined ? (
-        <p className="text-muted">Načítavam…</p>
+        <p className="text-muted">{t('Načítavam…')}</p>
       ) : data.routines.length === 0 && data.folders.length === 0 ? (
         <EmptyState
           icon={<ClipboardList className="size-10" />}
-          text="Zatiaľ nemáš žiadnu rutinu. Rutina je hotový plán cvikov a sérií, ktorý spustíš jedným ťuknutím."
-          action={<Button onClick={() => navigate('/routines/new')}>Vytvoriť rutinu</Button>}
+          text={t('Zatiaľ nemáš žiadnu rutinu. Rutina je hotový plán cvikov a sérií, ktorý spustíš jedným ťuknutím.')}
+          action={<Button onClick={() => navigate('/routines/new')}>{t('Vytvoriť rutinu')}</Button>}
         />
       ) : (
         <div className="flex flex-col gap-6">
@@ -225,20 +219,20 @@ export function Routines() {
                   </h2>
                   <button
                     type="button"
-                    aria-label={'Možnosti priečinka ' + f.name}
+                    aria-label={t('Možnosti priečinka ') + f.name}
                     onClick={() => setSheet({ kind: 'folder', id: f.id })}
                     className="flex size-11 items-center justify-center rounded-md text-muted"
                   >
                     <MoreHorizontal className="size-5" aria-hidden />
                   </button>
                 </div>
-                {items.length === 0 ? <p className="rounded-lg bg-surface p-3 text-sm text-muted shadow-card">Priečinok je prázdny. Rutinu do neho presunieš v jej úprave.</p> : list(items)}
+                {items.length === 0 ? <p className="rounded-lg bg-surface p-3 text-sm text-muted shadow-card">{t('Priečinok je prázdny. Rutinu do neho presunieš v jej úprave.')}</p> : list(items)}
               </section>
             )
           })}
           {loose.length > 0 && (
-            <section aria-label={data.folders.length > 0 ? 'Rutiny bez priečinka' : 'Rutiny'}>
-              {data.folders.length > 0 && <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Bez priečinka</h2>}
+            <section aria-label={data.folders.length > 0 ? t('Rutiny bez priečinka') : t('Rutiny')}>
+              {data.folders.length > 0 && <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Bez priečinka')}</h2>}
               {list(loose)}
             </section>
           )}
@@ -248,12 +242,8 @@ export function Routines() {
       <BottomSheet open={sheet?.kind === 'routine'} onClose={close} title={sheet?.kind === 'routine' ? (find(sheet.id)?.routine.name ?? '') : ''}>
         {sheet?.kind === 'routine' && (
           <div className="flex flex-col gap-2">
-            <Button variant="secondary" size="lg" onClick={() => navigate('/routines/' + sheet.id + '/edit')}>
-              Upraviť
-            </Button>
-            <Button variant="secondary" size="lg" onClick={() => setSheet({ kind: 'copy', id: sheet.id })}>
-              Kopírovať klientom…
-            </Button>
+            <Button variant="secondary" size="lg" onClick={() => navigate('/routines/' + sheet.id + '/edit')}>{t('Upraviť')}</Button>
+            <Button variant="secondary" size="lg" onClick={() => setSheet({ kind: 'copy', id: sheet.id })}>{t('Kopírovať klientom…')}</Button>
             <Button
               variant="secondary"
               size="lg"
@@ -261,25 +251,21 @@ export function Routines() {
                 await duplicateRoutine(sheet.id)
                 close()
               }}
-            >
-              Duplikovať
-            </Button>
-            <Button variant="danger" size="lg" onClick={() => setSheet({ kind: 'deleteRoutine', id: sheet.id })}>
-              Zmazať
-            </Button>
+            >{t('Duplikovať')}</Button>
+            <Button variant="danger" size="lg" onClick={() => setSheet({ kind: 'deleteRoutine', id: sheet.id })}>{t('Zmazať')}</Button>
           </div>
         )}
       </BottomSheet>
 
-      <BottomSheet open={sheet?.kind === 'copy'} onClose={close} title="Kopírovať klientom">
+      <BottomSheet open={sheet?.kind === 'copy'} onClose={close} title={t('Kopírovať klientom')}>
         {sheet?.kind === 'copy' && client && <CopyForm routineId={sheet.id} fromClient={client.id} onDone={close} />}
       </BottomSheet>
 
-      <BottomSheet open={sheet?.kind === 'deleteRoutine'} onClose={close} title="Zmazať rutinu?">
+      <BottomSheet open={sheet?.kind === 'deleteRoutine'} onClose={close} title={t('Zmazať rutinu?')}>
         {sheet?.kind === 'deleteRoutine' && (
           <Confirm
-            text="Rutina zmizne. Tréningy, ktoré si podľa nej už odcvičil, zostanú v histórii."
-            action="Zmazať rutinu"
+            text={t('Rutina zmizne. Tréningy, ktoré si podľa nej už odcvičil, zostanú v histórii.')}
+            action={t('Zmazať rutinu')}
             onCancel={close}
             onConfirm={async () => {
               await deleteRoutine(sheet.id)
@@ -289,12 +275,12 @@ export function Routines() {
         )}
       </BottomSheet>
 
-      <BottomSheet open={sheet?.kind === 'newFolder'} onClose={close} title="Nový priečinok">
+      <BottomSheet open={sheet?.kind === 'newFolder'} onClose={close} title={t('Nový priečinok')}>
         {sheet?.kind === 'newFolder' && client && (
           <NameForm
             initial=""
-            label="Názov priečinka"
-            submit="Vytvoriť priečinok"
+            label={t('Názov priečinka')}
+            submit={t('Vytvoriť priečinok')}
             onSubmit={async (name) => {
               await createFolder(client.id, name)
               close()
@@ -306,22 +292,18 @@ export function Routines() {
       <BottomSheet open={sheet?.kind === 'folder'} onClose={close} title={sheet?.kind === 'folder' ? (folderOf(sheet.id)?.name ?? '') : ''}>
         {sheet?.kind === 'folder' && (
           <div className="flex flex-col gap-2">
-            <Button variant="secondary" size="lg" onClick={() => setSheet({ kind: 'renameFolder', id: sheet.id })}>
-              Premenovať
-            </Button>
-            <Button variant="danger" size="lg" onClick={() => setSheet({ kind: 'deleteFolder', id: sheet.id })}>
-              Zmazať priečinok
-            </Button>
+            <Button variant="secondary" size="lg" onClick={() => setSheet({ kind: 'renameFolder', id: sheet.id })}>{t('Premenovať')}</Button>
+            <Button variant="danger" size="lg" onClick={() => setSheet({ kind: 'deleteFolder', id: sheet.id })}>{t('Zmazať priečinok')}</Button>
           </div>
         )}
       </BottomSheet>
 
-      <BottomSheet open={sheet?.kind === 'renameFolder'} onClose={close} title="Premenovať priečinok">
+      <BottomSheet open={sheet?.kind === 'renameFolder'} onClose={close} title={t('Premenovať priečinok')}>
         {sheet?.kind === 'renameFolder' && (
           <NameForm
             initial={folderOf(sheet.id)?.name ?? ''}
-            label="Názov priečinka"
-            submit="Uložiť"
+            label={t('Názov priečinka')}
+            submit={t('Uložiť')}
             onSubmit={async (name) => {
               await renameFolder(sheet.id, name)
               close()
@@ -330,11 +312,11 @@ export function Routines() {
         )}
       </BottomSheet>
 
-      <BottomSheet open={sheet?.kind === 'deleteFolder'} onClose={close} title="Zmazať priečinok?">
+      <BottomSheet open={sheet?.kind === 'deleteFolder'} onClose={close} title={t('Zmazať priečinok?')}>
         {sheet?.kind === 'deleteFolder' && (
           <Confirm
-            text="Zmizne len priečinok. Rutiny v ňom zostanú a presunú sa medzi rutiny bez priečinka."
-            action="Zmazať priečinok"
+            text={t('Zmizne len priečinok. Rutiny v ňom zostanú a presunú sa medzi rutiny bez priečinka.')}
+            action={t('Zmazať priečinok')}
             onCancel={close}
             onConfirm={async () => {
               await deleteFolder(sheet.id)

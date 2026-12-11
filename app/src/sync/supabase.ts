@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Remote, RemoteRow } from './engine'
+import { t } from '../i18n'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -11,7 +12,7 @@ export const syncConfigured = Boolean(url && anonKey)
 let client: SupabaseClient | null = null
 
 export function supabase(): SupabaseClient {
-  if (!syncConfigured) throw new Error('Synchronizácia nie je nastavená.')
+  if (!syncConfigured) throw new Error(t('Synchronizácia nie je nastavená.'))
   // The anon key is public by design; what protects the data is the login and the row level security
   client ??= createClient(url!, anonKey!, {
     // The address bar belongs to the router (#/…), so never look for a login token in it

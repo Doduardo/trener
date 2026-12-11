@@ -11,6 +11,7 @@ import { ClientChoiceSheet } from '../ui/ClientChoiceSheet'
 import { ALL_CLIENTS, ClientFilter, TRAINING_FILTER, useClientFilter } from '../ui/ClientFilter'
 import { ClientRoutines } from '../ui/ClientRoutines'
 import { formatClock, useTick } from '../ui/Workout'
+import { t } from '../i18n'
 
 type Asking = 'empty' | 'routine' | null
 
@@ -32,7 +33,7 @@ export function Training() {
       await setCurrentClient(c.id) // the routine editor follows the open client
       navigate('/routines/new')
     } catch (e) {
-      setNote(e instanceof ClientError && e.code === 'workout_active' ? 'Najprv dokonči alebo zahoď prebiehajúci tréning.' : 'Nepodarilo sa otvoriť editor.')
+      setNote(e instanceof ClientError && e.code === 'workout_active' ? t('Najprv dokonči alebo zahoď prebiehajúci tréning.') : t('Nepodarilo sa otvoriť editor.'))
     }
   }
 
@@ -46,22 +47,20 @@ export function Training() {
 
   return (
     <main className="pt-4">
-      <h1 className="mb-4 text-[34px] font-bold leading-10">Tréning</h1>
+      <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Tréning')}</h1>
 
       {active ? (
-        <section className="rounded-lg bg-accent-soft p-4 text-accent" aria-label="Prebiehajúci tréning">
-          <p className="text-lg font-semibold">Tréning prebieha</p>
+        <section className="rounded-lg bg-accent-soft p-4 text-accent" aria-label={t('Prebiehajúci tréning')}>
+          <p className="text-lg font-semibold">{t('Tréning prebieha')}</p>
           <p className="tnum mb-3 text-sm">
             {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length} {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
           </p>
           <Link to="/workout" className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent">
-            <Play className="size-4" aria-hidden /> Pokračovať v tréningu
-          </Link>
+            <Play className="size-4" aria-hidden />{' '}{t('Pokračovať v tréningu')}</Link>
         </section>
       ) : (
         <Button variant="secondary" size="lg" className="w-full justify-start gap-3 text-lg" onClick={() => ask('empty')} loading={starter.busy} disabled={!clients}>
-          <Plus className="size-6" aria-hidden /> Začať prázdny tréning
-        </Button>
+          <Plus className="size-6" aria-hidden />{' '}{t('Začať prázdny tréning')}</Button>
       )}
 
       {(starter.error || note) && (
@@ -73,19 +72,14 @@ export function Training() {
       {!active && (
         <section className="mt-8" aria-labelledby="routines-title">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 id="routines-title" className="text-lg font-bold">
-              Rutiny
-            </h2>
+            <h2 id="routines-title" className="text-lg font-bold">{t('Rutiny')}</h2>
             <div className="flex items-center gap-2">
-              <Link to="/routines/manage" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">
-                Spravovať
-              </Link>
+              <Link to="/routines/manage" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">{t('Spravovať')}</Link>
               <button type="button" onClick={() => ask('routine')} className="inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-surface-2 px-4 text-sm font-semibold">
-                <ClipboardList className="size-4" aria-hidden /> Nová rutina
-              </button>
+                <ClipboardList className="size-4" aria-hidden />{' '}{t('Nová rutina')}</button>
             </div>
           </div>
-          <ClientFilter clients={clients} value={filter} onChange={setFilter} label="Čie rutiny zobraziť" />
+          <ClientFilter clients={clients} value={filter} onChange={setFilter} label={t('Čie rutiny zobraziť')} />
           <ClientRoutines clientId={filter === ALL_CLIENTS ? null : filter} />
         </section>
       )}
@@ -95,8 +89,8 @@ export function Training() {
           <Dumbbell className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold">Cviky</span>
-          <span className="block truncate text-sm text-muted">Knižnica a vlastné cviky</span>
+          <span className="block text-base font-semibold">{t('Cviky')}</span>
+          <span className="block truncate text-sm text-muted">{t('Knižnica a vlastné cviky')}</span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
       </Link>
@@ -104,7 +98,7 @@ export function Training() {
       <ClientChoiceSheet
         open={asking != null}
         onClose={() => setAsking(null)}
-        title={asking === 'routine' ? 'Pre koho je rutina?' : 'Pre koho trénuješ?'}
+        title={asking === 'routine' ? t('Pre koho je rutina?') : t('Pre koho trénuješ?')}
         onPick={(c) => asking && void forClient(c, asking)}
       />
     </main>

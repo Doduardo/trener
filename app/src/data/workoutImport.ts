@@ -4,6 +4,7 @@ import { db, newId, now } from './db'
 import { routineFromWorkout } from './routines'
 import type { Exercise, ExerciseType, SetType, Workout, WorkoutExercise, WorkoutSet } from './types'
 import type { MUSCLES } from './seed'
+import { t } from '../i18n'
 
 // Import of finished workouts from the CSV that the Hevy app exports.
 // It is the user's own data, brought into this app's own layout.
@@ -78,11 +79,11 @@ const SET_TYPES: Record<string, SetType> = { normal: 'normal', warmup: 'warm_up'
 export function parseWorkoutCsv(text: string): ParsedWorkout[] {
   const rows = parseCsv(text)
   const head = rows[0]?.map((h) => h.trim().toLowerCase())
-  if (!head || head.length < 4) throw new ImportError('not_csv', 'Súbor nevyzerá ako export tréningov (CSV).')
+  if (!head || head.length < 4) throw new ImportError('not_csv', t('Súbor nevyzerá ako export tréningov (CSV).'))
   const col = (name: string) => head.indexOf(name)
   const need = ['title', 'start_time', 'exercise_title', 'set_index']
   const lacking = need.filter((n) => col(n) < 0)
-  if (lacking.length > 0) throw new ImportError('missing_columns', 'V súbore chýbajú stĺpce: ' + lacking.join(', ') + '.')
+  if (lacking.length > 0) throw new ImportError('missing_columns', t('V súbore chýbajú stĺpce: {columns}.', { columns: lacking.join(', ') }))
   const c = {
     title: col('title'),
     start: col('start_time'),
@@ -108,7 +109,7 @@ export function parseWorkoutCsv(text: string): ParsedWorkout[] {
     const r = rows[line]!
     const startText = cell(r, c.start) ?? ''
     const start = parseWhen(startText)
-    if (start == null) throw new ImportError('bad_date', 'Riadok ' + (line + 1) + ': nerozumiem dátumu „' + startText + '“.')
+    if (start == null) throw new ImportError('bad_date', t('Riadok {line}: nerozumiem dátumu „{date}“.', { line: line + 1, date: startText }))
     const title = (cell(r, c.title) ?? '').trim()
     const endText = cell(r, c.end)
     const end = endText ? parseWhen(endText) : null
@@ -145,7 +146,7 @@ export function parseWorkoutCsv(text: string): ParsedWorkout[] {
   }
   const out = order.map((k) => byWorkout.get(k)!).filter((w) => w.exercises.some((e) => e.sets.length > 0))
   for (const w of out) w.exercises = w.exercises.filter((e) => e.sets.length > 0)
-  if (out.length === 0) throw new ImportError('no_workouts', 'V súbore nie je žiadny tréning so sériami.')
+  if (out.length === 0) throw new ImportError('no_workouts', t('V súbore nie je žiadny tréning so sériami.'))
   return out.sort((a, b) => a.started_at - b.started_at)
 }
 
@@ -302,7 +303,7 @@ export async function applyImport(parsed: ParsedWorkout[], target: ImportTarget,
   const result = await db.transaction('rw', db.tables, async () => {
     let clientId: string
     if ('clientId' in target) {
-      if (!(await db.clients.get(target.clientId))) throw new ImportError('bad_client', 'Vybraný klient už neexistuje.')
+      if (!(await db.clients.get(target.clientId))) throw new ImportError('bad_client', t('Vybraný klient už neexistuje.'))
       clientId = target.clientId
     } else {
       clientId = await createClient({ name: target.newClientName })
@@ -325,7 +326,7 @@ export async function applyImport(parsed: ParsedWorkout[], target: ImportTarget,
     const sets: WorkoutSet[] = []
     for (const w of plan.add) {
       const id = importedWorkoutId(clientId, w.started_at, w.title)
-      workouts.push({ id, client_id: clientId, routine_id: null, title: w.title || 'Tréning', notes: w.notes, status: 'done', price_cents: 0, started_at: w.started_at, ended_at: w.ended_at, rest_ends_at: null, created_at: t0, updated_at: t0 })
+      workouts.push({ id, client_id: clientId, routine_id: null, title: w.title || t('Tréning'), notes: w.notes, status: 'done', price_cents: 0, started_at: w.started_at, ended_at: w.ended_at, rest_ends_at: null, created_at: t0, updated_at: t0 })
       latestByTitle.set(w.title, id) // plan.add is oldest first, so the last one written is the latest
       w.exercises.forEach((e, ei) => {
         const weId = id + '-e' + ei

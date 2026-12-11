@@ -4,6 +4,7 @@ import { getCredit, listClients, setCurrentClient } from '../data/clients'
 import { useActiveWorkout, useCurrentClient } from '../hooks'
 import { BottomSheet, ClientSwitcher } from './Chrome'
 import { CreditBadge } from './Credit'
+import { t } from '../i18n'
 
 /**
  * The one place that says whose data the screen shows and lets you change it.
@@ -21,7 +22,7 @@ export function ClientPicker() {
   return (
     <>
       <ClientSwitcher name={client?.name ?? ''} single={choices != null && choices.length < 2} locked={active != null} onOpen={() => setOpen(true)} />
-      <BottomSheet open={open} onClose={() => setOpen(false)} title="Pre koho trénuješ?">
+      <BottomSheet open={open} onClose={() => setOpen(false)} title={t('Pre koho trénuješ?')}>
         <ul className="flex flex-col gap-2">
           {choices?.map(({ client: c, credit: cr }) => (
             <li key={c.id}>
@@ -37,7 +38,7 @@ export function ClientPicker() {
                   c.id === client?.id ? 'bg-accent-soft text-accent' : 'bg-surface-2',
                 ].join(' ')}
               >
-                <span className="min-w-0 truncate text-base font-semibold">{c.is_self ? c.name + ' (tvoj tréning)' : c.name}</span>
+                <span className="min-w-0 truncate text-base font-semibold">{c.is_self ? c.name + t(' (tvoj tréning)') : c.name}</span>
                 {!c.is_self && <CreditBadge credit={cr} />}
               </button>
             </li>

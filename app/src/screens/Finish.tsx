@@ -5,6 +5,7 @@ import { useActiveWorkout, useCredit, useUnit } from '../hooks'
 import { fmtDuration, fmtMoney, fmtSessions, fmtVolume, plural, suggestedTitle } from '../lib/format'
 import { Button } from '../ui/Button'
 import { Field, TextArea } from '../ui/Inputs'
+import { t } from '../i18n'
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -50,21 +51,21 @@ export function Finish() {
       setBusy(false)
       setError(
         e instanceof WorkoutError && e.code === 'nothing_done'
-          ? 'Zatiaľ nie je odškrtnutá žiadna séria. Odškrtni aspoň jednu, alebo tréning zahoď.'
-          : 'Tréning sa nepodarilo uložiť. Skús to znova.',
+          ? t('Zatiaľ nie je odškrtnutá žiadna séria. Odškrtni aspoň jednu, alebo tréning zahoď.')
+          : t('Tréning sa nepodarilo uložiť. Skús to znova.'),
       )
     }
   }
 
   return (
     <main className="pt-4">
-      <h1 className="mb-4 text-xl font-bold">Dokončiť tréning</h1>
+      <h1 className="mb-4 text-xl font-bold">{t('Dokončiť tréning')}</h1>
 
       <dl className="mb-4 grid grid-cols-2 gap-2">
-        <Stat label="Cviky" value={String(exerciseCount)} />
-        <Stat label="Série" value={String(done.length)} />
-        <Stat label="Objem" value={fmtVolume(volumeOf(done), unit)} />
-        <Stat label="Trvanie" value={fmtDuration(durationMs)} />
+        <Stat label={t('Cviky')} value={String(exerciseCount)} />
+        <Stat label={t('Série')} value={String(done.length)} />
+        <Stat label={t('Objem')} value={fmtVolume(volumeOf(done), unit)} />
+        <Stat label={t('Trvanie')} value={fmtDuration(durationMs)} />
       </dl>
 
       {dropped > 0 && done.length > 0 && (
@@ -73,9 +74,7 @@ export function Finish() {
         </p>
       )}
       {done.length === 0 && (
-        <p role="alert" className="mb-4 rounded-md bg-danger-soft p-3 text-sm text-danger">
-          Zatiaľ nie je odškrtnutá žiadna séria, takže nie je čo uložiť.
-        </p>
+        <p role="alert" className="mb-4 rounded-md bg-danger-soft p-3 text-sm text-danger">{t('Zatiaľ nie je odškrtnutá žiadna séria, takže nie je čo uložiť.')}</p>
       )}
 
       {credit && credit.priceCents > 0 && done.length > 0 && (() => {
@@ -83,23 +82,19 @@ export function Finish() {
         const left = Math.max(0, Math.floor(after / credit.priceCents))
         return (
           <section aria-labelledby="charge-title" className="mb-4 rounded-lg bg-surface p-3 shadow-card">
-            <h2 id="charge-title" className="text-sm font-semibold uppercase tracking-wide text-muted">
-              Kredit klienta
-            </h2>
+            <h2 id="charge-title" className="text-sm font-semibold uppercase tracking-wide text-muted">{t('Kredit klienta')}</h2>
             <label className="mt-2 flex min-h-11 items-center gap-3">
               <input type="checkbox" checked={charge} onChange={(e) => setCharge(e.target.checked)} className="size-5 accent-[var(--accent)]" />
-              <span>Odpočítať tréning ({fmtMoney(credit.priceCents)})</span>
+              <span>{t('Odpočítať tréning ({fmtMoney})', { fmtMoney: fmtMoney(credit.priceCents) })}</span>
             </label>
-            <p className="tnum mt-1 text-base font-semibold">
-              Po uložení: {fmtMoney(after)} · {after < 0 ? 'dlh' : fmtSessions(left)}
-            </p>
+            <p className="tnum mt-1 text-base font-semibold">{t('Po uložení: {fmtMoney} · {p1}', { fmtMoney: fmtMoney(after), p1: after < 0 ? t('dlh') : fmtSessions(left) })}</p>
           </section>
         )
       })()}
 
       <div className="flex flex-col gap-3">
-        <Field label="Názov tréningu" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
-        <TextArea label="Poznámky" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
+        <Field label={t('Názov tréningu')} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+        <TextArea label={t('Poznámky')} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
       </div>
 
       {error && (
@@ -109,12 +104,8 @@ export function Finish() {
       )}
 
       <div className="mt-6 flex flex-col gap-2">
-        <Button size="lg" onClick={save} loading={busy} disabled={done.length === 0}>
-          Uložiť tréning
-        </Button>
-        <Button variant="secondary" size="lg" onClick={() => navigate('/workout')}>
-          Späť do tréningu
-        </Button>
+        <Button size="lg" onClick={save} loading={busy} disabled={done.length === 0}>{t('Uložiť tréning')}</Button>
+        <Button variant="secondary" size="lg" onClick={() => navigate('/workout')}>{t('Späť do tréningu')}</Button>
       </div>
     </main>
   )

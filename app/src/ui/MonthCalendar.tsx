@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { weekdayOfDay } from '../data/plans'
-import { plural, WEEKDAY_SHORT } from '../lib/format'
+import { plural, weekdayShort } from '../lib/format'
+import { lazyDate, t } from '../i18n'
 
-const monthFmt = new Intl.DateTimeFormat('sk-SK', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const dayFmt = new Intl.DateTimeFormat('sk-SK', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
+const monthFmt = lazyDate({ month: 'long', year: 'numeric', timeZone: 'UTC' })
+const dayFmt = lazyDate({ day: 'numeric', month: 'numeric', timeZone: 'UTC' })
 
 /** First calendar day number (days since 1970-01-01) of a month; month is 0 to 11. */
 export const firstDayOf = (year: number, month: number) => Math.floor(Date.UTC(year, month, 1) / 86_400_000)
@@ -35,10 +36,10 @@ export function MonthCalendar({
   const lead = weekdayOfDay(first) - 1
   const cells: (number | null)[] = [...Array<null>(lead).fill(null), ...Array.from({ length }, (_, i) => first + i)]
   return (
-    <section aria-label="Kalendár tréningov" className="rounded-lg bg-surface p-3 shadow-card">
+    <section aria-label={t('Kalendár tréningov')} className="rounded-lg bg-surface p-3 shadow-card">
       <div className="mb-2 flex items-center justify-between">
         {onMonth ? (
-          <button type="button" aria-label="Predošlý mesiac" onClick={() => onMonth(-1)} className="flex size-11 items-center justify-center rounded-md text-muted">
+          <button type="button" aria-label={t('Predošlý mesiac')} onClick={() => onMonth(-1)} className="flex size-11 items-center justify-center rounded-md text-muted">
             <ChevronLeft className="size-5" aria-hidden />
           </button>
         ) : (
@@ -46,7 +47,7 @@ export function MonthCalendar({
         )}
         <h2 className="text-base font-semibold capitalize">{monthFmt.format(first * 86_400_000)}</h2>
         {onMonth ? (
-          <button type="button" aria-label="Nasledujúci mesiac" onClick={() => onMonth(1)} className="flex size-11 items-center justify-center rounded-md text-muted">
+          <button type="button" aria-label={t('Nasledujúci mesiac')} onClick={() => onMonth(1)} className="flex size-11 items-center justify-center rounded-md text-muted">
             <ChevronRight className="size-5" aria-hidden />
           </button>
         ) : (
@@ -54,7 +55,7 @@ export function MonthCalendar({
         )}
       </div>
       <div className="grid grid-cols-7 gap-1 text-center">
-        {WEEKDAY_SHORT.map((d) => (
+        {weekdayShort().map((d) => (
           <span key={d} className="pb-1 text-xs text-muted" aria-hidden>
             {d}
           </span>

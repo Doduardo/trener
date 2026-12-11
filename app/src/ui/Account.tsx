@@ -7,15 +7,16 @@ import { getSyncStatus } from '../sync/engine'
 import { useSync } from '../sync/SyncProvider'
 import { Button } from './Button'
 import { BottomSheet } from './Chrome'
+import { t } from '../i18n'
 
 function ago(ms: number): string {
   const s = Math.max(0, Math.round((Date.now() - ms) / 1000))
-  if (s < 60) return 'pred chvíľou'
+  if (s < 60) return t('pred chvíľou')
   const m = Math.round(s / 60)
-  if (m < 60) return 'pred ' + m + ' min'
+  if (m < 60) return t('pred {n} min', { n: m })
   const h = Math.round(m / 60)
-  if (h < 24) return 'pred ' + h + ' h'
-  return 'pred ' + Math.round(h / 24) + ' dňami'
+  if (h < 24) return t('pred {n} h', { n: h })
+  return t('pred {n} dňami', { n: Math.round(h / 24) })
 }
 
 /** Profile: who is signed in, whether the data is on the server, and how to sign out. Hidden when the build has no server. */
@@ -32,11 +33,11 @@ export function AccountSection() {
   const pending = status?.pending ?? 0
   let text: string
   if (sync.error) text = sync.error
-  else if (sync.syncing) text = 'Synchronizujem…'
-  else if (sync.offline) text = 'Bez internetu. ' + (pending > 0 ? pending + ' ' + plural(pending, 'zmena', 'zmeny', 'zmien') + ' sa odošle, keď sa pripojíš.' : 'Zmeny sa odošlú, keď sa pripojíš.')
-  else if (pending > 0) text = 'Čaká na odoslanie: ' + pending + ' ' + plural(pending, 'zmena', 'zmeny', 'zmien') + '.'
-  else if (status?.lastSyncAt) text = 'Všetko je na serveri. Naposledy ' + ago(status.lastSyncAt) + '.'
-  else text = 'Ešte sa nesynchronizovalo.'
+  else if (sync.syncing) text = t('Synchronizujem…')
+  else if (sync.offline) text = t('Bez internetu.') + ' ' + (pending > 0 ? t('{n} {changes} sa odošle, keď sa pripojíš.', { n: pending, changes: plural(pending, 'zmena', 'zmeny', 'zmien') }) : t('Zmeny sa odošlú, keď sa pripojíš.'))
+  else if (pending > 0) text = t('Čaká na odoslanie: {n} {changes}.', { n: pending, changes: plural(pending, 'zmena', 'zmeny', 'zmien') })
+  else if (status?.lastSyncAt) text = t('Všetko je na serveri. Naposledy {when}.', { when: ago(status.lastSyncAt) })
+  else text = t('Ešte sa nesynchronizovalo.')
 
   async function out() {
     if (latch.current) return
@@ -54,47 +55,33 @@ export function AccountSection() {
 
   return (
     <section className="mb-6" aria-labelledby="account-title">
-      <h2 id="account-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
-        Účet a synchronizácia
-      </h2>
+      <h2 id="account-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Účet a synchronizácia')}</h2>
       <div className="rounded-lg bg-surface p-3 shadow-card">
-        <p className="mb-1 text-sm text-muted">Prihlásený ako</p>
+        <p className="mb-1 text-sm text-muted">{t('Prihlásený ako')}</p>
         <p className="mb-3 break-all text-base font-medium">{sync.email}</p>
         <p role="status" className={['mb-3 flex items-start gap-2 text-sm', sync.error ? 'text-danger' : 'text-muted'].join(' ')}>
           {sync.offline ? <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Cloud className="mt-0.5 size-4 shrink-0" aria-hidden />}
           <span>{text}</span>
         </p>
         <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" loading={sync.syncing} onClick={() => void sync.syncNow()}>
-            Synchronizovať
-          </Button>
-          <Button variant="secondary" className="flex-1" onClick={() => setSheet(true)}>
-            Odhlásiť sa
-          </Button>
+          <Button variant="secondary" className="flex-1" loading={sync.syncing} onClick={() => void sync.syncNow()}>{t('Synchronizovať')}</Button>
+          <Button variant="secondary" className="flex-1" onClick={() => setSheet(true)}>{t('Odhlásiť sa')}</Button>
         </div>
       </div>
 
-      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="Odhlásiť sa">
-        <p className="mb-3 text-sm text-muted">Po odhlásení sa treba prihlásiť znova, aby sa appka otvorila.</p>
+      <BottomSheet open={sheet} onClose={() => setSheet(false)} title={t('Odhlásiť sa')}>
+        <p className="mb-3 text-sm text-muted">{t('Po odhlásení sa treba prihlásiť znova, aby sa appka otvorila.')}</p>
         <label className="mb-3 flex items-start gap-3 text-base">
           <input type="checkbox" className="mt-1 size-5" checked={wipe} onChange={(e) => setWipe(e.target.checked)} />
-          <span>
-            Zmazať dáta z tohto zariadenia
-            <span className="block text-sm text-muted">Dáta zostanú na serveri. Zmaže sa len kópia v tomto telefóne, a to až keď je všetko odoslané.</span>
+          <span>{t('Zmazať dáta z tohto zariadenia')}{' '}<span className="block text-sm text-muted">{t('Dáta zostanú na serveri. Zmaže sa len kópia v tomto telefóne, a to až keď je všetko odoslané.')}</span>
           </span>
         </label>
         {refused && (
-          <p role="alert" className="mb-3 text-sm text-danger">
-            Niečo sa ešte neodoslalo (asi chýba internet), preto sa dáta nezmazali ani sa nikto neodhlásil. Skús to, keď budeš online.
-          </p>
+          <p role="alert" className="mb-3 text-sm text-danger">{t('Niečo sa ešte neodoslalo (asi chýba internet), preto sa dáta nezmazali ani sa nikto neodhlásil. Skús to, keď budeš online.')}</p>
         )}
         <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" disabled={busy} onClick={() => setSheet(false)}>
-            Zrušiť
-          </Button>
-          <Button variant="danger" className="flex-1" loading={busy} onClick={() => void out()}>
-            Odhlásiť sa
-          </Button>
+          <Button variant="secondary" className="flex-1" disabled={busy} onClick={() => setSheet(false)}>{t('Zrušiť')}</Button>
+          <Button variant="danger" className="flex-1" loading={busy} onClick={() => void out()}>{t('Odhlásiť sa')}</Button>
         </div>
       </BottomSheet>
     </section>

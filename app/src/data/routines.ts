@@ -1,5 +1,6 @@
 import { db, newId, now } from './db'
 import type { Exercise, Routine, RoutineFolder, SetType } from './types'
+import { t } from '../i18n'
 
 /** Thrown for problems the screen should explain in words. `code` is stable. */
 export class RoutineError extends Error {
@@ -194,7 +195,7 @@ export async function deleteRoutine(id: string): Promise<void> {
 export async function duplicateRoutine(id: string): Promise<string> {
   const draft = await getRoutine(id)
   if (!draft) throw new RoutineError('not_found', 'No such routine')
-  return saveRoutine({ ...draft, id: undefined, name: draft.name.trim() + ' (kópia)' })
+  return saveRoutine({ ...draft, id: undefined, name: draft.name.trim() + t(' (kópia)') })
 }
 
 // ---------- folders ----------
@@ -262,7 +263,7 @@ export async function routineFromWorkout(workoutId: string, name?: string): Prom
   return saveRoutine({
     client_id: workout.client_id,
     folder_id: null,
-    name: (name ?? workout.title).trim() || 'Nová rutina',
+    name: (name ?? workout.title).trim() || t('Nová rutina'),
     notes: '',
     exercises,
   })

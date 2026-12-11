@@ -1,6 +1,7 @@
 import { ChevronDown, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { t } from '../i18n'
 
 export type Tab = 'home' | 'workout' | 'history' | 'clients' | 'profile'
 
@@ -15,7 +16,7 @@ const tabs: { id: Tab; label: string; Icon: typeof History }[] = [
 export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab) => void }) {
   return (
     <nav
-      aria-label="Hlavná navigácia"
+      aria-label={t('Hlavná navigácia')}
       className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4"
       style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
     >
@@ -34,7 +35,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
                 ].join(' ')}
               >
                 <Icon className="size-5" aria-hidden />
-                {label}
+                {t(label)}
               </button>
             </li>
           )
@@ -68,7 +69,7 @@ export function ClientSwitcher({
       {locked && <Lock className="size-4 text-muted" aria-hidden />}
       {name}
       {!locked && <ChevronDown className="size-4 text-muted" aria-hidden />}
-      {locked && <span className="sr-only"> (zamknuté počas tréningu)</span>}
+      {locked && <span className="sr-only">{' '}{t('(zamknuté počas tréningu)')}</span>}
     </button>
   )
 }
@@ -77,8 +78,8 @@ export function ClientSwitcher({
 export function ActiveWorkoutBanner({ client, elapsed }: { client: string; elapsed: string }) {
   return (
     <div className="flex min-h-11 items-center justify-between gap-2 rounded-md bg-accent-soft px-3 text-sm font-semibold text-accent">
-      <span className="min-w-0 truncate">Tréning: {client}</span>
-      <span className="tnum" role="timer" aria-label="Uplynutý čas">
+      <span className="min-w-0 truncate">{t('Tréning: {client}', { client })}</span>
+      <span className="tnum" role="timer" aria-label={t('Uplynutý čas')}>
         {elapsed}
       </span>
     </div>

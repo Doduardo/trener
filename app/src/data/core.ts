@@ -1,6 +1,8 @@
 import { db, newId, now } from './db'
 import { STARTER_EXERCISES } from './seed'
 import type { Client, Exercise } from './types'
+import { collate, decimalMark } from '../i18n'
+import { exName } from '../i18n/exercises'
 
 // ---------- settings ----------
 
@@ -24,7 +26,7 @@ export function toUnit(kg: number, unit: Unit): number {
 
 /** Text for a weight: decimal comma, as written in Slovak. Input accepts comma or dot. */
 export function toDisplay(kg: number | null, unit: Unit): string {
-  return kg == null ? '' : String(toUnit(kg, unit)).replace('.', ',')
+  return kg == null ? '' : String(toUnit(kg, unit)).replace('.', decimalMark())
 }
 
 /** Parse what the user typed (comma or dot) in their unit into kg. */
@@ -102,6 +104,6 @@ export async function listExercises(filter: { query?: string; muscle?: string | 
   return all
     .filter((e) => !e.archived)
     .filter((e) => !filter.muscle || e.muscle_primary === filter.muscle)
-    .filter((e) => !q || fold(e.name).includes(q))
-    .sort((a, b) => a.name.localeCompare(b.name, 'sk'))
+    .filter((e) => !q || fold(e.name).includes(q) || fold(exName(e.name)).includes(q))
+    .sort((a, b) => collate(exName(a.name), exName(b.name)))
 }

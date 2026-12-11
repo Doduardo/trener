@@ -10,6 +10,8 @@ import type { SetType } from '../data/types'
 import { useStartFor, useUnit } from '../hooks'
 import { fmtSetTime, plural } from '../lib/format'
 import { Button } from '../ui/Button'
+import { t } from '../i18n'
+import { exName } from '../i18n/exercises'
 
 const TYPE_NAME: Record<SetType, string> = { normal: '', warm_up: 'zahrievacia', drop: 'drop', failure: 'do zlyhania' }
 
@@ -40,7 +42,7 @@ export function RoutineView() {
     if (!r) return null
     const exercises = await loadExercises(r.exercises.map((e) => e.exercise_id))
     const client = (await listClients(true)).find((c) => c.id === r.client_id)
-    return { routine: r, names: new Map(exercises.map((e) => [e.id, e.name])), client }
+    return { routine: r, names: new Map(exercises.map((e) => [e.id, exName(e.name)])), client }
   }, [id])
 
   const back = (
@@ -49,8 +51,7 @@ export function RoutineView() {
       onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/'))}
       className="inline-flex min-h-11 items-center gap-1 text-accent"
     >
-      <ChevronLeft className="size-4" aria-hidden /> Späť
-    </button>
+      <ChevronLeft className="size-4" aria-hidden />{' '}{t('Späť')}</button>
   )
 
   if (data === undefined) return <main className="pt-2">{back}</main>
@@ -58,8 +59,8 @@ export function RoutineView() {
     return (
       <main className="pt-2">
         {back}
-        <h1 className="mb-2 text-[28px] font-bold leading-9">Rutina sa nenašla</h1>
-        <p className="text-muted">Možno bola zmazaná.</p>
+        <h1 className="mb-2 text-[28px] font-bold leading-9">{t('Rutina sa nenašla')}</h1>
+        <p className="text-muted">{t('Možno bola zmazaná.')}</p>
       </main>
     )
 
@@ -82,31 +83,29 @@ export function RoutineView() {
       )}
       <div className="mt-4 grid grid-cols-[1fr_auto] gap-3">
         <Button size="lg" disabled={starter.busy} onClick={() => void starter.routine(routine.client_id, routine.id!)}>
-          <Play className="size-5" aria-hidden /> Spustiť tréning
-        </Button>
+          <Play className="size-5" aria-hidden />{' '}{t('Spustiť tréning')}</Button>
         <Link
           to={'/routines/' + routine.id + '/edit'}
           className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-surface-2 px-4 font-semibold"
         >
-          <Pencil className="size-4" aria-hidden /> Upraviť
-        </Link>
+          <Pencil className="size-4" aria-hidden />{' '}{t('Upraviť')}</Link>
       </div>
 
-      <ol className="mt-6 flex flex-col gap-3" aria-label="Cviky v rutine">
+      <ol className="mt-6 flex flex-col gap-3" aria-label={t('Cviky v rutine')}>
         {routine.exercises.map((e, i) => (
           <li key={i} className="rounded-lg bg-surface p-3 shadow-card">
-            <h2 className="break-words text-base font-semibold">{names.get(e.exercise_id) ?? 'Cvik'}</h2>
+            <h2 className="break-words text-base font-semibold">{names.get(e.exercise_id) ?? t('Cvik')}</h2>
             {e.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{e.notes}</p>}
-            <ol className="mt-2 flex flex-col gap-1" aria-label="Série">
+            <ol className="mt-2 flex flex-col gap-1" aria-label={t('Série')}>
               {e.sets.map((s, j) => (
                 <li key={j} className="tnum flex items-baseline gap-3 text-base">
                   <span className="w-6 shrink-0 text-muted">{j + 1}</span>
                   <span className="font-medium">{goal(s, unit)}</span>
-                  {TYPE_NAME[s.set_type] && <span className="text-sm text-muted">{TYPE_NAME[s.set_type]}</span>}
+                  {TYPE_NAME[s.set_type] && <span className="text-sm text-muted">{t(TYPE_NAME[s.set_type])}</span>}
                 </li>
               ))}
             </ol>
-            {e.rest_seconds != null && <p className="mt-2 text-sm text-muted">Oddych {fmtSetTime(e.rest_seconds)}</p>}
+            {e.rest_seconds != null && <p className="mt-2 text-sm text-muted">{t('Oddych {fmtSetTime}', { fmtSetTime: fmtSetTime(e.rest_seconds) })}</p>}
           </li>
         ))}
       </ol>

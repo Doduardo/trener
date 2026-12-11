@@ -1,21 +1,21 @@
 import { toDisplay, toUnit } from '../data/core'
 import type { Unit } from '../data/core'
+import { dateFormat, englishPlural, getLang, numberFormat, t } from '../i18n'
 
 /** Slovak plural: 1 cvik, 2 to 4 cviky, 0 and 5 or more cvikov. */
 export function plural(n: number, one: string, few: string, many: string): string {
+  if (getLang() === 'en') {
+    const en = englishPlural(one)
+    if (en) return n === 1 ? en[0] : en[1]
+  }
   if (n === 1) return one
   if (n >= 2 && n <= 4) return few
   return many
 }
 
-const dateFmt = new Intl.DateTimeFormat('sk-SK', { weekday: 'short', day: 'numeric', month: 'numeric' })
-const timeFmt = new Intl.DateTimeFormat('sk-SK', { hour: '2-digit', minute: '2-digit' })
-const monthFmt = new Intl.DateTimeFormat('sk-SK', { month: 'long', year: 'numeric' })
-const intFmt = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 0 })
-
-export const fmtDate = (ms: number) => dateFmt.format(ms)
-export const fmtTime = (ms: number) => timeFmt.format(ms)
-export const fmtMonth = (ms: number) => monthFmt.format(ms)
+export const fmtDate = (ms: number) => dateFormat({ weekday: 'short', day: 'numeric', month: 'numeric' }).format(ms)
+export const fmtTime = (ms: number) => dateFormat({ hour: '2-digit', minute: '2-digit' }).format(ms)
+export const fmtMonth = (ms: number) => dateFormat({ month: 'long', year: 'numeric' }).format(ms)
 
 export function fmtDuration(ms: number): string {
   const min = Math.max(1, Math.round(ms / 60000))
@@ -25,7 +25,7 @@ export function fmtDuration(ms: number): string {
 
 /** Volume in the display unit, no decimals, with a thin space for thousands. */
 export function fmtVolume(kg: number, unit: Unit): string {
-  return intFmt.format(toUnit(kg, unit)) + ' ' + unit
+  return numberFormat({ maximumFractionDigits: 0 }).format(toUnit(kg, unit)) + ' ' + unit
 }
 
 /** Seconds as m:ss, or h:mm:ss from an hour on: 45 → "0:45", 90 → "1:30". */
@@ -60,22 +60,22 @@ export function fmtSet(
 /** Default title for a workout that has none, by time of day. */
 export function suggestedTitle(ms: number): string {
   const h = new Date(ms).getHours()
-  if (h < 11) return 'Ranný tréning'
-  if (h < 17) return 'Popoludňajší tréning'
-  return 'Večerný tréning'
+  if (h < 11) return t('Ranný tréning')
+  if (h < 17) return t('Popoludňajší tréning')
+  return t('Večerný tréning')
 }
 
-const eurWhole = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 })
-const eurCents = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const eurWhole = () => numberFormat({ style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 })
+const eurCents = () => numberFormat({ style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** Euro amount from cents: "25 €", "22,50 €", "-10 €". Whole amounts have no decimals. */
 export function fmtMoney(cents: number): string {
-  return (cents % 100 === 0 ? eurWhole : eurCents).format(cents / 100)
+  return (cents % 100 === 0 ? eurWhole() : eurCents()).format(cents / 100)
 }
 
 /** Cents as the text a money field edits: "25" or "22,5". */
 export function moneyToInput(cents: number | null): string {
-  return cents == null ? '' : String(cents / 100).replace('.', ',')
+  return cents == null ? '' : String(cents / 100).replace('.', getLang() === 'sk' ? ',' : '.')
 }
 
 export function fmtSessions(n: number): string {
@@ -107,15 +107,19 @@ export function parseRest(text: string): number | null {
 /** How long ago, in words: "dnes", "včera", "pred 5 dňami", "pred 3 týždňami", "pred 2 mesiacmi". */
 export function fmtAgo(ms: number, nowMs = Date.now()): string {
   const days = Math.floor((nowMs - ms) / 86_400_000)
-  if (days <= 0) return 'dnes'
-  if (days === 1) return 'včera'
-  if (days < 14) return 'pred ' + days + ' dňami'
-  if (days < 60) return 'pred ' + Math.floor(days / 7) + ' týždňami'
-  return 'pred ' + Math.floor(days / 30) + ' mesiacmi'
+  if (days <= 0) return t('dnes')
+  if (days === 1) return t('včera')
+  if (days < 14) return t('pred {n} dňami', { n: days })
+  if (days < 60) return t('pred {n} týždňami', { n: Math.floor(days / 7) })
+  return t('pred {n} mesiacmi', { n: Math.floor(days / 30) })
 }
 
-export const WEEKDAY_SHORT = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne']
-export const WEEKDAY_LONG = ['Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota', 'Nedeľa']
-const dayFmt = new Intl.DateTimeFormat('sk-SK', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
-/** "7. 12." for a calendar day number (days since 1970-01-01). */
-export const fmtDayMonth = (day: number) => dayFmt.format(day * 86_400_000)
+const WEEKDAYS_SK = ['Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota', 'Nedeľa']
+const SHORT_SK = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne']
+const WEEKDAYS_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const SHORT_EN = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+/** Weekday names, Monday first, in the language in use. Call it when drawing: the language can change. */
+export const weekdayShort = (): string[] => (getLang() === 'sk' ? SHORT_SK : SHORT_EN)
+export const weekdayLong = (): string[] => (getLang() === 'sk' ? WEEKDAYS_SK : WEEKDAYS_EN)
+/** "7. 12." (Slovak) or "07/12" (English) for a calendar day number (days since 1970-01-01). */
+export const fmtDayMonth = (day: number) => dateFormat({ day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(day * 86_400_000)

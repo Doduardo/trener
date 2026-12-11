@@ -14,6 +14,7 @@ import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { ClientForm } from '../ui/ClientForm'
 import { CreditBadge } from '../ui/Credit'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
+import { t } from '../i18n'
 
 type Sort = 'attention' | 'name' | 'recent'
 const SORTS: { value: Sort; label: string }[] = [
@@ -72,10 +73,9 @@ export function Clients() {
   return (
     <main className="pt-4">
       <header className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="text-[34px] font-bold leading-10">Klienti</h1>
+        <h1 className="text-[34px] font-bold leading-10">{t('Klienti')}</h1>
         <Button size="md" onClick={() => setAdding(true)}>
-          <Plus className="size-4" aria-hidden /> Pridať
-        </Button>
+          <Plus className="size-4" aria-hidden />{' '}{t('Pridať')}</Button>
       </header>
 
       {others.length >= 6 && (
@@ -83,8 +83,8 @@ export function Clients() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
           <input
             type="search"
-            aria-label="Hľadať klienta"
-            placeholder="Hľadať klienta"
+            aria-label={t('Hľadať klienta')}
+            placeholder={t('Hľadať klienta')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -94,7 +94,7 @@ export function Clients() {
       )}
 
       {others.length >= 3 && (
-        <div role="group" aria-label="Zoradiť klientov" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div role="group" aria-label={t('Zoradiť klientov')} className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
           {SORTS.map((s) => (
             <button
               key={s.value}
@@ -103,23 +103,23 @@ export function Clients() {
               onClick={() => chooseSort(s.value)}
               className={['min-h-10 shrink-0 rounded-pill px-4 text-sm font-semibold', sort === s.value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
             >
-              {s.label}
+              {t(s.label)}
             </button>
           ))}
         </div>
       )}
 
-      {rows === undefined && <p className="text-muted">Načítavam…</p>}
+      {rows === undefined && <p className="text-muted">{t('Načítavam…')}</p>}
 
       {rows && others.length === 0 && (
         <EmptyState
           icon={<Users className="size-10" />}
-          text="Zatiaľ nemáš žiadneho klienta. Pridaj prvého, nastav mu cenu tréningu a zapisuj mu platby."
-          action={<Button onClick={() => setAdding(true)}>Pridať klienta</Button>}
+          text={t('Zatiaľ nemáš žiadneho klienta. Pridaj prvého, nastav mu cenu tréningu a zapisuj mu platby.')}
+          action={<Button onClick={() => setAdding(true)}>{t('Pridať klienta')}</Button>}
         />
       )}
 
-      {rows && others.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Nikto sa nezhoduje s „{query}".</p>}
+      {rows && others.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-4 text-muted shadow-card">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
       {shown.length > 0 && (
         <ul className="flex flex-col gap-2">
           {shown.map(({ client, credit, activity, next, reasons }) => (
@@ -130,12 +130,12 @@ export function Clients() {
                   <CreditBadge credit={credit} />
                 </span>
                 <span className={['block truncate text-sm', next ? 'font-medium text-accent' : 'text-muted'].join(' ')}>
-                  {next ? dayLabel(next.day, today) + (next.time ? ' ' + next.time : '') + ' · ' + next.routine_name : 'Nič naplánované'}
+                  {next ? dayLabel(next.day, today) + (next.time ? ' ' + next.time : '') + ' · ' + next.routine_name : t('Nič naplánované')}
                 </span>
                 <span className="block text-sm text-muted">
                   {activity.lastAt == null
-                    ? 'Zatiaľ bez tréningu'
-                    : 'Naposledy ' + fmtAgo(activity.lastAt) + ' · ' + activity.last7 + ' ' + plural(activity.last7, 'tréning', 'tréningy', 'tréningov') + ' za 7 dní'}
+                    ? t('Zatiaľ bez tréningu')
+                    : t('Naposledy {when}', { when: fmtAgo(activity.lastAt) }) + ' · ' + activity.last7 + ' ' + plural(activity.last7, 'tréning', 'tréningy', 'tréningov') + t(' za 7 dní')}
                 </span>
                 {reasons.length > 0 && (
                   <span className="flex flex-wrap gap-1.5">
@@ -149,7 +149,7 @@ export function Clients() {
               </Link>
               <button
                 type="button"
-                aria-label={'Naplánovať: ' + client.name}
+                aria-label={t('Naplánovať: ') + client.name}
                 onClick={() => setScheduleFor(client.id)}
                 className="flex w-14 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"
               >
@@ -161,14 +161,14 @@ export function Clients() {
       )}
 
       {mine && (
-        <section className="mt-6" aria-label="Môj tréning">
+        <section className="mt-6" aria-label={t('Môj tréning')}>
           <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface-2 p-3">
             <span className="min-w-0">
               <span className="block truncate text-base font-semibold">
-                {mine.client.name} <span className="text-sm font-normal text-muted">(tvoj tréning)</span>
+                {mine.client.name} <span className="text-sm font-normal text-muted">{t('(tvoj tréning)')}</span>
               </span>
               <span className="block text-sm text-muted">
-                {mine.activity.lastAt == null ? 'Zatiaľ bez tréningu' : 'Naposledy ' + fmtAgo(mine.activity.lastAt)}
+                {mine.activity.lastAt == null ? t('Zatiaľ bez tréningu') : t('Naposledy {when}', { when: fmtAgo(mine.activity.lastAt) })}
               </span>
             </span>
           </Link>
@@ -177,9 +177,7 @@ export function Clients() {
 
       {archived && archived.length > 0 && (
         <section className="mt-8" aria-labelledby="arch-title">
-          <h2 id="arch-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
-            Archivovaní ({archived.length})
-          </h2>
+          <h2 id="arch-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Archivovaní ({length})', { length: archived.length })}</h2>
           <ul className="flex flex-col gap-2">
             {archived.map((c) => (
               <li key={c.id}>
@@ -195,10 +193,10 @@ export function Clients() {
       <ScheduleSheet open={scheduleFor != null} onClose={() => setScheduleFor(null)} clientId={scheduleFor ?? undefined} onDone={say} />
       <Toast message={toast} />
 
-      <BottomSheet open={adding} onClose={() => setAdding(false)} title="Nový klient">
+      <BottomSheet open={adding} onClose={() => setAdding(false)} title={t('Nový klient')}>
         {adding && (
           <ClientForm
-            submitLabel="Pridať klienta"
+            submitLabel={t('Pridať klienta')}
             onSubmit={async (v) => {
               const id = await createClient(v)
               setAdding(false)

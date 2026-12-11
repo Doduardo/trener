@@ -5,6 +5,7 @@ import { supabase } from '../sync/supabase'
 import { Button } from '../ui/Button'
 import { RadioList } from '../ui/Inputs'
 import { plural } from '../lib/format'
+import { t } from '../i18n'
 
 /** A full-screen message before the app is ready. */
 export function Splash({ text, retry, signOut }: { text: string; retry?: () => void; signOut?: () => void }) {
@@ -13,11 +14,9 @@ export function Splash({ text, retry, signOut }: { text: string; retry?: () => v
       <p role="status" className="text-base">
         {text}
       </p>
-      {retry && <Button onClick={retry}>Skúsiť znova</Button>}
+      {retry && <Button onClick={retry}>{t('Skúsiť znova')}</Button>}
       {signOut && (
-        <Button variant="secondary" onClick={signOut}>
-          Odhlásiť sa
-        </Button>
+        <Button variant="secondary" onClick={signOut}>{t('Odhlásiť sa')}</Button>
       )}
     </main>
   )
@@ -54,7 +53,7 @@ export function ChooseSide({ kind, userId, email, onDone }: { kind: 'conflict' |
     } catch {
       latch.current = false
       setBusy(false)
-      setError('Nepodarilo sa. Skús to znova.')
+      setError(t('Nepodarilo sa. Skús to znova.'))
     }
   }
 
@@ -63,41 +62,33 @@ export function ChooseSide({ kind, userId, email, onDone }: { kind: 'conflict' |
   if (kind === 'foreign')
     return (
       <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center gap-4 px-6 py-10">
-        <h1 className="text-xl font-bold">Dáta iného účtu</h1>
-        <p>Toto zariadenie obsahuje dáta, ktoré patria inému účtu ({summary || '…'}). S účtom {email} sa nedajú zmiešať.</p>
-        <p className="text-muted">Dáta v tomto zariadení zmažem a načítam dáta tohto účtu zo servera. Zmazanie sa nedá vrátiť.</p>
+        <h1 className="text-xl font-bold">{t('Dáta iného účtu')}</h1>
+        <p>{t('Toto zariadenie obsahuje dáta, ktoré patria inému účtu ({p0}). S účtom {email} sa nedajú zmiešať.', { p0: summary || '…', email })}</p>
+        <p className="text-muted">{t('Dáta v tomto zariadení zmažem a načítam dáta tohto účtu zo servera. Zmazanie sa nedá vrátiť.')}</p>
         {error && <p role="alert" className="text-danger">{error}</p>}
-        <Button variant="danger" loading={busy} onClick={() => void go('server')}>
-          Zmazať dáta v zariadení a pokračovať
-        </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => void supabase().auth.signOut({ scope: 'local' })}>
-          Odhlásiť sa
-        </Button>
+        <Button variant="danger" loading={busy} onClick={() => void go('server')}>{t('Zmazať dáta v zariadení a pokračovať')}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void supabase().auth.signOut({ scope: 'local' })}>{t('Odhlásiť sa')}</Button>
       </main>
     )
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center gap-4 px-6 py-10">
-      <h1 className="text-xl font-bold">Dáta sú na dvoch miestach</h1>
-      <p>Na serveri aj v tomto zariadení ({summary || '…'}) už sú dáta. Dajú sa zachovať len jedny, vyber ktoré.</p>
+      <h1 className="text-xl font-bold">{t('Dáta sú na dvoch miestach')}</h1>
+      <p>{t('Na serveri aj v tomto zariadení ({p0}) už sú dáta. Dajú sa zachovať len jedny, vyber ktoré.', { p0: summary || '…' })}</p>
       <RadioList<Side>
-        label="Ktoré dáta zachovať"
+        label={t('Ktoré dáta zachovať')}
         value={side}
         onChange={setSide}
         disabled={busy}
         options={[
-          { value: 'server', label: 'Dáta zo servera', hint: 'Dáta v tomto zariadení sa zmažú.' },
-          { value: 'device', label: 'Dáta z tohto zariadenia', hint: 'Dáta na serveri sa prepíšu.' },
+          { value: 'server', label: t('Dáta zo servera'), hint: t('Dáta v tomto zariadení sa zmažú.') },
+          { value: 'device', label: t('Dáta z tohto zariadenia'), hint: t('Dáta na serveri sa prepíšu.') },
         ]}
       />
-      <p className="text-sm text-muted">Druhá strana sa zmaže a nedá sa vrátiť. Ak váhaš, najprv v pôvodnom zariadení urob zálohu.</p>
+      <p className="text-sm text-muted">{t('Druhá strana sa zmaže a nedá sa vrátiť. Ak váhaš, najprv v pôvodnom zariadení urob zálohu.')}</p>
       {error && <p role="alert" className="text-danger">{error}</p>}
-      <Button variant="danger" loading={busy} onClick={() => void go(side)}>
-        Pokračovať
-      </Button>
-      <Button variant="secondary" disabled={busy} onClick={() => void supabase().auth.signOut({ scope: 'local' })}>
-        Odhlásiť sa
-      </Button>
+      <Button variant="danger" loading={busy} onClick={() => void go(side)}>{t('Pokračovať')}</Button>
+      <Button variant="secondary" disabled={busy} onClick={() => void supabase().auth.signOut({ scope: 'local' })}>{t('Odhlásiť sa')}</Button>
     </main>
   )
 }

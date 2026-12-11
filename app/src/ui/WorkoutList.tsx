@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { fieldsOf } from '../data/exercises'
 import type { HistoryItem } from '../data/workouts'
 import { fmtDate, fmtDuration, fmtMonth, fmtSet, fmtTime, fmtVolume, plural } from '../lib/format'
+import { t } from '../i18n'
+import { exName } from '../i18n/exercises'
 
 function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'; clientName?: string }) {
   const { workout, exercises } = item
@@ -11,7 +13,7 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
   return (
     <Link to={'/history/' + workout.id} className="block rounded-lg bg-surface p-4 shadow-card">
       {clientName && <p className="mb-0.5 text-sm font-semibold text-accent">{clientName}</p>}
-      <h3 className="break-words text-base font-semibold">{workout.title || 'Tréning'}</h3>
+      <h3 className="break-words text-base font-semibold">{workout.title || t('Tréning')}</h3>
       <p className="tnum text-sm text-muted">
         {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} ·{' '}
         {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
@@ -30,14 +32,14 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
           return (
             <li key={exercise.id} className="flex justify-between gap-3">
               <span className="min-w-0 break-words">
-                {sets.length}× {exercise.name}
+                {sets.length}× {exName(exercise.name)}
               </span>
               <span className="tnum shrink-0 text-muted">{best ? fmtSet(best, unit, f) : ''}</span>
             </li>
           )
         })}
       </ul>
-      {exercises.length > shown.length && <p className="mt-1 text-sm text-muted">+ ďalšie ({exercises.length - shown.length})</p>}
+      {exercises.length > shown.length && <p className="mt-1 text-sm text-muted">{t('+ ďalšie ({p0})', { p0: exercises.length - shown.length })}</p>}
       {workout.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{workout.notes}</p>}
     </Link>
   )
@@ -52,7 +54,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
       <div className="flex items-stretch">
         <Link to={'/history/' + workout.id} className="block min-w-0 flex-1 p-3">
           {clientName && <p className="truncate text-xs font-semibold text-accent">{clientName}</p>}
-          <h3 className="truncate text-base font-semibold">{workout.title || 'Tréning'}</h3>
+          <h3 className="truncate text-base font-semibold">{workout.title || t('Tréning')}</h3>
           <p className="tnum truncate text-sm text-muted">
             {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} · {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
           </p>
@@ -64,7 +66,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
         <button
           type="button"
           aria-expanded={open}
-          aria-label={'Cviky: ' + (workout.title || 'Tréning') + ', ' + fmtDate(workout.started_at)}
+          aria-label={t('Cviky: ') + (workout.title || t('Tréning')) + ', ' + fmtDate(workout.started_at)}
           onClick={() => setOpen(!open)}
           className="flex w-12 shrink-0 items-center justify-center text-muted"
         >
@@ -79,7 +81,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
             return (
               <li key={exercise.id} className="flex justify-between gap-3">
                 <span className="min-w-0 break-words">
-                  {sets.length}× {exercise.name}
+                  {sets.length}× {exName(exercise.name)}
                 </span>
                 <span className="tnum shrink-0 text-muted">{best ? fmtSet(best, unit, f) : ''}</span>
               </li>

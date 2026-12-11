@@ -13,6 +13,8 @@ import { BottomSheet } from '../ui/Chrome'
 import { Field, sanitize, SelectField, TextArea } from '../ui/Inputs'
 import { SET_TYPES } from '../ui/Workout'
 import { ExerciseBrowser } from './ExercisePicker'
+import { t } from '../i18n'
+import { exName } from '../i18n/exercises'
 
 interface ESet {
   key: string
@@ -143,8 +145,8 @@ export function RoutineEditor() {
   async function save() {
     if (!client || busy) return
     const next: typeof errors = {}
-    if (!name.trim()) next.name = 'Zadaj názov rutiny.'
-    if (items.length === 0) next.list = 'Pridaj aspoň jeden cvik.'
+    if (!name.trim()) next.name = t('Zadaj názov rutiny.')
+    if (items.length === 0) next.list = t('Pridaj aspoň jeden cvik.')
     let sets: RoutineDraft['exercises'] = []
     if (!next.list) {
       for (const x of items) {
@@ -152,27 +154,27 @@ export function RoutineEditor() {
         const restText = x.rest.trim()
         const rest = restText ? parseRest(restText) : null
         if (restText && rest == null) {
-          next.list = x.exercise.name + ': oddych zadaj od 10 s do 10 min, napríklad 90 alebo 1:30.'
+          next.list = exName(x.exercise.name) + t(': oddych zadaj od 10 s do 10 min, napríklad 90 alebo 1:30.')
           break
         }
         const out = []
         for (let n = 0; n < x.sets.length; n++) {
           const s = x.sets[n]
-          const where = x.exercise.name + ', séria ' + (n + 1) + ': '
+          const where = exName(x.exercise.name) + t(', séria ') + (n + 1) + ': '
           const w = f.weight && s.weight.trim() ? fromDisplay(s.weight, unit) : null
           if (f.weight && s.weight.trim() && w == null) {
-            next.list = where + 'váha nie je číslo.'
+            next.list = where + t('váha nie je číslo.')
             break
           }
           const min = f.reps && s.min ? Number(s.min) : null
           const max = f.reps && s.max ? Number(s.max) : min
           if (min != null && max != null && max < min) {
-            next.list = where + 'horná hranica opakovaní je nižšia ako dolná.'
+            next.list = where + t('horná hranica opakovaní je nižšia ako dolná.')
             break
           }
           const dur = f.duration && s.time.trim() ? parseSetTime(s.time) : null
           if (f.duration && s.time.trim() && dur == null) {
-            next.list = where + 'čas zadaj ako 90 alebo 1:30.'
+            next.list = where + t('čas zadaj ako 90 alebo 1:30.')
             break
           }
           out.push({ set_type: s.type, target_weight_kg: w, target_reps_min: min, target_reps_max: max, target_duration_s: dur })
@@ -189,7 +191,7 @@ export function RoutineEditor() {
       navigate('/training', { replace: true })
     } catch (e) {
       setBusy(false)
-      setErrors({ list: e instanceof RoutineError ? 'Rutinu sa nepodarilo uložiť: skontroluj zadané hodnoty.' : 'Rutinu sa nepodarilo uložiť. Skús to znova.' })
+      setErrors({ list: e instanceof RoutineError ? t('Rutinu sa nepodarilo uložiť: skontroluj zadané hodnoty.') : t('Rutinu sa nepodarilo uložiť. Skús to znova.') })
     }
   }
 
@@ -197,32 +199,30 @@ export function RoutineEditor() {
 
   if (picking)
     return (
-      <ExerciseBrowser picking title="Pridať do rutiny" confirmLabel="Pridať" onConfirm={addExercises} onCancel={() => setPicking(false)} />
+      <ExerciseBrowser picking title={t('Pridať do rutiny')} confirmLabel={t('Pridať')} onConfirm={addExercises} onCancel={() => setPicking(false)} />
     )
   if (missing)
     return (
       <main className="pt-4">
-        <p className="mb-4">Táto rutina neexistuje, možno bola zmazaná.</p>
-        <Button onClick={() => navigate('/training', { replace: true })}>Späť na rutiny</Button>
+        <p className="mb-4">{t('Táto rutina neexistuje, možno bola zmazaná.')}</p>
+        <Button onClick={() => navigate('/training', { replace: true })}>{t('Späť na rutiny')}</Button>
       </main>
     )
-  if (!loaded) return <p className="pt-4 text-muted">Načítavam…</p>
+  if (!loaded) return <p className="pt-4 text-muted">{t('Načítavam…')}</p>
 
   return (
     <main className="pt-4">
       <header className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-1 bg-bg px-4 py-2">
-        <Button variant="ghost" size="icon" aria-label="Späť" onClick={back}>
+        <Button variant="ghost" size="icon" aria-label={t('Späť')} onClick={back}>
           <ChevronLeft className="size-6" aria-hidden />
         </Button>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{id ? 'Upraviť rutinu' : 'Nová rutina'}</h1>
-        <Button onClick={() => void save()} loading={busy}>
-          Uložiť
-        </Button>
+        <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{id ? t('Upraviť rutinu') : t('Nová rutina')}</h1>
+        <Button onClick={() => void save()} loading={busy}>{t('Uložiť')}</Button>
       </header>
 
       <div className="flex flex-col gap-3">
         <Field
-          label="Názov rutiny"
+          label={t('Názov rutiny')}
           value={name}
           maxLength={60}
           autoComplete="off"
@@ -234,17 +234,17 @@ export function RoutineEditor() {
         />
         {folders.length > 0 && (
           <SelectField
-            label="Priečinok"
+            label={t('Priečinok')}
             value={folderId}
             onChange={(e) => {
               setFolderId(e.target.value)
               touch()
             }}
-            options={[{ value: '', label: 'Bez priečinka' }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
+            options={[{ value: '', label: t('Bez priečinka') }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
           />
         )}
         <TextArea
-          label="Poznámka"
+          label={t('Poznámka')}
           value={notes}
           maxLength={500}
           onChange={(e) => {
@@ -254,22 +254,22 @@ export function RoutineEditor() {
         />
       </div>
 
-      <section aria-label="Cviky v rutine" className="mt-6 flex flex-col gap-3">
+      <section aria-label={t('Cviky v rutine')} className="mt-6 flex flex-col gap-3">
         {items.map((x, i) => {
           const f = fieldsOf(x.exercise.type)
           return (
             <article key={x.key} className="rounded-lg bg-surface p-3 shadow-card">
               <div className="mb-2 flex items-start gap-1">
-                <h3 className="min-w-0 flex-1 break-words py-2 text-base font-semibold">{x.exercise.name}</h3>
-                <button type="button" aria-label={'Posunúť nahor: ' + x.exercise.name} disabled={i === 0} onClick={() => move(i, -1)} className="flex size-11 items-center justify-center rounded-md text-muted disabled:opacity-30">
+                <h3 className="min-w-0 flex-1 break-words py-2 text-base font-semibold">{exName(x.exercise.name)}</h3>
+                <button type="button" aria-label={t('Posunúť nahor: ') + exName(x.exercise.name)} disabled={i === 0} onClick={() => move(i, -1)} className="flex size-11 items-center justify-center rounded-md text-muted disabled:opacity-30">
                   <ArrowUp className="size-5" aria-hidden />
                 </button>
-                <button type="button" aria-label={'Posunúť nadol: ' + x.exercise.name} disabled={i === items.length - 1} onClick={() => move(i, 1)} className="flex size-11 items-center justify-center rounded-md text-muted disabled:opacity-30">
+                <button type="button" aria-label={t('Posunúť nadol: ') + exName(x.exercise.name)} disabled={i === items.length - 1} onClick={() => move(i, 1)} className="flex size-11 items-center justify-center rounded-md text-muted disabled:opacity-30">
                   <ArrowDown className="size-5" aria-hidden />
                 </button>
                 <button
                   type="button"
-                  aria-label={'Odstrániť cvik ' + x.exercise.name}
+                  aria-label={t('Odstrániť cvik ') + exName(x.exercise.name)}
                   onClick={() => {
                     setItems((xs) => xs.filter((y) => y.key !== x.key))
                     touch()
@@ -283,8 +283,8 @@ export function RoutineEditor() {
               <div className="mb-1 grid items-center gap-2 px-0.5 text-xs font-medium text-muted" style={{ gridTemplateColumns: gridOf(f) }}>
                 <span className="text-center">#</span>
                 {f.weight && <span className="text-center">{unit}</span>}
-                {f.reps && <span className="col-span-1 text-center">Opak. od – do</span>}
-                {f.duration && <span className="text-center">Čas</span>}
+                {f.reps && <span className="col-span-1 text-center">{t('Opak. od – do')}</span>}
+                {f.duration && <span className="text-center">{t('Čas')}</span>}
                 <span />
               </div>
               <ul className="flex flex-col gap-1.5">
@@ -296,7 +296,7 @@ export function RoutineEditor() {
                     <li key={s.key} className="grid items-center gap-2" style={{ gridTemplateColumns: gridOf(f) }}>
                       <button
                         type="button"
-                        aria-label={'Séria ' + (n + 1) + ', typ: ' + typeName[s.type] + '. Ťuknutím zmeníš typ.'}
+                        aria-label={t('Séria {n}, typ: {type}. Ťuknutím zmeníš typ.', { n: n + 1, type: t(typeName[s.type]) })}
                         onClick={() => patchSet(x.key, s.key, { type: SET_TYPES[(SET_TYPES.indexOf(s.type) + 1) % SET_TYPES.length] })}
                         className={['tnum h-11 rounded-sm text-base font-semibold', s.type === 'normal' ? 'bg-surface-2' : 'bg-accent-soft text-accent'].join(' ')}
                       >
@@ -306,7 +306,7 @@ export function RoutineEditor() {
                         <input
                           type="text"
                           inputMode="decimal"
-                          aria-label={'Váha, séria ' + (n + 1) + ', ' + unit}
+                          aria-label={t('Váha, séria ') + (n + 1) + ', ' + unit}
                           placeholder="—"
                           value={s.weight}
                           onChange={(e) => patchSet(x.key, s.key, { weight: sanitize(e.target.value, 'decimal') })}
@@ -318,7 +318,7 @@ export function RoutineEditor() {
                           <input
                             type="text"
                             inputMode="numeric"
-                            aria-label={'Opakovania od, séria ' + (n + 1)}
+                            aria-label={t('Opakovania od, séria ') + (n + 1)}
                             placeholder="—"
                             value={s.min}
                             onChange={(e) => patchSet(x.key, s.key, { min: sanitize(e.target.value, 'numeric').slice(0, 3) })}
@@ -328,7 +328,7 @@ export function RoutineEditor() {
                           <input
                             type="text"
                             inputMode="numeric"
-                            aria-label={'Opakovania do, séria ' + (n + 1) + ', nepovinné'}
+                            aria-label={t('Opakovania do, séria ') + (n + 1) + t(', nepovinné')}
                             placeholder="—"
                             value={s.max}
                             onChange={(e) => patchSet(x.key, s.key, { max: sanitize(e.target.value, 'numeric').slice(0, 3) })}
@@ -340,7 +340,7 @@ export function RoutineEditor() {
                         <input
                           type="text"
                           inputMode="numeric"
-                          aria-label={'Čas, séria ' + (n + 1)}
+                          aria-label={t('Čas, séria ') + (n + 1)}
                           placeholder="1:00"
                           value={s.time}
                           onChange={(e) => patchSet(x.key, s.key, { time: sanitize(e.target.value, 'time') })}
@@ -349,7 +349,7 @@ export function RoutineEditor() {
                       )}
                       <button
                         type="button"
-                        aria-label={'Odstrániť sériu ' + (n + 1)}
+                        aria-label={t('Odstrániť sériu ') + (n + 1)}
                         disabled={x.sets.length <= 1}
                         onClick={() => patchEx(x.key, { sets: x.sets.filter((y) => y.key !== s.key) })}
                         className="flex size-11 items-center justify-center rounded-md text-muted disabled:opacity-30"
@@ -368,17 +368,16 @@ export function RoutineEditor() {
                   patchEx(x.key, { sets: [...x.sets, { ...last, key: key(), type: last.type === 'warm_up' ? 'normal' : last.type }] })
                 }}
               >
-                <Plus className="size-4" aria-hidden /> Pridať sériu
-              </Button>
+                <Plus className="size-4" aria-hidden />{' '}{t('Pridať sériu')}</Button>
               <div className="mt-3 grid grid-cols-[120px_minmax(0,1fr)] gap-2">
                 <Field
-                  label="Oddych"
+                  label={t('Oddych')}
                   placeholder="1:30"
                   inputMode="numeric"
                   value={x.rest}
                   onChange={(e) => patchEx(x.key, { rest: sanitize(e.target.value, 'time') })}
                 />
-                <Field label="Poznámka k cviku" value={x.notes} maxLength={200} autoComplete="off" onChange={(e) => patchEx(x.key, { notes: e.target.value })} />
+                <Field label={t('Poznámka k cviku')} value={x.notes} maxLength={200} autoComplete="off" onChange={(e) => patchEx(x.key, { notes: e.target.value })} />
               </div>
             </article>
           )
@@ -389,23 +388,15 @@ export function RoutineEditor() {
           </p>
         )}
         <Button variant="secondary" size="lg" onClick={() => setPicking(true)}>
-          <Plus className="size-4" aria-hidden /> Pridať cvik
-        </Button>
-        <p className="text-sm text-muted">
-          Ťuknutím na číslo série zmeníš jej typ: Z zahrievacia, D drop, F do zlyhania. Opakovania môžeš zadať ako rozsah (napr. 6 – 8); pri
-          odškrtnutí prázdnej série sa použije dolná hranica. Prázdny oddych znamená predvolený z profilu.
-        </p>
+          <Plus className="size-4" aria-hidden />{' '}{t('Pridať cvik')}</Button>
+        <p className="text-sm text-muted">{t('Ťuknutím na číslo série zmeníš jej typ: Z zahrievacia, D drop, F do zlyhania. Opakovania môžeš zadať ako rozsah (napr. 6 – 8); pri odškrtnutí prázdnej série sa použije dolná hranica. Prázdny oddych znamená predvolený z profilu.')}</p>
       </section>
 
-      <BottomSheet open={confirmLeave} onClose={() => setConfirmLeave(false)} title="Zahodiť zmeny?">
-        <p className="mb-4 text-muted">Rutina nie je uložená. Ak odídeš, zmeny sa stratia.</p>
+      <BottomSheet open={confirmLeave} onClose={() => setConfirmLeave(false)} title={t('Zahodiť zmeny?')}>
+        <p className="mb-4 text-muted">{t('Rutina nie je uložená. Ak odídeš, zmeny sa stratia.')}</p>
         <div className="flex flex-col gap-2">
-          <Button variant="danger" size="lg" onClick={() => navigate('/training')}>
-            Zahodiť zmeny
-          </Button>
-          <Button variant="secondary" size="lg" onClick={() => setConfirmLeave(false)}>
-            Pokračovať v úprave
-          </Button>
+          <Button variant="danger" size="lg" onClick={() => navigate('/training')}>{t('Zahodiť zmeny')}</Button>
+          <Button variant="secondary" size="lg" onClick={() => setConfirmLeave(false)}>{t('Pokračovať v úprave')}</Button>
         </div>
       </BottomSheet>
     </main>

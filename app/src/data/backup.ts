@@ -1,6 +1,7 @@
 import { initData, setSetting } from './core'
 import { db, now } from './db'
 import type { Client, Exercise, Workout, WorkoutExercise, WorkoutSet } from './types'
+import { t } from '../i18n'
 
 /** Thrown for problems the screen should explain in words. `code` is stable. */
 export class BackupError extends Error {
@@ -74,7 +75,7 @@ function unb64(text: string): Uint8Array {
 
 async function deriveKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
   const subtle = globalThis.crypto?.subtle
-  if (!subtle) throw new BackupError('no_crypto', 'Šifrovanie tento prehliadač nepodporuje.')
+  if (!subtle) throw new BackupError('no_crypto', t('Šifrovanie tento prehliadač nepodporuje.'))
   const base = await subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey'])
   return subtle.deriveKey({ name: 'PBKDF2', salt: salt as BufferSource, iterations, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 }
@@ -129,36 +130,36 @@ export async function parseBackup(text: string, passphrase?: string): Promise<Ba
   try {
     obj = JSON.parse(text)
   } catch {
-    throw new BackupError('not_json', 'Súbor nie je záloha z tejto appky.')
+    throw new BackupError('not_json', t('Súbor nie je záloha z tejto appky.'))
   }
   if (isRow(obj) && obj.format === ENCRYPTED_FORMAT) {
-    if (!passphrase) throw new BackupError('needs_passphrase', 'Záloha je šifrovaná, zadaj heslo.')
+    if (!passphrase) throw new BackupError('needs_passphrase', t('Záloha je šifrovaná, zadaj heslo.'))
     if (typeof obj.salt !== 'string' || typeof obj.iv !== 'string' || typeof obj.data !== 'string' || typeof obj.iterations !== 'number' || obj.iterations < 1 || obj.iterations > 5_000_000)
-      throw new BackupError('corrupt', 'Súbor zálohy je poškodený.')
+      throw new BackupError('corrupt', t('Súbor zálohy je poškodený.'))
     try {
       const key = await deriveKey(passphrase, unb64(obj.salt), obj.iterations)
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(obj.iv) as BufferSource }, key, unb64(obj.data) as BufferSource)
       obj = JSON.parse(new TextDecoder().decode(plain))
     } catch (e) {
       if (e instanceof BackupError) throw e
-      throw new BackupError('wrong_passphrase', 'Heslo nesedí, alebo je súbor poškodený.')
+      throw new BackupError('wrong_passphrase', t('Heslo nesedí, alebo je súbor poškodený.'))
     }
   }
-  if (!isRow(obj) || obj.format !== BACKUP_FORMAT) throw new BackupError('not_backup', 'Súbor nie je záloha z tejto appky.')
+  if (!isRow(obj) || obj.format !== BACKUP_FORMAT) throw new BackupError('not_backup', t('Súbor nie je záloha z tejto appky.'))
   if (typeof obj.version !== 'number' || typeof obj.schema !== 'number' || obj.version > FILE_VERSION || obj.schema > SCHEMA_VERSION)
-    throw new BackupError('too_new', 'Záloha je z novšej verzie appky. Najprv appku aktualizuj.')
-  if (!isRow(obj.tables)) throw new BackupError('corrupt', 'Súbor zálohy je poškodený.')
+    throw new BackupError('too_new', t('Záloha je z novšej verzie appky. Najprv appku aktualizuj.'))
+  if (!isRow(obj.tables)) throw new BackupError('corrupt', t('Súbor zálohy je poškodený.'))
 
   const tables = {} as Record<TableName, Row[]>
-  for (const t of TABLES) {
-    const rows = obj.tables[t] ?? []
+  for (const tbl of TABLES) {
+    const rows = obj.tables[tbl] ?? []
     // Backups from before client credit have no payments table: that is fine, it is empty
-    if (!Array.isArray(rows) || !rows.every(isRow)) throw new BackupError('corrupt', 'Súbor zálohy je poškodený.')
-    const key = t === 'settings' ? 'key' : 'id'
-    if (!rows.every((r) => typeof r[key] === 'string' && r[key] !== '')) throw new BackupError('corrupt', 'Súbor zálohy je poškodený.')
-    tables[t] = rows
+    if (!Array.isArray(rows) || !rows.every(isRow)) throw new BackupError('corrupt', t('Súbor zálohy je poškodený.'))
+    const key = tbl === 'settings' ? 'key' : 'id'
+    if (!rows.every((r) => typeof r[key] === 'string' && r[key] !== '')) throw new BackupError('corrupt', t('Súbor zálohy je poškodený.'))
+    tables[tbl] = rows
   }
-  if (!tables.clients.some((c) => c.is_self === true)) throw new BackupError('corrupt', 'V zálohe chýba tvoj vlastný profil.')
+  if (!tables.clients.some((c) => c.is_self === true)) throw new BackupError('corrupt', t('V zálohe chýba tvoj vlastný profil.'))
   // Older layouts lack the fields added later: fill them in, as the database upgrade does
   for (const c of tables.clients) if (c.session_price_cents === undefined) c.session_price_cents = null
   for (const w of tables.workouts) if (w.price_cents === undefined) w.price_cents = 0
@@ -240,7 +241,8 @@ async function planMerge(backup: BackupFile): Promise<{ add: Record<TableName, R
 export async function previewImport(backup: BackupFile, mode: ImportMode): Promise<ImportPreview> {
   const plan = mode === 'merge' ? await planMerge(backup) : null
   const lines = []
-  for (const { table, label } of COUNTED) {
+  for (const { table, label: labelSk } of COUNTED) {
+    const label = t(labelSk)
     lines.push({
       label,
       incoming: backup.tables[table].length,
@@ -291,7 +293,7 @@ export async function buildCsv(clientId: string | null): Promise<string> {
   const clients = new Map((await db.clients.toArray()).map((c: Client) => [c.id, c]))
   const exercises = new Map((await db.exercises.toArray()).map((e: Exercise) => [e.id, e]))
   const workouts = (await db.workouts.where('status').equals('done').toArray()).filter((w: Workout) => clientId == null || w.client_id === clientId).sort((a, b) => a.started_at - b.started_at)
-  const head = ['Klient', 'Dátum', 'Začiatok', 'Tréning', 'Cvik', 'Séria', 'Typ série', 'Váha (kg)', 'Opakovania', 'Čas (s)', 'RPE', 'Poznámka k cviku']
+  const head = ['Klient', 'Dátum', 'Začiatok', 'Tréning', 'Cvik', 'Séria', 'Typ série', 'Váha (kg)', 'Opakovania', 'Čas (s)', 'RPE', 'Poznámka k cviku'].map((h) => t(h))
   const lines = [head.join(';')]
   for (const w of workouts) {
     const wes = (await db.workout_exercises.where('workout_id').equals(w.id).toArray()).sort((a: WorkoutExercise, b: WorkoutExercise) => a.position - b.position)
@@ -308,7 +310,7 @@ export async function buildCsv(clientId: string | null): Promise<string> {
             csvText(w.title),
             csvText(exercises.get(we.exercise_id)?.name ?? ''),
             String(i + 1),
-            SET_TYPE_SK[s.set_type] ?? s.set_type,
+            t(SET_TYPE_SK[s.set_type] ?? s.set_type),
             csvNum(s.weight_kg),
             csvNum(s.reps),
             csvNum(s.duration_s),

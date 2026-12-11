@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 export type Point = { label: string; value: number; pr?: boolean }
 
 /**
@@ -9,7 +10,7 @@ export function LineChart({ points, unit, summary }: { points: Point[]; unit: st
   const H = 150
   const pad = { l: 36, r: 12, t: 12, b: 22 }
   if (points.length === 0) {
-    return <p className="rounded-md bg-surface-2 p-4 text-sm text-muted">V tomto období nie sú žiadne dáta.</p>
+    return <p className="rounded-md bg-surface-2 p-4 text-sm text-muted">{t('V tomto období nie sú žiadne dáta.')}</p>
   }
   const values = points.map((p) => p.value)
   let lo = Math.min(...values)
@@ -47,7 +48,7 @@ export function LineChart({ points, unit, summary }: { points: Point[]; unit: st
         )}
       </svg>
       <details className="no-print mt-1 text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 text-accent">Zobraziť tabuľku</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-accent">{t('Zobraziť tabuľku')}</summary>
         <table className="tnum w-full text-left">
           <tbody>
             {points.map((p, i) => (

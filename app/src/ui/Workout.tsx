@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Button } from './Button'
 import { NumberInput } from './Inputs'
 import type { Draft } from './Inputs'
+import { decimalMark, t } from '../i18n'
 
 export function Badge({
   tone = 'neutral',
@@ -29,8 +30,7 @@ export function Badge({
 export function PrBadge() {
   return (
     <Badge tone="pr">
-      <Trophy className="size-3" aria-hidden /> PR
-    </Badge>
+      <Trophy className="size-3" aria-hidden />{' '}{t('PR')}</Badge>
   )
 }
 
@@ -49,20 +49,20 @@ export const SET_TYPES: SetType[] = ['normal', 'warm_up', 'drop', 'failure']
 /** Four choices in two columns, each a real radio so a screen reader announces the state. */
 export function SetTypePicker({ value, onPick }: { value: SetType; onPick: (t: SetType) => void }) {
   return (
-    <div role="radiogroup" aria-label="Typ série" className="grid grid-cols-2 gap-2">
-      {SET_TYPES.map((t) => (
+    <div role="radiogroup" aria-label={t('Typ série')} className="grid grid-cols-2 gap-2">
+      {SET_TYPES.map((ty) => (
         <button
-          key={t}
+          key={ty}
           type="button"
           role="radio"
-          aria-checked={t === value}
-          onClick={() => onPick(t)}
+          aria-checked={ty === value}
+          onClick={() => onPick(ty)}
           className={[
             'min-h-12 rounded-md px-2 text-base font-medium',
-            t === value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
+            ty === value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
           ].join(' ')}
         >
-          {typeChoice[t]}
+          {t(typeChoice[ty])}
         </button>
       ))}
     </div>
@@ -118,7 +118,7 @@ export function SetRow({
   onToggle,
   onMenu,
 }: SetRowProps) {
-  const label = typeName[type] + ' ' + position
+  const label = t(typeName[type]) + ' ' + position
   const letter = typeLetter[type]
   return (
     <div
@@ -133,18 +133,18 @@ export function SetRow({
       <button
         type="button"
         onClick={onMenu}
-        aria-label={label + ', možnosti'}
+        aria-label={label + t(', možnosti')}
         className="tnum flex size-8 items-center justify-center rounded-sm text-sm font-semibold text-muted"
       >
         {letter || position}
       </button>
-      <span className="tnum truncate text-xs text-muted" aria-label={previous ? 'Minule ' + previous : 'Minule nič'}>
+      <span className="tnum truncate text-xs text-muted" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
         {previous ?? '-'}
       </span>
       {usesWeight && !time && (
         <NumberInput
           draft={weight}
-          label={'Váha, ' + label + ', ' + unit}
+          label={t('Váha, ') + label + ', ' + unit}
           placeholder={weightPlaceholder}
           done={done}
           invalid={invalid === 'weight'}
@@ -154,7 +154,7 @@ export function SetRow({
         <NumberInput
           draft={time}
           kind="time"
-          label={'Čas, ' + label + ', minúty a sekundy'}
+          label={t('Čas, ') + label + t(', minúty a sekundy')}
           placeholder={timePlaceholder ?? '0:00'}
           done={done}
           invalid={invalid === 'time'}
@@ -163,7 +163,7 @@ export function SetRow({
         <NumberInput
           draft={reps}
           kind="numeric"
-          label={'Opakovania, ' + label}
+          label={t('Opakovania, ') + label}
           placeholder={repsPlaceholder}
           done={done}
           invalid={invalid === 'reps'}
@@ -173,7 +173,7 @@ export function SetRow({
         type="button"
         role="checkbox"
         aria-checked={done}
-        aria-label={'Hotovo, ' + label}
+        aria-label={t('Hotovo, ') + label}
         onClick={onToggle}
         className={[
           'flex size-11 items-center justify-center rounded-md border-2 transition',
@@ -185,7 +185,7 @@ export function SetRow({
       {(pr || rpe != null) && (
         <span className="col-span-full -mt-1 mb-1 flex gap-1 pl-9">
           {pr && <PrBadge />}
-          {rpe != null && <Badge tone="neutral">RPE {String(rpe).replace('.', ',')}</Badge>}
+          {rpe != null && <Badge tone="neutral">{t('RPE {p0}', { p0: String(rpe).replace('.', decimalMark()) })}</Badge>}
         </span>
       )}
     </div>
@@ -218,7 +218,7 @@ export function ExerciseCard({
         <button
           type="button"
           onClick={onMenu}
-          aria-label={'Možnosti, ' + name}
+          aria-label={t('Možnosti, ') + name}
           className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted"
         >
           <MoreHorizontal className="size-5" aria-hidden />
@@ -226,16 +226,15 @@ export function ExerciseCard({
       </header>
       {note && <p className="mb-2 text-sm text-muted">{note}</p>}
       <div className={['mb-1 grid gap-1.5 px-1.5 text-xs font-medium text-muted', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
-        <span>Séria</span>
-        <span>Minule</span>
+        <span>{t('Séria')}</span>
+        <span>{t('Minule')}</span>
         {usesWeight && !timed && <span className="text-center">{unit}</span>}
-        <span className="text-center">{timed ? 'Čas' : 'Opak.'}</span>
+        <span className="text-center">{timed ? t('Čas') : t('Opak.')}</span>
         <span />
       </div>
       <div className="flex flex-col gap-1">{children}</div>
       <Button variant="secondary" className="mt-2 w-full" onClick={onAddSet}>
-        <Plus className="size-4" aria-hidden /> Pridať sériu
-      </Button>
+        <Plus className="size-4" aria-hidden />{' '}{t('Pridať sériu')}</Button>
     </section>
   )
 }
@@ -276,16 +275,16 @@ export function RestTimerBar({
   const left = (endsAt - Date.now()) / 1000
   const over = left <= 0
   return (
-    <div role="timer" aria-label="Časovač oddychu" className="flex min-h-14 items-center gap-1 rounded-lg bg-accent-soft pl-4 pr-1 text-accent shadow-pop">
-      <span className="tnum text-xl font-bold">{over ? 'Oddych skončil' : formatClock(Math.ceil(left))}</span>
+    <div role="timer" aria-label={t('Časovač oddychu')} className="flex min-h-14 items-center gap-1 rounded-lg bg-accent-soft pl-4 pr-1 text-accent shadow-pop">
+      <span className="tnum text-xl font-bold">{over ? t('Oddych skončil') : formatClock(Math.ceil(left))}</span>
       <span className="flex-1" />
-      <Button variant="ghost" size="icon" aria-label="Skrátiť oddych o 15 sekúnd" onClick={() => onAdd(-15)}>
+      <Button variant="ghost" size="icon" aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>
         -15
       </Button>
-      <Button variant="ghost" size="icon" aria-label="Predĺžiť oddych o 15 sekúnd" onClick={() => onAdd(15)}>
+      <Button variant="ghost" size="icon" aria-label={t('Predĺžiť oddych o 15 sekúnd')} onClick={() => onAdd(15)}>
         +15
       </Button>
-      <Button variant="ghost" size="icon" aria-label="Preskočiť oddych" onClick={onSkip}>
+      <Button variant="ghost" size="icon" aria-label={t('Preskočiť oddych')} onClick={onSkip}>
         <SkipForward className="size-5" aria-hidden />
       </Button>
     </div>
@@ -295,7 +294,7 @@ export function RestTimerBar({
 export function RpePicker({ value, onPick }: { value?: number; onPick: (v: number) => void }) {
   const values = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
   return (
-    <div role="radiogroup" aria-label="RPE" className="grid grid-cols-5 gap-2">
+    <div role="radiogroup" aria-label={t('RPE')} className="grid grid-cols-5 gap-2">
       {values.map((v) => (
         <button
           key={v}
@@ -309,7 +308,7 @@ export function RpePicker({ value, onPick }: { value?: number; onPick: (v: numbe
           ].join(' ')}
           style={{ boxShadow: 'inset 0 -4px 0 var(--rpe-' + Math.floor(v) + ')' }}
         >
-          {String(v).replace('.', ',')}
+          {String(v).replace('.', decimalMark())}
         </button>
       ))}
     </div>

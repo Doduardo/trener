@@ -2,13 +2,14 @@ import { useRef, useState } from 'react'
 import { supabase } from '../sync/supabase'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Inputs'
+import { t } from '../i18n'
 
 /** What to say about a failed sign-in, in words a person can act on. */
 function why(error: { message: string; status?: number }): string {
-  if (/fetch|network|load failed|timeout/i.test(error.message)) return 'Bez internetu sa prihlásiť nedá.'
-  if (error.status === 429 || /rate limit/i.test(error.message)) return 'Príliš veľa pokusov. Skús to o chvíľu.'
-  if (error.status === 400 || /invalid login|credentials/i.test(error.message)) return 'E-mail alebo heslo nesedí.'
-  return 'Prihlásenie sa nepodarilo. Skús to znova.'
+  if (/fetch|network|load failed|timeout/i.test(error.message)) return t('Bez internetu sa prihlásiť nedá.')
+  if (error.status === 429 || /rate limit/i.test(error.message)) return t('Príliš veľa pokusov. Skús to o chvíľu.')
+  if (error.status === 400 || /invalid login|credentials/i.test(error.message)) return t('E-mail alebo heslo nesedí.')
+  return t('Prihlásenie sa nepodarilo. Skús to znova.')
 }
 
 /** The only way in: an account made by the owner. There is no sign-up here. */
@@ -29,7 +30,7 @@ export function Login() {
       const { error: err } = await supabase().auth.signInWithPassword({ email: email.trim(), password })
       if (err) setError(why(err))
     } catch {
-      setError('Bez internetu sa prihlásiť nedá.')
+      setError(t('Bez internetu sa prihlásiť nedá.'))
     } finally {
       latch.current = false
       setBusy(false)
@@ -38,12 +39,12 @@ export function Login() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10">
-      <h1 className="mb-1 text-2xl font-bold">Séria</h1>
-      <p className="mb-6 text-muted">Prihlás sa do svojho účtu.</p>
+      <h1 className="mb-1 text-2xl font-bold">{t('Séria')}</h1>
+      <p className="mb-6 text-muted">{t('Prihlás sa do svojho účtu.')}</p>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <Field label="E-mail" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <Field label={t('E-mail')} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Field
-          label="Heslo"
+          label={t('Heslo')}
           type="password"
           autoComplete="current-password"
           value={password}
@@ -51,11 +52,9 @@ export function Login() {
           error={error}
           required
         />
-        <Button type="submit" size="lg" loading={busy} disabled={!email.trim() || !password}>
-          Prihlásiť sa
-        </Button>
+        <Button type="submit" size="lg" loading={busy} disabled={!email.trim() || !password}>{t('Prihlásiť sa')}</Button>
       </form>
-      <p className="mt-6 text-sm text-muted">Účet sa nedá vytvoriť v appke. Ak si zabudol heslo, zmeníš ho v správe projektu.</p>
+      <p className="mt-6 text-sm text-muted">{t('Účet sa nedá vytvoriť v appke. Ak si zabudol heslo, zmeníš ho v správe projektu.')}</p>
     </main>
   )
 }

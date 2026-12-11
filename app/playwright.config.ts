@@ -9,11 +9,11 @@ export default defineConfig({
   fullyParallel: true,
   retries: 0,
   reporter: [['list']],
-  use: { ...devices['Pixel 7'], trace: 'retain-on-failure', serviceWorkers: 'allow' },
+  use: { ...devices['Pixel 7'], locale: 'sk-SK', trace: 'retain-on-failure', serviceWorkers: 'allow' },
   projects: [
     { name: 'phone', testIgnore: /sync\.spec/, use: { browserName: 'chromium', baseURL: 'http://localhost:4179' } },
     // Safari's engine (WebKit) on an iPhone 13: needs `npx playwright install webkit` once
-    { name: 'iphone', testIgnore: /sync\.spec/, use: { ...devices['iPhone 13'], baseURL: 'http://localhost:4179' } },
+    { name: 'iphone', testIgnore: /sync\.spec/, use: { ...devices['iPhone 13'], locale: 'sk-SK', baseURL: 'http://localhost:4179' } },
     { name: 'signed-in', testMatch: /sync\.spec/, use: { browserName: 'chromium', baseURL: 'http://localhost:4180' } },
   ],
   webServer: [

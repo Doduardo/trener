@@ -8,6 +8,7 @@ import { clientBoard, coachOverview, todayForAll, upcomingForAll } from './data/
 import { getAgenda } from './data/plans'
 import { listRoutines } from './data/routines'
 import { getActiveWorkout, startFromWorkout, startWorkout, WorkoutError } from './data/workouts'
+import { t } from './i18n'
 
 /** undefined while loading, null when no workout is in progress. */
 export function useActiveWorkout() {
@@ -52,8 +53,8 @@ export function useStartRoutine(clientId: string | undefined) {
       setBusy(false)
       setError(
         e instanceof WorkoutError && e.code === 'already_active'
-          ? 'Už prebieha iný tréning. Dokonči ho alebo ho zahoď.'
-          : 'Tréning sa nepodarilo spustiť. Skús to znova.',
+          ? t('Už prebieha iný tréning. Dokonči ho alebo ho zahoď.')
+          : t('Tréning sa nepodarilo spustiť. Skús to znova.'),
       )
     }
   }
@@ -84,8 +85,8 @@ export function useStartFor() {
       setBusy(false)
       setError(
         e instanceof WorkoutError && e.code === 'already_active'
-          ? 'Už prebieha iný tréning. Dokonči ho alebo ho zahoď.'
-          : 'Tréning sa nepodarilo spustiť. Skús to znova.',
+          ? t('Už prebieha iný tréning. Dokonči ho alebo ho zahoď.')
+          : t('Tréning sa nepodarilo spustiť. Skús to znova.'),
       )
     }
   }

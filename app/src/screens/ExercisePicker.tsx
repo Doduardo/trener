@@ -13,6 +13,8 @@ import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState } from '../ui/Chrome'
 import { ExerciseForm } from '../ui/ExerciseForm'
 import { Field } from '../ui/Inputs'
+import { t } from '../i18n'
+import { exName, muscleLabel, equipLabel } from '../i18n/exercises'
 
 /**
  * The exercise library with search and filters. With `picking` on, exercises can be ticked and
@@ -21,7 +23,7 @@ import { Field } from '../ui/Inputs'
 export function ExerciseBrowser({
   picking,
   title,
-  confirmLabel = 'Pridať',
+  confirmLabel = t('Pridať'),
   onConfirm,
   onCancel,
 }: {
@@ -56,26 +58,23 @@ export function ExerciseBrowser({
         <h1 className="text-xl font-bold">{title}</h1>
         <div className="flex items-center gap-1">
           <Button variant="secondary" onClick={() => setForm({ mode: 'new', name: '' })}>
-            <Plus className="size-4" aria-hidden /> Vlastný
-          </Button>
+            <Plus className="size-4" aria-hidden />{' '}{t('Vlastný')}</Button>
           {onCancel && (
-            <Button variant="ghost" onClick={onCancel}>
-              Zrušiť
-            </Button>
+            <Button variant="ghost" onClick={onCancel}>{t('Zrušiť')}</Button>
           )}
         </div>
       </header>
 
       <Field
-        label="Hľadať cvik"
+        label={t('Hľadať cvik')}
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Napríklad drep alebo tlak"
+        placeholder={t('Napríklad drep alebo tlak')}
         autoComplete="off"
       />
 
-      <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-2" role="group" aria-label="Svalová skupina">
+      <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-2" role="group" aria-label={t('Svalová skupina')}>
         {MUSCLES.map((m) => {
           const on = muscle === m
           return (
@@ -89,7 +88,7 @@ export function ExerciseBrowser({
                 on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
               ].join(' ')}
             >
-              {m}
+              {muscleLabel(m)}
             </button>
           )
         })}
@@ -102,11 +101,10 @@ export function ExerciseBrowser({
       {list && list.length === 0 ? (
         <EmptyState
           icon={<SearchX className="size-10" />}
-          text="Žiadny cvik nezodpovedá hľadaniu. Skús kratší názov alebo zruš filter svalovej skupiny."
+          text={t('Žiadny cvik nezodpovedá hľadaniu. Skús kratší názov alebo zruš filter svalovej skupiny.')}
           action={
             <Button onClick={() => setForm({ mode: 'new', name: query.trim() })}>
-              <Plus className="size-4" aria-hidden /> Vytvoriť vlastný cvik
-            </Button>
+              <Plus className="size-4" aria-hidden />{' '}{t('Vytvoriť vlastný cvik')}</Button>
           }
         />
       ) : (
@@ -116,11 +114,11 @@ export function ExerciseBrowser({
             const body = (
               <>
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="block break-words text-base font-medium">{e.name}</span>
+                  <span className="block break-words text-base font-medium">{exName(e.name)}</span>
                   <span className="block text-sm text-muted">
-                    {e.muscle_primary} · {e.equipment}
-                    {fieldsOf(e.type).duration && ' · na čas'}
-                    {e.is_custom && ' · vlastný'}
+                    {muscleLabel(e.muscle_primary)} · {equipLabel(e.equipment)}
+                    {fieldsOf(e.type).duration && t(' · na čas')}
+                    {e.is_custom && t(' · vlastný')}
                   </span>
                 </span>
                 {picking && (
@@ -154,7 +152,7 @@ export function ExerciseBrowser({
                 {e.is_custom && (
                   <button
                     type="button"
-                    aria-label={'Upraviť cvik ' + e.name}
+                    aria-label={t('Upraviť cvik ') + exName(e.name)}
                     onClick={() => setForm({ mode: 'edit', exercise: e })}
                     className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted"
                   >
@@ -177,11 +175,11 @@ export function ExerciseBrowser({
           </Button>
         </div>
       )}
-      <BottomSheet open={form != null} onClose={() => setForm(null)} title={form?.mode === 'edit' ? 'Upraviť cvik' : 'Vlastný cvik'}>
+      <BottomSheet open={form != null} onClose={() => setForm(null)} title={form?.mode === 'edit' ? t('Upraviť cvik') : t('Vlastný cvik')}>
         {form?.mode === 'new' && (
           <ExerciseForm
             initial={{ name: form.name }}
-            submitLabel="Vytvoriť cvik"
+            submitLabel={t('Vytvoriť cvik')}
             onSubmit={async (v) => {
               const id = await createExercise(v)
               if (picking) setSelected((cur) => [...cur, id])
@@ -195,7 +193,7 @@ export function ExerciseBrowser({
           <ExerciseForm
             initial={form.exercise}
             lockType
-            submitLabel="Uložiť"
+            submitLabel={t('Uložiť')}
             onSubmit={async (v) => {
               await updateExercise(form.exercise.id, v)
               setForm(null)
@@ -219,7 +217,7 @@ export function ExercisePicker() {
   return (
     <ExerciseBrowser
       picking={active != null}
-      title={active != null ? 'Pridať cviky' : 'Cviky'}
+      title={active != null ? t('Pridať cviky') : t('Cviky')}
       onCancel={active != null ? () => navigate('/workout', { replace: true }) : undefined}
       onConfirm={async (ids) => {
         if (!active) return

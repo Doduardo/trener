@@ -7,10 +7,11 @@ import { listClients } from '../data/clients'
 import { copyPlanToClients, deletePlan, dayOfItem, dayOfText, getPlan, MAX_WEEKS, PlanError, savePlan } from '../data/plans'
 import type { PlanItemDraft } from '../data/plans'
 import { useRoutines } from '../hooks'
-import { fmtDayMonth, plural, WEEKDAY_LONG, WEEKDAY_SHORT } from '../lib/format'
+import { fmtDayMonth, plural, weekdayLong, weekdayShort } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet } from '../ui/Chrome'
 import { Field, TextArea } from '../ui/Inputs'
+import { t } from '../i18n'
 
 /** Everything about a plan in one place: name, length, start, and what is trained on which day of which week. */
 export function PlanEditor() {
@@ -79,8 +80,8 @@ export function PlanEditor() {
   async function save() {
     if (!clientId || busy) return
     const next: typeof errors = {}
-    if (!name.trim()) next.name = 'Zadaj názov plánu.'
-    if (start && dayOfText(start) == null) next.start = 'Zadaj platný dátum.'
+    if (!name.trim()) next.name = t('Zadaj názov plánu.')
+    if (start && dayOfText(start) == null) next.start = t('Zadaj platný dátum.')
     setErrors(next)
     if (next.name || next.start) return
     setBusy(true)
@@ -96,11 +97,11 @@ export function PlanEditor() {
       })
       setDirty(false)
       setBusy(false)
-      if (id) setMessage('Plán uložený.')
+      if (id) setMessage(t('Plán uložený.'))
       else navigate('/plans/' + saved, { replace: true })
     } catch (e) {
       setBusy(false)
-      setErrors({ save: e instanceof PlanError ? 'Plán sa nepodarilo uložiť: skontroluj zadané hodnoty.' : 'Plán sa nepodarilo uložiť. Skús to znova.' })
+      setErrors({ save: e instanceof PlanError ? t('Plán sa nepodarilo uložiť: skontroluj zadané hodnoty.') : t('Plán sa nepodarilo uložiť. Skús to znova.') })
     }
   }
 
@@ -110,16 +111,16 @@ export function PlanEditor() {
   if (missing)
     return (
       <main className="pt-4">
-        <p className="mb-4">Tento plán neexistuje, možno bol zmazaný.</p>
-        <Button onClick={() => navigate('/clients', { replace: true })}>Späť na klientov</Button>
+        <p className="mb-4">{t('Tento plán neexistuje, možno bol zmazaný.')}</p>
+        <Button onClick={() => navigate('/clients', { replace: true })}>{t('Späť na klientov')}</Button>
       </main>
     )
-  if (!loaded || (clientId && client === undefined)) return <p className="pt-4 text-muted">Načítavam…</p>
+  if (!loaded || (clientId && client === undefined)) return <p className="pt-4 text-muted">{t('Načítavam…')}</p>
   if (!clientId || !client)
     return (
       <main className="pt-4">
-        <p className="mb-4">Chýba klient, pre ktorého plán vytváraš.</p>
-        <Button onClick={() => navigate('/clients', { replace: true })}>Späť na klientov</Button>
+        <p className="mb-4">{t('Chýba klient, pre ktorého plán vytváraš.')}</p>
+        <Button onClick={() => navigate('/clients', { replace: true })}>{t('Späť na klientov')}</Button>
       </main>
     )
 
@@ -128,21 +129,19 @@ export function PlanEditor() {
   return (
     <main className="pt-4">
       <header className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-1 bg-bg px-4 py-2">
-        <Button variant="ghost" size="icon" aria-label="Späť" onClick={back}>
+        <Button variant="ghost" size="icon" aria-label={t('Späť')} onClick={back}>
           <ChevronLeft className="size-6" aria-hidden />
         </Button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold">{id ? 'Plán' : 'Nový plán'}</h1>
-          <p className="truncate text-sm text-muted">{client.is_self ? 'Tvoj tréning' : client.name}</p>
+          <h1 className="truncate text-xl font-bold">{id ? t('Plán') : t('Nový plán')}</h1>
+          <p className="truncate text-sm text-muted">{client.is_self ? t('Tvoj tréning') : client.name}</p>
         </div>
-        <Button onClick={() => void save()} loading={busy}>
-          Uložiť
-        </Button>
+        <Button onClick={() => void save()} loading={busy}>{t('Uložiť')}</Button>
       </header>
 
       <div className="flex flex-col gap-3">
         <Field
-          label="Názov plánu"
+          label={t('Názov plánu')}
           value={name}
           maxLength={60}
           autoComplete="off"
@@ -154,36 +153,34 @@ export function PlanEditor() {
         />
 
         <div>
-          <p id="weeks-label" className="mb-1 text-sm font-medium">
-            Dĺžka plánu
-          </p>
+          <p id="weeks-label" className="mb-1 text-sm font-medium">{t('Dĺžka plánu')}</p>
           <div className="flex items-center gap-3" role="group" aria-labelledby="weeks-label">
-            <Button variant="secondary" size="icon" aria-label="O týždeň menej" disabled={weeks <= 1} onClick={() => (setWeeks(weeks - 1), touch())}>
+            <Button variant="secondary" size="icon" aria-label={t('O týždeň menej')} disabled={weeks <= 1} onClick={() => (setWeeks(weeks - 1), touch())}>
               <Minus className="size-5" aria-hidden />
             </Button>
             <span className="tnum min-w-24 text-center text-lg font-semibold" aria-live="polite">
               {weeks} {plural(weeks, 'týždeň', 'týždne', 'týždňov')}
             </span>
-            <Button variant="secondary" size="icon" aria-label="O týždeň viac" disabled={weeks >= MAX_WEEKS} onClick={() => (setWeeks(weeks + 1), touch())}>
+            <Button variant="secondary" size="icon" aria-label={t('O týždeň viac')} disabled={weeks >= MAX_WEEKS} onClick={() => (setWeeks(weeks + 1), touch())}>
               <Plus className="size-5" aria-hidden />
             </Button>
           </div>
-          {hidden > 0 && <p className="mt-1 text-sm text-muted">{hidden} {plural(hidden, 'tréning', 'tréningy', 'tréningov')} za koncom plánu sa neuloží.</p>}
+          {hidden > 0 && <p className="mt-1 text-sm text-muted">{t('{hidden} {plural} za koncom plánu sa neuloží.', { hidden, plural: plural(hidden, 'tréning', 'tréningy', 'tréningov') })}</p>}
         </div>
 
         <Field
-          label="Začiatok plánu"
+          label={t('Začiatok plánu')}
           type="date"
           value={start}
           error={errors.start}
-          helper="Prvý týždeň začína v pondelok toho týždňa. Bez dátumu je plán len rozpísaný a nezobrazuje sa v dnešnom tréningu."
+          helper={t('Prvý týždeň začína v pondelok toho týždňa. Bez dátumu je plán len rozpísaný a nezobrazuje sa v dnešnom tréningu.')}
           onChange={(e) => {
             setStart(e.target.value)
             touch()
           }}
         />
         <TextArea
-          label="Poznámka"
+          label={t('Poznámka')}
           value={notes}
           rows={2}
           maxLength={400}
@@ -194,11 +191,9 @@ export function PlanEditor() {
         />
       </div>
 
-      <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-muted">Týždne</h2>
+      <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-muted">{t('Týždne')}</h2>
       {routines.length === 0 && (
-        <p className="mb-3 rounded-lg bg-surface p-3 text-sm text-muted shadow-card">
-          {client.is_self ? 'Zatiaľ nemáš žiadnu rutinu.' : client.name + ' zatiaľ nemá žiadnu rutinu.'} Vytvor ju v časti Rutiny (v hornej lište prepni na tohto klienta) alebo skopíruj existujúcu.
-        </p>
+        <p className="mb-3 rounded-lg bg-surface p-3 text-sm text-muted shadow-card">{t('{p0} Vytvor ju v časti Rutiny (v hornej lište prepni na tohto klienta) alebo skopíruj existujúcu.', { p0: client.is_self ? t('Zatiaľ nemáš žiadnu rutinu.') : t('{name} zatiaľ nemá žiadnu rutinu.', { name: client.name }) })}</p>
       )}
       <ol className="flex flex-col gap-3">
         {Array.from({ length: weeks }, (_, w) => w + 1).map((week) => {
@@ -207,17 +202,16 @@ export function PlanEditor() {
             <li key={week} className="rounded-lg bg-surface p-3 shadow-card">
               <div className="mb-1 flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-baseline gap-2">
-                  <h3 className="font-semibold">Týždeň {week}</h3>
+                  <h3 className="font-semibold">{t('Týždeň {week}', { week })}</h3>
                   {first != null && <span className="text-sm text-muted">{fmtDayMonth(first)} – {fmtDayMonth(first + 6)}</span>}
                 </div>
                 {week < weeks && (
-                  <Button variant="ghost" className="min-h-9 px-2 text-sm" onClick={() => copyWeek(week)} aria-label={'Skopírovať týždeň ' + week + ' do týždňa ' + (week + 1)}>
-                    <Copy className="size-4" aria-hidden /> Do ďalšieho
-                  </Button>
+                  <Button variant="ghost" className="min-h-9 px-2 text-sm" onClick={() => copyWeek(week)} aria-label={t('Skopírovať týždeň ') + week + t(' do týždňa ') + (week + 1)}>
+                    <Copy className="size-4" aria-hidden />{' '}{t('Do ďalšieho')}</Button>
                 )}
               </div>
               <ul>
-                {WEEKDAY_SHORT.map((label, d) => {
+                {weekdayShort().map((label, d) => {
                   const weekday = d + 1
                   const list = here(week, weekday)
                   return (
@@ -225,13 +219,13 @@ export function PlanEditor() {
                       <button
                         type="button"
                         onClick={() => setCell({ week, weekday })}
-                        aria-label={WEEKDAY_LONG[d] + ', týždeň ' + week + (list.length ? ': ' + list.map((i) => routineName.get(i.routine_id) ?? '?').join(', ') : ': voľno') + '. Upraviť.'}
+                        aria-label={weekdayLong()[d] + t(', týždeň ') + week + (list.length ? ': ' + list.map((i) => routineName.get(i.routine_id) ?? '?').join(', ') : t(': voľno')) + t('. Upraviť.')}
                         className="flex min-h-11 w-full items-center gap-3 border-t border-border py-1 text-left"
                       >
                         <span className="w-7 shrink-0 text-sm font-semibold text-muted" aria-hidden>{label}</span>
                         <span className="flex min-w-0 flex-1 flex-wrap gap-1" aria-hidden>
                           {list.length === 0 ? (
-                            <span className="text-sm text-muted">voľno</span>
+                            <span className="text-sm text-muted">{t('voľno')}</span>
                           ) : (
                             list.map((i) => (
                               <span key={i.routine_id} className="max-w-full truncate rounded-sm bg-accent-soft px-2 py-0.5 text-sm font-medium text-accent">
@@ -264,27 +258,25 @@ export function PlanEditor() {
 
       {id && (
         <div className="mt-8 flex flex-col items-start gap-1">
-          <Button variant="secondary" onClick={() => (dirty ? setMessage('Najprv ulož zmeny plánu.') : setSheet('copy'))}>
-            <Copy className="size-4" aria-hidden /> Kopírovať klientom…
-          </Button>
+          <Button variant="secondary" onClick={() => (dirty ? setMessage(t('Najprv ulož zmeny plánu.')) : setSheet('copy'))}>
+            <Copy className="size-4" aria-hidden />{' '}{t('Kopírovať klientom…')}</Button>
           <Button variant="ghost" className="text-danger" onClick={() => setSheet('delete')}>
-            <Trash2 className="size-4" aria-hidden /> Zmazať plán
-          </Button>
+            <Trash2 className="size-4" aria-hidden />{' '}{t('Zmazať plán')}</Button>
         </div>
       )}
 
       <BottomSheet
         open={cell != null}
         onClose={() => setCell(null)}
-        title={cell ? WEEKDAY_LONG[cell.weekday - 1] + ' · týždeň ' + cell.week : ''}
+        title={cell ? weekdayLong()[cell.weekday - 1] + t(' · týždeň ') + cell.week : ''}
       >
         {cell && (
           <div className="flex flex-col gap-2">
             {routines.length === 0 ? (
-              <p className="text-muted">Najprv vytvor rutinu pre tohto klienta.</p>
+              <p className="text-muted">{t('Najprv vytvor rutinu pre tohto klienta.')}</p>
             ) : (
               <fieldset>
-                <legend className="mb-1 text-sm text-muted">Čo sa trénuje v tento deň</legend>
+                <legend className="mb-1 text-sm text-muted">{t('Čo sa trénuje v tento deň')}</legend>
                 {routines.map(({ routine, exerciseCount }) => (
                   <label key={routine.id} className="flex min-h-12 items-center gap-3">
                     <input
@@ -299,27 +291,21 @@ export function PlanEditor() {
                 ))}
               </fieldset>
             )}
-            <Button size="lg" onClick={() => setCell(null)}>
-              Hotovo
-            </Button>
+            <Button size="lg" onClick={() => setCell(null)}>{t('Hotovo')}</Button>
           </div>
         )}
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'leave'} onClose={() => setSheet(null)} title="Zahodiť zmeny?">
-        <p className="mb-4 text-muted">Plán nie je uložený. Ak odídeš, zmeny sa stratia.</p>
+      <BottomSheet open={sheet === 'leave'} onClose={() => setSheet(null)} title={t('Zahodiť zmeny?')}>
+        <p className="mb-4 text-muted">{t('Plán nie je uložený. Ak odídeš, zmeny sa stratia.')}</p>
         <div className="flex flex-col gap-2">
-          <Button variant="danger" size="lg" onClick={leave}>
-            Zahodiť zmeny
-          </Button>
-          <Button variant="secondary" size="lg" onClick={() => setSheet(null)}>
-            Pokračovať v úprave
-          </Button>
+          <Button variant="danger" size="lg" onClick={leave}>{t('Zahodiť zmeny')}</Button>
+          <Button variant="secondary" size="lg" onClick={() => setSheet(null)}>{t('Pokračovať v úprave')}</Button>
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'delete'} onClose={() => setSheet(null)} title="Zmazať plán?">
-        <p className="mb-4 text-muted">Zmizne rozpis plánu. Rutiny aj odtrénované tréningy zostanú.</p>
+      <BottomSheet open={sheet === 'delete'} onClose={() => setSheet(null)} title={t('Zmazať plán?')}>
+        <p className="mb-4 text-muted">{t('Zmizne rozpis plánu. Rutiny aj odtrénované tréningy zostanú.')}</p>
         <div className="flex flex-col gap-2">
           <Button
             variant="danger"
@@ -328,16 +314,12 @@ export function PlanEditor() {
               if (id) await deletePlan(id)
               leave()
             }}
-          >
-            Zmazať plán
-          </Button>
-          <Button variant="secondary" size="lg" onClick={() => setSheet(null)}>
-            Zrušiť
-          </Button>
+          >{t('Zmazať plán')}</Button>
+          <Button variant="secondary" size="lg" onClick={() => setSheet(null)}>{t('Zrušiť')}</Button>
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'copy'} onClose={() => setSheet(null)} title="Kopírovať plán klientom">
+      <BottomSheet open={sheet === 'copy'} onClose={() => setSheet(null)} title={t('Kopírovať plán klientom')}>
         {sheet === 'copy' && id && <CopyPlanForm planId={id} fromClient={clientId} onDone={() => setSheet(null)} />}
       </BottomSheet>
     </main>
@@ -352,22 +334,20 @@ function CopyPlanForm({ planId, fromClient, onDone }: { planId: string; fromClie
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
   const [done, setDone] = useState<string[] | null>(null)
-  if (clients === undefined) return <p className="text-muted">Načítavam…</p>
+  if (clients === undefined) return <p className="text-muted">{t('Načítavam…')}</p>
   if (done)
     return (
       <div className="flex flex-col gap-3">
-        <p role="status">Hotovo. Plán je skopírovaný: {done.join(', ')}. Každý má vlastný plán aj vlastné kópie rutín.</p>
-        <Button size="lg" onClick={onDone}>
-          Zavrieť
-        </Button>
+        <p role="status">{t('Hotovo. Plán je skopírovaný: {p0}. Každý má vlastný plán aj vlastné kópie rutín.', { p0: done.join(', ') })}</p>
+        <Button size="lg" onClick={onDone}>{t('Zavrieť')}</Button>
       </div>
     )
-  if (clients.length === 0) return <p className="text-muted">Nemáš žiadneho ďalšieho klienta. Najprv ho pridaj v časti Klienti.</p>
+  if (clients.length === 0) return <p className="text-muted">{t('Nemáš žiadneho ďalšieho klienta. Najprv ho pridaj v časti Klienti.')}</p>
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted">Klient dostane vlastný plán a kópie rutín, ktoré plán používa. Neskoršia úprava jednej kópie nezmení ostatné.</p>
+      <p className="text-sm text-muted">{t('Klient dostane vlastný plán a kópie rutín, ktoré plán používa. Neskoršia úprava jednej kópie nezmení ostatné.')}</p>
       <fieldset>
-        <legend className="sr-only">Komu kopírovať</legend>
+        <legend className="sr-only">{t('Komu kopírovať')}</legend>
         {clients.map((c) => (
           <label key={c.id} className="flex min-h-12 items-center gap-3">
             <input
@@ -376,11 +356,11 @@ function CopyPlanForm({ planId, fromClient, onDone }: { planId: string; fromClie
               checked={picked.includes(c.id)}
               onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((x) => x !== c.id))}
             />
-            <span className="min-w-0 truncate">{c.is_self ? c.name + ' (tvoj tréning)' : c.name}</span>
+            <span className="min-w-0 truncate">{c.is_self ? c.name + t(' (tvoj tréning)') : c.name}</span>
           </label>
         ))}
       </fieldset>
-      <Field label="Začiatok plánu (nepovinné)" type="date" value={start} onChange={(e) => setStart(e.target.value)} helper="Bez dátumu ho klient dostane nenaplánovaný." />
+      <Field label={t('Začiatok plánu (nepovinné)')} type="date" value={start} onChange={(e) => setStart(e.target.value)} helper={t('Bez dátumu ho klient dostane nenaplánovaný.')} />
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -397,14 +377,12 @@ function CopyPlanForm({ planId, fromClient, onDone }: { planId: string; fromClie
             await copyPlanToClients(planId, picked, start || null)
             setDone(clients.filter((c) => picked.includes(c.id)).map((c) => c.name))
           } catch {
-            setError('Kopírovanie sa nepodarilo a nič sa nezmenilo. Skús to znova.')
+            setError(t('Kopírovanie sa nepodarilo a nič sa nezmenilo. Skús to znova.'))
           } finally {
             setBusy(false)
           }
         }}
-      >
-        Kopírovať ({picked.length})
-      </Button>
+      >{t('Kopírovať ({length})', { length: picked.length })}</Button>
     </div>
   )
 }

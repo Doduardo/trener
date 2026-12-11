@@ -12,13 +12,15 @@ import { fmtDuration, fmtSetTime, fmtVolume, plural } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BarChart, LineChart } from '../ui/Charts'
 import { Field, SelectField } from '../ui/Inputs'
+import { decimalMark, lazyDate, t } from '../i18n'
+import { exName } from '../i18n/exercises'
 
 type Preset = '30' | '90' | 'year' | 'all' | 'custom'
 
-const longDate = new Intl.DateTimeFormat('sk-SK', { day: 'numeric', month: 'long', year: 'numeric' })
-const shortDate = new Intl.DateTimeFormat('sk-SK', { day: 'numeric', month: 'numeric' })
-const dayMonthYear = new Intl.DateTimeFormat('sk-SK', { day: 'numeric', month: 'numeric', year: '2-digit' })
-const monthYear = new Intl.DateTimeFormat('sk-SK', { month: 'short', year: '2-digit' })
+const longDate = lazyDate({ day: 'numeric', month: 'long', year: 'numeric' })
+const shortDate = lazyDate({ day: 'numeric', month: 'numeric' })
+const dayMonthYear = lazyDate({ day: 'numeric', month: 'numeric', year: '2-digit' })
+const monthYear = lazyDate({ month: 'short', year: '2-digit' })
 
 const DAY = 86_400_000
 
@@ -32,7 +34,7 @@ const toInput = (ms: number) => {
 }
 
 /** A weight with at most one decimal and a decimal comma: "82,5". */
-const w1 = (kg: number, unit: Unit) => String(Math.round(toUnit(kg, unit) * 10) / 10).replace('.', ',')
+const w1 = (kg: number, unit: Unit) => String(Math.round(toUnit(kg, unit) * 10) / 10).replace('.', decimalMark())
 
 function pct(n: number): string {
   const r = Math.round(n)
@@ -49,7 +51,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function metricText(p: ExerciseProgress, v: number, unit: Unit): string {
-  return p.metric === 'weight' ? w1(v, unit) + ' ' + unit : p.metric === 'reps' ? v + ' opak.' : fmtSetTime(v)
+  return p.metric === 'weight' ? w1(v, unit) + ' ' + unit : p.metric === 'reps' ? v + ' ' + t('opak.') : fmtSetTime(v)
 }
 
 function Progress({ p, unit }: { p: ExerciseProgress; unit: Unit }) {
@@ -60,13 +62,13 @@ function Progress({ p, unit }: { p: ExerciseProgress; unit: Unit }) {
     p.metric === 'weight'
       ? (p.change > 0 ? '+' : p.change < 0 ? '−' : '') + w1(Math.abs(p.change), unit) + ' ' + unit
       : p.metric === 'reps'
-        ? (p.change > 0 ? '+' : p.change < 0 ? '−' : '') + Math.abs(p.change) + ' opak.'
+        ? (p.change > 0 ? '+' : p.change < 0 ? '−' : '') + Math.abs(p.change) + ' ' + t('opak.')
         : (p.change > 0 ? '+' : p.change < 0 ? '−' : '') + fmtSetTime(Math.abs(p.change))
   const rows = p.sessions.slice(-10).reverse()
-  const heading = p.metric === 'weight' ? 'Najvyššia váha' : p.metric === 'reps' ? 'Najviac opakovaní' : 'Najdlhší čas'
+  const heading = p.metric === 'weight' ? t('Najvyššia váha') : p.metric === 'reps' ? t('Najviac opakovaní') : t('Najdlhší čas')
   return (
     <article className="avoid-break rounded-lg border border-border p-3">
-      <h3 className="break-words text-base font-semibold">{p.exercise.name}</h3>
+      <h3 className="break-words text-base font-semibold">{exName(p.exercise.name)}</h3>
       <p className="tnum text-sm text-muted">
         {n} {plural(n, 'tréning', 'tréningy', 'tréningov')}
         {p.records > 0 && ' · ' + p.records + ' ' + plural(p.records, 'rekord', 'rekordy', 'rekordov')}
@@ -88,20 +90,20 @@ function Progress({ p, unit }: { p: ExerciseProgress; unit: Unit }) {
           points={p.sessions.map((s, i) => ({ at: s.at, value: p.values[i] }))}
           format={(v) => (p.metric === 'weight' ? w1(v, unit) : p.metric === 'duration' ? fmtSetTime(v) : String(v))}
           formatDate={(ms) => shortDate.format(ms)}
-          label={'Graf: ' + p.exercise.name + ', od ' + metricText(p, p.first, unit) + ' do ' + metricText(p, p.last, unit) + ' za ' + n + ' ' + plural(n, 'tréning', 'tréningy', 'tréningov')}
+          label={t('Graf: {name}, od {from} do {to} za {n} {workouts}', { name: exName(p.exercise.name), from: metricText(p, p.first, unit), to: metricText(p, p.last, unit), n, workouts: plural(n, 'tréning', 'tréningy', 'tréningov') })}
         />
       </div>
       {p.metric === 'weight' && p.bestE1rmKg != null && (
-        <p className="tnum text-sm text-muted">Odhad jedného opakovania (1RM): {w1(p.bestE1rmKg, unit)} {unit}</p>
+        <p className="tnum text-sm text-muted">{t('Odhad jedného opakovania (1RM): {w1} {unit}', { w1: w1(p.bestE1rmKg, unit), unit })}</p>
       )}
       <table className="tnum mt-2 w-full text-sm">
-        <caption className="sr-only">Tréningy s cvikom {p.exercise.name}</caption>
+        <caption className="sr-only">{t('Tréningy s cvikom {name}', { name: exName(p.exercise.name) })}</caption>
         <thead>
           <tr className="text-left text-muted">
-            <th scope="col" className="py-1 font-medium">Dátum</th>
+            <th scope="col" className="py-1 font-medium">{t('Dátum')}</th>
             <th scope="col" className="py-1 text-right font-medium">{heading}</th>
-            <th scope="col" className="py-1 text-right font-medium">Série</th>
-            {p.metric === 'weight' && <th scope="col" className="py-1 text-right font-medium">Objem</th>}
+            <th scope="col" className="py-1 text-right font-medium">{t('Série')}</th>
+            {p.metric === 'weight' && <th scope="col" className="py-1 text-right font-medium">{t('Objem')}</th>}
           </tr>
         </thead>
         <tbody>
@@ -118,10 +120,8 @@ function Progress({ p, unit }: { p: ExerciseProgress; unit: Unit }) {
           })}
         </tbody>
       </table>
-      {n > rows.length && <p className="text-xs text-muted">V tabuľke je posledných {rows.length} z {n} tréningov.</p>}
-      <p className="sr-only">
-        Prvý tréning {dayMonthYear.format(first.at)}, posledný {dayMonthYear.format(last.at)}.
-      </p>
+      {n > rows.length && <p className="text-xs text-muted">{t('V tabuľke je posledných {length} z {n} tréningov.', { length: rows.length, n })}</p>}
+      <p className="sr-only">{t('Prvý tréning {p0}, posledný {p1}.', { p0: dayMonthYear.format(first.at), p1: dayMonthYear.format(last.at) })}</p>
     </article>
   )
 }
@@ -130,48 +130,42 @@ function Paper({ report, unit, coach, sections }: { report: Report; unit: Unit; 
   const a = report.attendance
   const bars = a.buckets.map((b) => ({ start: b.start, label: a.bucket === 'week' ? shortDate.format(b.start) : monthYear.format(b.start), sessions: b.sessions, volume: b.volumeKg }))
   return (
-    <div className="paper rounded-lg p-4 shadow-card" aria-label="Náhľad reportu">
+    <div className="paper rounded-lg p-4 shadow-card" aria-label={t('Náhľad reportu')}>
       <header className="mb-4 border-b border-border pb-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Report tréningov</p>
-        <h2 className="break-words text-2xl font-bold">{report.client.is_self ? 'Môj tréning' : report.client.name}</h2>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Report tréningov')}</p>
+        <h2 className="break-words text-2xl font-bold">{report.client.is_self ? t('Môj tréning') : report.client.name}</h2>
         <p className="tnum text-sm">
           {longDate.format(report.from)} – {longDate.format(report.to)}
         </p>
-        <p className="text-xs text-muted">
-          {coach && 'Tréner: ' + coach + ' · '}Vytvorené {longDate.format(report.generatedAt)}
-        </p>
+        <p className="text-xs text-muted">{coach ? t('Tréner: {coach} · Vytvorené {date}', { coach, date: longDate.format(report.generatedAt) }) : t('Vytvorené {date}', { date: longDate.format(report.generatedAt) })}</p>
       </header>
 
       {report.empty ? (
-        <p className="py-6 text-center text-muted">V tomto období nie je žiadny odcvičený tréning. Skús dlhšie obdobie.</p>
+        <p className="py-6 text-center text-muted">{t('V tomto období nie je žiadny odcvičený tréning. Skús dlhšie obdobie.')}</p>
       ) : (
         <div className="flex flex-col gap-6">
           {sections.attendance && (
             <section aria-labelledby="att-title">
-              <h2 id="att-title" className="mb-2 text-lg font-bold">
-                Dochádzka a objem
-              </h2>
+              <h2 id="att-title" className="mb-2 text-lg font-bold">{t('Dochádzka a objem')}</h2>
               <dl className="grid grid-cols-2 gap-2">
-                <Stat label="Tréningy" value={String(a.sessions)} />
-                <Stat label="Priemer za týždeň" value={String(a.perWeek).replace('.', ',') + '×'} />
-                <Stat label="Odcvičené série" value={String(a.totalSets)} />
-                <Stat label="Celkový objem" value={fmtVolume(a.volumeKg, unit)} />
-                <Stat label="Priemerná dĺžka" value={a.avgDurationMs != null ? fmtDuration(a.avgDurationMs) : '–'} />
-                <Stat label="Najdlhšia pauza" value={a.longestGapDays != null ? a.longestGapDays + ' ' + plural(a.longestGapDays, 'deň', 'dni', 'dní') : '–'} />
+                <Stat label={t('Tréningy')} value={String(a.sessions)} />
+                <Stat label={t('Priemer za týždeň')} value={String(a.perWeek).replace('.', decimalMark()) + '×'} />
+                <Stat label={t('Odcvičené série')} value={String(a.totalSets)} />
+                <Stat label={t('Celkový objem')} value={fmtVolume(a.volumeKg, unit)} />
+                <Stat label={t('Priemerná dĺžka')} value={a.avgDurationMs != null ? fmtDuration(a.avgDurationMs) : '–'} />
+                <Stat label={t('Najdlhšia pauza')} value={a.longestGapDays != null ? a.longestGapDays + ' ' + plural(a.longestGapDays, 'deň', 'dni', 'dní') : '–'} />
               </dl>
-              <h3 className="mb-1 mt-4 text-sm font-semibold">Tréningy podľa {a.bucket === 'week' ? 'týždňov' : 'mesiacov'}</h3>
-              <BarChart bars={bars.map((b) => ({ label: b.label, value: b.sessions }))} format={(v) => String(v)} label={'Graf: počet tréningov, spolu ' + a.sessions} />
-              <h3 className="mb-1 mt-3 text-sm font-semibold">Objem podľa {a.bucket === 'week' ? 'týždňov' : 'mesiacov'} ({unit})</h3>
-              <BarChart bars={bars.map((b) => ({ label: b.label, value: toUnit(b.volume, unit) }))} format={(v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')} label={'Graf: objem tréningov, spolu ' + fmtVolume(a.volumeKg, unit)} />
+              <h3 className="mb-1 mt-4 text-sm font-semibold">{t('Tréningy podľa {p0}', { p0: a.bucket === 'week' ? t('týždňov') : t('mesiacov') })}</h3>
+              <BarChart bars={bars.map((b) => ({ label: b.label, value: b.sessions }))} format={(v) => String(v)} label={t('Graf: počet tréningov, spolu ') + a.sessions} />
+              <h3 className="mb-1 mt-3 text-sm font-semibold">{t('Objem podľa {p0} ({unit})', { p0: a.bucket === 'week' ? t('týždňov') : t('mesiacov'), unit })}</h3>
+              <BarChart bars={bars.map((b) => ({ label: b.label, value: toUnit(b.volume, unit) }))} format={(v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')} label={t('Graf: objem tréningov, spolu ') + fmtVolume(a.volumeKg, unit)} />
             </section>
           )}
           {sections.progress && (
             <section aria-labelledby="prog-title">
-              <h2 id="prog-title" className="mb-2 text-lg font-bold">
-                Progres cvikov
-              </h2>
+              <h2 id="prog-title" className="mb-2 text-lg font-bold">{t('Progres cvikov')}</h2>
               {report.exercises.length === 0 ? (
-                <p className="text-muted">V tomto období nie sú zapísané žiadne odcvičené série.</p>
+                <p className="text-muted">{t('V tomto období nie sú zapísané žiadne odcvičené série.')}</p>
               ) : (
                 <div className="flex flex-col gap-3">
                   {report.exercises.map((p) => (
@@ -179,9 +173,7 @@ function Paper({ report, unit, coach, sections }: { report: Report; unit: Unit; 
                   ))}
                 </div>
               )}
-              <p className="mt-3 text-xs text-muted">
-                Rekord je tréning, v ktorom bola hodnota vyššia ako vo všetkých predchádzajúcich, aj pred týmto obdobím. Zahrievacie série sa nepočítajú.
-              </p>
+              <p className="mt-3 text-xs text-muted">{t('Rekord je tréning, v ktorom bola hodnota vyššia ako vo všetkých predchádzajúcich, aj pred týmto obdobím. Zahrievacie série sa nepočítajú.')}</p>
             </section>
           )}
         </div>
@@ -215,7 +207,7 @@ export function ClientReport() {
 
   const report = useLiveQuery(() => (range ? clientReport(id, range.from, range.to) : undefined), [id, range?.from, range?.to])
 
-  if (client === undefined) return <p className="pt-4 text-muted">Načítavam…</p>
+  if (client === undefined) return <p className="pt-4 text-muted">{t('Načítavam…')}</p>
   if (client === null) return <Navigate to="/clients" replace />
 
   const nothingChosen = !sections.attendance && !sections.progress
@@ -225,39 +217,37 @@ export function ClientReport() {
     <main className="pt-2">
       <div className="no-print">
         <Link to={'/clients/' + id} className="inline-flex min-h-11 items-center gap-1 text-accent">
-          <ChevronLeft className="size-4" aria-hidden /> {client.is_self ? 'Môj profil' : client.name}
+          <ChevronLeft className="size-4" aria-hidden /> {client.is_self ? t('Môj profil') : client.name}
         </Link>
-        <h1 className="mb-3 text-xl font-bold">Report</h1>
+        <h1 className="mb-3 text-xl font-bold">{t('Report')}</h1>
 
         <div className="mb-4 flex flex-col gap-3 rounded-lg bg-surface p-3 shadow-card">
           <SelectField
-            label="Obdobie"
+            label={t('Obdobie')}
             value={preset}
             onChange={(e) => setPreset(e.target.value as Preset)}
             options={[
-              { value: '30', label: 'Posledných 30 dní' },
-              { value: '90', label: 'Posledných 90 dní' },
-              { value: 'year', label: 'Tento rok' },
-              { value: 'all', label: 'Celá história' },
-              { value: 'custom', label: 'Vlastné obdobie' },
+              { value: '30', label: t('Posledných 30 dní') },
+              { value: '90', label: t('Posledných 90 dní') },
+              { value: 'year', label: t('Tento rok') },
+              { value: 'all', label: t('Celá história') },
+              { value: 'custom', label: t('Vlastné obdobie') },
             ]}
           />
           {preset === 'custom' && (
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Od" type="date" value={fromText} max={toText} onChange={(e) => setFromText(e.target.value)} />
-              <Field label="Do" type="date" value={toText} min={fromText} max={toInput(Date.now())} onChange={(e) => setToText(e.target.value)} />
+              <Field label={t('Od')} type="date" value={fromText} max={toText} onChange={(e) => setFromText(e.target.value)} />
+              <Field label={t('Do')} type="date" value={toText} min={fromText} max={toInput(Date.now())} onChange={(e) => setToText(e.target.value)} />
             </div>
           )}
           {customInvalid && (
-            <p role="alert" className="text-sm text-danger">
-              Zadaj obe dátumy, „Od“ nesmie byť neskôr ako „Do“.
-            </p>
+            <p role="alert" className="text-sm text-danger">{t('Zadaj obe dátumy, „Od“ nesmie byť neskôr ako „Do“.')}</p>
           )}
           <fieldset>
-            <legend className="mb-1 text-sm font-medium">Čo zahrnúť</legend>
+            <legend className="mb-1 text-sm font-medium">{t('Čo zahrnúť')}</legend>
             {([
-              ['attendance', 'Dochádzka a objem'],
-              ['progress', 'Progres cvikov'],
+              ['attendance', t('Dochádzka a objem')],
+              ['progress', t('Progres cvikov')],
             ] as const).map(([k, text]) => (
               <label key={k} className="flex min-h-11 items-center gap-3">
                 <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={sections[k]} onChange={(e) => setSections({ ...sections, [k]: e.target.checked })} />
@@ -266,19 +256,16 @@ export function ClientReport() {
             ))}
           </fieldset>
           {nothingChosen && (
-            <p role="alert" className="text-sm text-danger">
-              Vyber aspoň jednu časť.
-            </p>
+            <p role="alert" className="text-sm text-danger">{t('Vyber aspoň jednu časť.')}</p>
           )}
           <Button size="lg" disabled={!report || report.empty || nothingChosen || customInvalid} onClick={() => window.print()}>
-            <Printer className="size-4" aria-hidden /> Tlačiť alebo uložiť ako PDF
-          </Button>
-          <p className="text-sm text-muted">V okne tlače zvoľ „Uložiť ako PDF“ a súbor pošli klientovi. Meno trénera na reporte nastavíš v Profile.</p>
+            <Printer className="size-4" aria-hidden />{' '}{t('Tlačiť alebo uložiť ako PDF')}</Button>
+          <p className="text-sm text-muted">{t('V okne tlače zvoľ „Uložiť ako PDF“ a súbor pošli klientovi. Meno trénera na reporte nastavíš v Profile.')}</p>
         </div>
       </div>
 
       {report === undefined ? (
-        customInvalid ? null : <p className="text-muted">Pripravujem report…</p>
+        customInvalid ? null : <p className="text-muted">{t('Pripravujem report…')}</p>
       ) : (
         <Paper report={report} unit={unit} coach={coach} sections={sections} />
       )}

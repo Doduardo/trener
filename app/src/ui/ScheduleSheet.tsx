@@ -11,6 +11,7 @@ import { fmtMoney, toDateInput } from '../lib/format'
 import { Button } from './Button'
 import { BottomSheet } from './Chrome'
 import { Field, SelectField } from './Inputs'
+import { t } from '../i18n'
 
 /** A scheduled workout being changed. `date` is yyyy-mm-dd. */
 export interface ScheduledEdit {
@@ -65,14 +66,14 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
   const guests = client && !client.is_self && client.email ? [client.email] : []
   const calendarUrl =
     editing && client && routineName
-      ? googleCalendarUrl({ title: 'Tréning: ' + routineName + (client.is_self ? '' : ' (' + client.name + ')'), date, time, emails: guests, location: gym, details: 'Rutina: ' + routineName })
+      ? googleCalendarUrl({ title: t('Tréning: ') + routineName + (client.is_self ? '' : ' (' + client.name + ')'), date, time, emails: guests, location: gym, details: t('Rutina: ') + routineName })
       : null
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
     if (busy) return
     if (!date) {
-      setError('Vyber dátum.')
+      setError(t('Vyber dátum.'))
       return
     }
     setError(undefined)
@@ -81,15 +82,15 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
       if (past && startMs != null) {
         await logPastWorkout(clientId, routineId, startMs)
         if (editing) await deletePlan(editing.planId) // it is no longer planned, it happened
-        onDone(price > 0 ? 'Tréning zapísaný, kredit znížený o ' + fmtMoney(price) + '.' : 'Tréning zapísaný do histórie.')
+        onDone(price > 0 ? t('Tréning zapísaný, kredit znížený o ') + fmtMoney(price) + '.' : t('Tréning zapísaný do histórie.'))
         return
       }
       if (editing) await rescheduleSession(editing.planId, date, routineId, time)
       else await scheduleSession(clientId, routineId, date, time)
-      onDone(editing ? 'Zmena uložená.' : 'Tréning naplánovaný.')
+      onDone(editing ? t('Zmena uložená.') : t('Tréning naplánovaný.'))
     } catch (err) {
       setBusy(false)
-      setError(err instanceof PlanError && err.code === 'bad_date' ? 'Toto nie je dátum.' : 'Nepodarilo sa uložiť. Skús to znova.')
+      setError(err instanceof PlanError && err.code === 'bad_date' ? t('Toto nie je dátum.') : t('Nepodarilo sa uložiť. Skús to znova.'))
     }
   }
 
@@ -98,10 +99,10 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
     setBusy(true)
     try {
       await deletePlan(editing.planId)
-      onDone('Naplánovanie zrušené.')
+      onDone(t('Naplánovanie zrušené.'))
     } catch {
       setBusy(false)
-      setError('Nepodarilo sa zrušiť. Skús to znova.')
+      setError(t('Nepodarilo sa zrušiť. Skús to znova.'))
     }
   }
 
@@ -109,38 +110,36 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
     <form onSubmit={save} noValidate className="flex flex-col gap-3">
       {!fixed && clients && (
         <SelectField
-          label="Klient"
+          label={t('Klient')}
           value={clientId}
           onChange={(e) => {
             setPickedClient(e.target.value)
             setPickedRoutine('')
           }}
-          options={clients.map((c) => ({ value: c.id, label: c.is_self ? c.name + ' (tvoj tréning)' : c.name }))}
+          options={clients.map((c) => ({ value: c.id, label: c.is_self ? c.name + t(' (tvoj tréning)') : c.name }))}
         />
       )}
       {noRoutines ? (
-        <p className="rounded-md bg-surface-2 p-3 text-sm text-muted">Tento klient zatiaľ nemá žiadnu rutinu. Vytvor ju najprv v časti Rutiny, potom sa dá naplánovať.</p>
+        <p className="rounded-md bg-surface-2 p-3 text-sm text-muted">{t('Tento klient zatiaľ nemá žiadnu rutinu. Vytvor ju najprv v časti Rutiny, potom sa dá naplánovať.')}</p>
       ) : (
         <SelectField
-          label="Rutina"
+          label={t('Rutina')}
           value={routineId}
           onChange={(e) => setPickedRoutine(e.target.value)}
           options={(routines ?? []).map((r) => ({ value: r.routine.id, label: r.routine.name }))}
         />
       )}
-      <Field label="Dátum" type="date" value={date} onChange={(e) => setDate(e.target.value)} error={error} />
+      <Field label={t('Dátum')} type="date" value={date} onChange={(e) => setDate(e.target.value)} error={error} />
       <div className="grid grid-cols-2 gap-3">
-        <SelectField label="Hodina" value={hh} onChange={(e) => setTime(e.target.value + ':' + mm)} options={HOURS} />
-        <SelectField label="Minúta" value={mm} onChange={(e) => setTime(hh + ':' + e.target.value)} options={MINUTES} />
+        <SelectField label={t('Hodina')} value={hh} onChange={(e) => setTime(e.target.value + ':' + mm)} options={HOURS} />
+        <SelectField label={t('Minúta')} value={mm} onChange={(e) => setTime(hh + ':' + e.target.value)} options={MINUTES} />
       </div>
       {past && (
-        <p className="rounded-md bg-surface-2 p-3 text-sm">
-          Tento čas už uplynul, tréning sa zapíše ako odtrénovaný.{' '}
-          {client && !client.is_self && price > 0 ? 'Z kreditu klienta sa odpočíta ' + fmtMoney(price) + '.' : 'Zobrazí sa v histórii.'}
-        </p>
+        <p className="rounded-md bg-surface-2 p-3 text-sm">{t('Tento čas už uplynul, tréning sa zapíše ako odtrénovaný.')}{' '}
+          {client && !client.is_self && price > 0 ? t('Z kreditu klienta sa odpočíta {amount}.', { amount: fmtMoney(price) }) : t('Zobrazí sa v histórii.')}</p>
       )}
       <Button type="submit" size="lg" loading={busy} disabled={noRoutines || !routineId}>
-        {past ? 'Zapísať odtrénovaný tréning' : editing ? 'Uložiť zmenu' : 'Naplánovať'}
+        {past ? t('Zapísať odtrénovaný tréning') : editing ? t('Uložiť zmenu') : t('Naplánovať')}
       </Button>
       {calendarUrl && !past && (
         <div>
@@ -150,17 +149,14 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
             rel="noopener noreferrer"
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-pill bg-surface-2 px-4 text-base font-semibold"
           >
-            <CalendarPlus className="size-5" aria-hidden /> Pridať do Google Kalendára
-          </a>
+            <CalendarPlus className="size-5" aria-hidden />{' '}{t('Pridať do Google Kalendára')}</a>
           <p className="mt-1 text-sm text-muted">
-            {guests.length > 0 ? 'Ako pozvaný hosť sa predvyplní ' + guests[0] + '.' : client && !client.is_self ? 'Klient nemá vyplnený e-mail, udalosť sa vytvorí bez pozvaných hostí.' : ''}
+            {guests.length > 0 ? t('Ako pozvaný hosť sa predvyplní ') + guests[0] + '.' : client && !client.is_self ? t('Klient nemá vyplnený e-mail, udalosť sa vytvorí bez pozvaných hostí.') : ''}
           </p>
         </div>
       )}
       {editing && (
-        <Button type="button" variant="danger" size="lg" disabled={busy} onClick={() => void cancel()}>
-          Zrušiť naplánovanie
-        </Button>
+        <Button type="button" variant="danger" size="lg" disabled={busy} onClick={() => void cancel()}>{t('Zrušiť naplánovanie')}</Button>
       )}
     </form>
   )
@@ -182,7 +178,7 @@ export function ScheduleSheet({
   onDone: (message: string) => void
 }) {
   return (
-    <BottomSheet open={open} onClose={onClose} title={editing ? 'Naplánovaný tréning' : 'Naplánovať tréning'}>
+    <BottomSheet open={open} onClose={onClose} title={editing ? t('Naplánovaný tréning') : t('Naplánovať tréning')}>
       {open && (
         <ScheduleForm
           clientId={clientId}

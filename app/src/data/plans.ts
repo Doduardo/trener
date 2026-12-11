@@ -1,6 +1,7 @@
 import { db, newId, now } from './db'
 import type { Plan, PlanItem } from './types'
 import { getRoutine, ROUTINE_TABLES, saveRoutine } from './routines'
+import { t } from '../i18n'
 
 /** Thrown for problems the screen should explain in words. `code` is stable. */
 export class PlanError extends Error {
@@ -385,5 +386,5 @@ export async function planFromHistory(clientId: string, weeks = 4): Promise<stri
   const picked = [...days].map(([routine_id, c]) => ({ routine_id, weekday: c.indexOf(Math.max(...c)) })).sort((a, b) => a.weekday - b.weekday)
   const items: PlanItemDraft[] = []
   for (let week = 1; week <= weeks; week++) for (const p of picked) items.push({ week, weekday: p.weekday, routine_id: p.routine_id })
-  return savePlan({ client_id: clientId, name: 'Typický týždeň z histórie', weeks, start_date: null, notes: '', items })
+  return savePlan({ client_id: clientId, name: t('Typický týždeň z histórie'), weeks, start_date: null, notes: '', items })
 }

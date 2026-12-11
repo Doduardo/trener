@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { initData } from './data/core'
+import { useLang } from './i18n'
 import { AuthGate } from './sync/SyncProvider'
 import { DesignPage } from './DesignPage'
 import { Layout } from './Layout'
@@ -20,6 +21,7 @@ import { Routines } from './screens/Routines'
 import { Training } from './screens/Training'
 import { WorkoutDetail } from './screens/WorkoutDetail'
 import { WorkoutScreen } from './screens/Workout'
+import { t } from './i18n'
 
 type Boot = 'loading' | 'ready' | 'failed'
 
@@ -34,6 +36,7 @@ export default function App() {
 
 function Main() {
   const [boot, setBoot] = useState<Boot>('loading')
+  const lang = useLang()
 
   useEffect(() => {
     initData()
@@ -45,20 +48,17 @@ function Main() {
       .catch(() => setBoot('failed'))
   }, [])
 
-  if (boot === 'loading') return <p className="p-6 text-muted">Načítavam…</p>
+  if (boot === 'loading') return <p className="p-6 text-muted">{t('Načítavam…')}</p>
   if (boot === 'failed')
     return (
       <main className="mx-auto max-w-[560px] p-6">
-        <h1 className="mb-2 text-xl font-bold">Úložisko nefunguje</h1>
-        <p className="text-muted">
-          Tento prehliadač nedovolil uložiť dáta do telefónu. Skús otvoriť appku v bežnom (nie súkromnom) okne
-          prehliadača a nezakazuj ukladanie údajov stránok.
-        </p>
+        <h1 className="mb-2 text-xl font-bold">{t('Úložisko nefunguje')}</h1>
+        <p className="text-muted">{t('Tento prehliadač nedovolil uložiť dáta do telefónu. Skús otvoriť appku v bežnom (nie súkromnom) okne prehliadača a nezakazuj ukladanie údajov stránok.')}</p>
       </main>
     )
 
   return (
-    <HashRouter>
+    <HashRouter key={lang}>
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />

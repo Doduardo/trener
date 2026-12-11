@@ -11,6 +11,7 @@ import { useRestSeconds, useUnit } from '../hooks'
 import { fmtAgo, fmtSetTime } from '../lib/format'
 import { AccountSection } from '../ui/Account'
 import { MonthCalendar } from '../ui/MonthCalendar'
+import { t } from '../i18n'
 
 function Row({ to, icon, title, hint, warn }: { to: string; icon: ReactNode; title: string; hint: string; warn?: boolean }) {
   return (
@@ -62,18 +63,16 @@ function MyTraining() {
   )
   return (
     <section className="mb-6" aria-labelledby="mine-title">
-      <h2 id="mine-title" className="mb-2 text-lg font-bold">
-        Môj tréning
-      </h2>
+      <h2 id="mine-title" className="mb-2 text-lg font-bold">{t('Môj tréning')}</h2>
       {days.length > 0 && (
         <dl className="mb-3 grid grid-cols-3 gap-2">
-          {stat('Tento týždeň', week)}
-          {stat('Tento mesiac', month)}
-          {stat('Spolu', days.length)}
+          {stat(t('Tento týždeň'), week)}
+          {stat(t('Tento mesiac'), month)}
+          {stat(t('Spolu'), days.length)}
         </dl>
       )}
       {days.length === 0 ? (
-        <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.</p>
+        <p className="rounded-lg bg-surface p-4 text-muted shadow-card">{t('Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.')}</p>
       ) : (
         <MonthCalendar
           year={shown.year}
@@ -97,22 +96,22 @@ export function Profile() {
   const backup = useLiveQuery(() => getBackupStatus(), [])
   return (
     <main className="pt-4">
-      <h1 className="mb-4 text-[34px] font-bold leading-10">Profil</h1>
+      <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Profil')}</h1>
 
       <AccountSection />
 
       <MyTraining />
 
       <ul className="flex flex-col gap-2">
-        <Row to="/profile/settings" icon={<SlidersHorizontal className="size-5" />} title="Jednotky a tréning" hint={unit + ' · oddych ' + fmtSetTime(rest)} />
+        <Row to="/profile/settings" icon={<SlidersHorizontal className="size-5" />} title={t('Jednotky a tréning')} hint={unit + t(' · oddych ') + fmtSetTime(rest)} />
         <Row
           to="/profile/backup"
           icon={<HardDriveDownload className="size-5" />}
-          title="Záloha a export"
-          hint={backup == null ? ' ' : backup.lastBackupAt == null ? 'Zatiaľ nezálohované' : 'Naposledy ' + fmtAgo(backup.lastBackupAt)}
+          title={t('Záloha a export')}
+          hint={backup == null ? ' ' : backup.lastBackupAt == null ? t('Zatiaľ nezálohované') : t('Naposledy {when}', { when: fmtAgo(backup.lastBackupAt) })}
           warn={backup != null && backup.lastBackupAt == null}
         />
-        <Row to="/profile/import" icon={<Upload className="size-5" />} title="Import" hint="Tréningy z CSV, viac klientov naraz" />
+        <Row to="/profile/import" icon={<Upload className="size-5" />} title={t('Import')} hint={t('Tréningy z CSV, viac klientov naraz')} />
       </ul>
     </main>
   )

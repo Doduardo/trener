@@ -123,3 +123,31 @@ test('History shows every client and can be narrowed to one, and the client page
   await expect(page.getByRole('link', { name: /Plán C/ })).toHaveCount(0)
   await expectAccessible(page)
 })
+
+test('a workout that already is a routine shows a link to it instead of "Uložiť ako rutinu"', async ({ page }) => {
+  await page.goto('/#/profile/import')
+  const file = { name: 'Eva Rutinová.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) }
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles(file)
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await expect(page.getByText(/Hotovo: 2 tréningy/)).toBeVisible()
+
+  // the import made a routine called like the workout, so the workout is already one
+  await page.goto('/#/history')
+  await page.getByRole('button', { name: /Cviky: Plán A/ }).first().click().catch(() => {})
+  await page.getByRole('link', { name: /Plán A/ }).first().click()
+  await expect(page.getByRole('link', { name: 'Rutina: Plán A' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Uložiť ako rutinu' })).toHaveCount(0)
+
+  // once the routine is deleted the button comes back
+  await page.goto('/#/clients')
+  await page.getByRole('link', { name: /Eva Rutinová/ }).click()
+  await page.getByRole('button', { name: 'Rutiny a tréning' }).click()
+  await expect(page.getByRole('heading', { name: 'Tréning', level: 1, exact: true })).toBeVisible()
+  await page.goto('/#/routines/manage')
+  await page.getByRole('button', { name: 'Možnosti rutiny Plán A' }).click()
+  await page.getByRole('button', { name: 'Zmazať', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Zmazať rutinu' }).click()
+  await page.goto('/#/history')
+  await page.getByRole('link', { name: /Plán A/ }).first().click()
+  await expect(page.getByRole('button', { name: 'Uložiť ako rutinu' })).toBeVisible()
+})

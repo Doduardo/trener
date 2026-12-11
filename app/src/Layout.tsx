@@ -6,6 +6,7 @@ import { playBeep, useWakeLock, vibrate } from './lib/device'
 import { ActiveWorkoutBanner, TabBar } from './ui/Chrome'
 import type { Tab } from './ui/Chrome'
 import { formatClock, RestTimerBar, useTick } from './ui/Workout'
+import { t } from './i18n'
 
 const paths: Record<Tab, string> = { home: '/', workout: '/training', history: '/history', clients: '/clients', profile: '/profile' }
 
@@ -46,7 +47,7 @@ export function Layout() {
   return (
     <div className="app-shell mx-auto min-h-dvh max-w-[560px] px-4" style={{ paddingTop: 'var(--safe-top)', paddingBottom: inWorkout ? '13rem' : '8rem' }}>
       {inWorkout && !onWorkoutScreen && active && (
-        <Link to="/workout" className="no-print sticky top-0 z-10 -mx-4 mb-2 block bg-bg px-4 pb-2 pt-2" aria-label="Späť do prebiehajúceho tréningu">
+        <Link to="/workout" className="no-print sticky top-0 z-10 -mx-4 mb-2 block bg-bg px-4 pb-2 pt-2" aria-label={t('Späť do prebiehajúceho tréningu')}>
           <ActiveWorkoutBanner client={client?.name ?? ''} elapsed={formatClock((Date.now() - active.workout.started_at) / 1000)} />
         </Link>
       )}

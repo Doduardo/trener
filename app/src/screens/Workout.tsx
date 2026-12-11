@@ -13,6 +13,8 @@ import { Button } from '../ui/Button'
 import { ActiveWorkoutBanner, BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { TextArea, useDraft } from '../ui/Inputs'
 import { ExerciseCard, formatClock, RpePicker, SetRow, SetTypePicker, useTick } from '../ui/Workout'
+import { t } from '../i18n'
+import { exName } from '../i18n/exercises'
 
 type Invalid = Record<string, 'weight' | 'reps' | 'time'>
 
@@ -94,13 +96,13 @@ function NoteField({ weId, value }: { weId: string; value: string }) {
   const draft = useDraft(value, (text) => void updateExerciseNote(weId, text))
   return (
     <TextArea
-      label="Poznámka k cviku"
+      label={t('Poznámka k cviku')}
       value={draft.value}
       onChange={(e) => draft.onChange(e.target.value)}
       onFocus={draft.onFocus}
       onBlur={draft.onBlur}
       maxLength={500}
-      helper="Napríklad nastavenie stroja alebo úchop. Uloží sa k tomuto tréningu."
+      helper={t('Napríklad nastavenie stroja alebo úchop. Uloží sa k tomuto tréningu.')}
     />
   )
 }
@@ -152,10 +154,10 @@ export function WorkoutScreen() {
       setInvalid((cur) => ({ ...cur, [set.id]: field }))
       setToast(
         field === 'weight'
-          ? 'Doplň váhu, aby sa séria započítala.'
+          ? t('Doplň váhu, aby sa séria započítala.')
           : field === 'time'
-            ? 'Doplň čas, aby sa séria započítala.'
-            : 'Doplň počet opakovaní, aby sa séria započítala.',
+            ? t('Doplň čas, aby sa séria započítala.')
+            : t('Doplň počet opakovaní, aby sa séria započítala.'),
       )
     }
   }
@@ -167,16 +169,16 @@ export function WorkoutScreen() {
           <div className="min-w-0 flex-1">
             <ActiveWorkoutBanner client={client?.name ?? ''} elapsed={formatClock((Date.now() - workout.started_at) / 1000)} />
           </div>
-          <Button onClick={() => navigate('/workout/finish')}>Dokončiť</Button>
+          <Button onClick={() => navigate('/workout/finish')}>{t('Dokončiť')}</Button>
         </div>
         {allSets.length > 0 && (
           <dl className="tnum mt-2 flex gap-6 px-1 text-sm">
             <div>
-              <dt className="text-muted">Objem</dt>
+              <dt className="text-muted">{t('Objem')}</dt>
               <dd className="font-semibold">{fmtVolume(volumeOf(allSets), unit)}</dd>
             </div>
             <div>
-              <dt className="text-muted">Série</dt>
+              <dt className="text-muted">{t('Série')}</dt>
               <dd className="font-semibold">
                 {allSets.filter((x) => x.completed).length} / {allSets.length}
               </dd>
@@ -188,11 +190,10 @@ export function WorkoutScreen() {
       {exercises.length === 0 ? (
         <EmptyState
           icon={<Dumbbell className="size-10" />}
-          text="Tréning je prázdny. Pridaj prvý cvik."
+          text={t('Tréning je prázdny. Pridaj prvý cvik.')}
           action={
             <Link to="/exercises" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-4 font-semibold text-on-accent">
-              <Plus className="size-4" aria-hidden /> Pridať cvik
-            </Link>
+              <Plus className="size-4" aria-hidden />{' '}{t('Pridať cvik')}</Link>
           }
         />
       ) : (
@@ -200,13 +201,13 @@ export function WorkoutScreen() {
           {exercises.map((ae) => (
             <ExerciseCard
               key={ae.we.id}
-              name={ae.exercise.name}
+              name={exName(ae.exercise.name)}
               usesWeight={fieldsOf(ae.exercise.type).weight}
               timed={fieldsOf(ae.exercise.type).duration}
               note={ae.we.notes || undefined}
               unit={unit}
               onAddSet={() => void addSet(ae.we.id)}
-              onMenu={() => setSheet({ kind: 'exercise', weId: ae.we.id, name: ae.exercise.name })}
+              onMenu={() => setSheet({ kind: 'exercise', weId: ae.we.id, name: exName(ae.exercise.name) })}
             >
               {ae.sets.map((set, i) => (
                 <SetLine
@@ -219,7 +220,7 @@ export function WorkoutScreen() {
                   invalid={invalid}
                   onEdit={clearInvalid}
                   onToggle={(s) => void toggle(s)}
-                  onMenu={(s, position) => setSheet({ kind: 'set', setId: s.id, position, exercise: ae.exercise.name })}
+                  onMenu={(s, position) => setSheet({ kind: 'set', setId: s.id, position, exercise: exName(ae.exercise.name) })}
                 />
               ))}
             </ExerciseCard>
@@ -228,33 +229,29 @@ export function WorkoutScreen() {
             to="/exercises"
             className="flex min-h-[52px] items-center justify-center gap-2 rounded-md bg-surface-2 font-semibold text-text"
           >
-            <Plus className="size-4" aria-hidden /> Pridať cvik
-          </Link>
+            <Plus className="size-4" aria-hidden />{' '}{t('Pridať cvik')}</Link>
         </div>
       )}
 
       <Button variant="ghost" className="mt-6 w-full !text-danger" onClick={() => setSheet({ kind: 'discard' })}>
-        <Trash2 className="size-4" aria-hidden /> Zahodiť tréning
-      </Button>
+        <Trash2 className="size-4" aria-hidden />{' '}{t('Zahodiť tréning')}</Button>
 
       <Toast message={toast} />
 
       <BottomSheet
         open={sheet?.kind === 'set'}
         onClose={() => setSheet(null)}
-        title={sheet?.kind === 'set' ? `${sheet.exercise}, séria ${sheet.position}` : ''}
+        title={sheet?.kind === 'set' ? t('{exercise}, séria {position}', { exercise: sheet.exercise, position: sheet.position }) : ''}
       >
         {sheetSet && (
           <div className="flex flex-col gap-4">
             <SetTypePicker value={sheetSet.set_type} onPick={(t) => void updateSet(sheetSet.id, { set_type: t })} />
             <div>
-              <p className="mb-1 text-sm font-medium">RPE</p>
-              <p className="mb-2 text-sm text-muted">Ako náročná séria bola: 6 je ľahká, 10 je maximum.</p>
+              <p className="mb-1 text-sm font-medium">{t('RPE')}</p>
+              <p className="mb-2 text-sm text-muted">{t('Ako náročná séria bola: 6 je ľahká, 10 je maximum.')}</p>
               <RpePicker value={sheetSet.rpe ?? undefined} onPick={(v) => void updateSet(sheetSet.id, { rpe: v })} />
               {sheetSet.rpe != null && (
-                <Button variant="ghost" className="mt-1" onClick={() => void updateSet(sheetSet.id, { rpe: null })}>
-                  Zrušiť RPE
-                </Button>
+                <Button variant="ghost" className="mt-1" onClick={() => void updateSet(sheetSet.id, { rpe: null })}>{t('Zrušiť RPE')}</Button>
               )}
             </div>
             <Button
@@ -264,9 +261,7 @@ export function WorkoutScreen() {
                 void removeSet(sheetSet.id)
                 setSheet(null)
               }}
-            >
-              Odstrániť sériu
-            </Button>
+            >{t('Odstrániť sériu')}</Button>
           </div>
         )}
       </BottomSheet>
@@ -282,15 +277,13 @@ export function WorkoutScreen() {
                 void removeExercise(sheet.weId)
                 setSheet(null)
               }}
-            >
-              Odstrániť cvik z tréningu
-            </Button>
+            >{t('Odstrániť cvik z tréningu')}</Button>
           </div>
         )}
       </BottomSheet>
 
-      <BottomSheet open={sheet?.kind === 'discard'} onClose={() => setSheet(null)} title="Zahodiť tréning?">
-        <p className="mb-4 text-muted">Všetky zapísané série z tohto tréningu sa stratia a nedajú sa obnoviť.</p>
+      <BottomSheet open={sheet?.kind === 'discard'} onClose={() => setSheet(null)} title={t('Zahodiť tréning?')}>
+        <p className="mb-4 text-muted">{t('Všetky zapísané série z tohto tréningu sa stratia a nedajú sa obnoviť.')}</p>
         <div className="flex flex-col gap-2">
           <Button
             variant="danger"
@@ -299,12 +292,8 @@ export function WorkoutScreen() {
               setSheet(null)
               navigate('/', { replace: true })
             }}
-          >
-            Zahodiť tréning
-          </Button>
-          <Button variant="secondary" onClick={() => setSheet(null)}>
-            Pokračovať v tréningu
-          </Button>
+          >{t('Zahodiť tréning')}</Button>
+          <Button variant="secondary" onClick={() => setSheet(null)}>{t('Pokračovať v tréningu')}</Button>
         </div>
       </BottomSheet>
     </main>

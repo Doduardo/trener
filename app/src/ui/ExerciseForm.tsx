@@ -4,6 +4,8 @@ import type { ExerciseInput } from '../data/exercises'
 import { EQUIPMENT, MUSCLES } from '../data/seed'
 import { Button } from './Button'
 import { Field, RadioList, SelectField } from './Inputs'
+import { t } from '../i18n'
+import { muscleLabel, equipLabel } from '../i18n/exercises'
 
 /** Name, muscle group, equipment and what a set records. The type is fixed after creation. */
 export function ExerciseForm({
@@ -32,7 +34,7 @@ export function ExerciseForm({
     e.preventDefault()
     if (busy || latch.current) return
     if (!name.trim()) {
-      setError({ name: 'Zadaj názov cviku.' })
+      setError({ name: t('Zadaj názov cviku.') })
       return
     }
     setError({})
@@ -43,18 +45,18 @@ export function ExerciseForm({
     } catch (err) {
       latch.current = false
       setBusy(false)
-      if (err instanceof ExerciseError && err.code === 'duplicate') setError({ name: 'Cvik s týmto názvom už existuje.' })
-      else setError({ form: 'Cvik sa nepodarilo uložiť. Skús to znova.' })
+      if (err instanceof ExerciseError && err.code === 'duplicate') setError({ name: t('Cvik s týmto názvom už existuje.') })
+      else setError({ form: t('Cvik sa nepodarilo uložiť. Skús to znova.') })
     }
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <Field label="Názov" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} error={error.name} autoComplete="off" />
-      <SelectField label="Hlavná svalová skupina" value={muscle} onChange={(e) => setMuscle(e.target.value)} options={MUSCLES} />
-      <SelectField label="Náradie" value={equipment} onChange={(e) => setEquipment(e.target.value)} options={EQUIPMENT} />
-      <RadioList label="Čo sa v sérii zapisuje" value={type} onChange={setType} options={CUSTOM_TYPES} disabled={lockType} />
-      {lockType && <p className="-mt-2 text-sm text-muted">Typ sa po vytvorení nedá zmeniť, aby sa nepomiešali staré série.</p>}
+      <Field label={t('Názov')} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} error={error.name} autoComplete="off" />
+      <SelectField label={t('Hlavná svalová skupina')} value={muscle} onChange={(e) => setMuscle(e.target.value)} options={MUSCLES.map((m) => ({ value: m, label: muscleLabel(m) }))} />
+      <SelectField label={t('Náradie')} value={equipment} onChange={(e) => setEquipment(e.target.value)} options={EQUIPMENT.map((q) => ({ value: q, label: equipLabel(q) }))} />
+      <RadioList label={t('Čo sa v sérii zapisuje')} value={type} onChange={setType} options={CUSTOM_TYPES.map((o) => ({ ...o, label: t(o.label), hint: t(o.hint) }))} disabled={lockType} />
+      {lockType && <p className="-mt-2 text-sm text-muted">{t('Typ sa po vytvorení nedá zmeniť, aby sa nepomiešali staré série.')}</p>}
       {error.form && (
         <p role="alert" className="text-sm text-danger">
           {error.form}
@@ -65,10 +67,8 @@ export function ExerciseForm({
       </Button>
       {onHide && (
         <>
-          <Button type="button" variant="ghost" className="!text-danger" onClick={() => void onHide()}>
-            Skryť cvik
-          </Button>
-          <p className="-mt-2 text-sm text-muted">Cvik zmizne z knižnice. V tréningoch, kde si ho použil, zostane.</p>
+          <Button type="button" variant="ghost" className="!text-danger" onClick={() => void onHide()}>{t('Skryť cvik')}</Button>
+          <p className="-mt-2 text-sm text-muted">{t('Cvik zmizne z knižnice. V tréningoch, kde si ho použil, zostane.')}</p>
         </>
       )}
     </form>

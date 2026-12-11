@@ -1,3 +1,4 @@
+import { decimalMark } from '../i18n'
 /** Share a file with the phone's own share sheet (save to Files, Drive, mail...). Where that is not possible it returns false. */
 export function canShareFile(file: File): boolean {
   try {
@@ -34,5 +35,5 @@ export function downloadFile(file: File): void {
 export function fmtBytes(n: number): string {
   if (n < 1024) return n + ' B'
   if (n < 1024 * 1024) return Math.round(n / 1024) + ' kB'
-  return (n / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB'
+  return (n / 1024 / 1024).toFixed(1).replace('.', decimalMark()) + ' MB'
 }

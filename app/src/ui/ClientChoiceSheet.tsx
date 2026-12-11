@@ -3,6 +3,7 @@ import { getCredit, listClients } from '../data/clients'
 import type { Client } from '../data/types'
 import { BottomSheet } from './Chrome'
 import { CreditBadge } from './Credit'
+import { t } from '../i18n'
 
 /** "For whom?": every client with what is left on their credit. Picking one calls back, nothing else happens here. */
 export function ClientChoiceSheet({ open, onClose, title, onPick }: { open: boolean; onClose: () => void; title: string; onPick: (client: Client) => void }) {
@@ -20,7 +21,7 @@ export function ClientChoiceSheet({ open, onClose, title, onPick }: { open: bool
               onClick={() => onPick(c)}
               className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg bg-surface-2 p-3 text-left"
             >
-              <span className="min-w-0 truncate text-base font-semibold">{c.is_self ? c.name + ' (tvoj tréning)' : c.name}</span>
+              <span className="min-w-0 truncate text-base font-semibold">{c.is_self ? c.name + t(' (tvoj tréning)') : c.name}</span>
               {!c.is_self && <CreditBadge credit={credit} />}
             </button>
           </li>
