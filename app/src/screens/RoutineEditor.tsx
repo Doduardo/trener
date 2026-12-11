@@ -47,7 +47,10 @@ export function RoutineEditor() {
   const navigate = useNavigate()
   const client = useCurrentClient()
   const unit = useUnit()
-  const folders = useRoutines(client?.id)?.folders ?? []
+  // A routine stays with the client it belongs to, whichever client is open now
+  const [owner, setOwner] = useState<string | undefined>()
+  const ownerId = owner ?? client?.id
+  const folders = useRoutines(ownerId)?.folders ?? []
 
   const [loaded, setLoaded] = useState(id == null)
   const [missing, setMissing] = useState(false)
@@ -73,6 +76,7 @@ export function RoutineEditor() {
       if (!r) return setMissing(true)
       const exs = await loadExercises(r.exercises.map((e) => e.exercise_id))
       const byId = new Map(exs.map((e) => [e.id, e]))
+      setOwner(r.client_id)
       setName(r.name)
       setNotes(r.notes)
       setFolderId(r.folder_id ?? '')
@@ -181,7 +185,7 @@ export function RoutineEditor() {
     if (next.name || next.list) return
     setBusy(true)
     try {
-      await saveRoutine({ id, client_id: client.id, folder_id: folderId || null, name, notes, exercises: sets })
+      await saveRoutine({ id, client_id: ownerId ?? client.id, folder_id: folderId || null, name, notes, exercises: sets })
       navigate('/routines', { replace: true })
     } catch (e) {
       setBusy(false)

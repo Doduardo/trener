@@ -16,6 +16,7 @@ import { Home } from './screens/Home'
 import { Profile } from './screens/Profile'
 import { ProfileBackup, ProfileImport, ProfileSettings } from './screens/ProfilePages'
 import { RoutineEditor } from './screens/RoutineEditor'
+import { RoutineView } from './screens/RoutineView'
 import { Routines } from './screens/Routines'
 import { WorkoutDetail } from './screens/WorkoutDetail'
 import { WorkoutScreen } from './screens/Workout'
@@ -66,7 +67,8 @@ function Main() {
           <Route path="exercises" element={<ExercisePicker />} />
           <Route path="routines" element={<Routines />} />
           <Route path="routines/new" element={<RoutineEditor />} />
-          <Route path="routines/:id" element={<RoutineEditor />} />
+          <Route path="routines/:id" element={<RoutineView />} />
+          <Route path="routines/:id/edit" element={<RoutineEditor />} />
           <Route path="history" element={<History />} />
           <Route path="history/:id" element={<WorkoutDetail />} />
           <Route path="clients" element={<Clients />} />

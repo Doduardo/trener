@@ -65,18 +65,24 @@ test('after an import, a plan can be made from the client history', async ({ pag
   await expect(page.getByRole('textbox', { name: 'Názov plánu' })).toHaveValue('Typický týždeň z histórie')
 })
 
-test('the Workout tab lists routines by client, and starting one trains that client', async ({ page }) => {
+test('the Workout tab lists every routine in one list, opening one shows it first, and starting it trains that client', async ({ page }) => {
   await page.goto('/#/profile/import')
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Klient Domovský.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
   await page.getByRole('button', { name: 'Importovať' }).click()
   await expect(page.getByText(/Hotovo: 2 tréningy/)).toBeVisible()
 
   await page.goto('/#/')
-  const folder = page.getByRole('button', { name: /Klient Domovský \(2\)/ })
-  await expect(folder).toHaveAttribute('aria-expanded', 'false') // not the client being trained, so closed
-  await folder.click()
-  await expect(folder).toHaveAttribute('aria-expanded', 'true')
-  await page.getByRole('region', { name: 'Rutiny: Klient Domovský' }).getByRole('button', { name: 'Začať rutinu' }).first().click()
+  const list = page.getByRole('list', { name: 'Všetky rutiny' })
+  await expect(list.getByRole('link')).toHaveCount(2) // no folders to open: everything is there
+  await expect(list.getByRole('link', { name: /Klient Domovský.*Plán A/ })).toBeVisible()
+  await list.getByRole('link', { name: /Plán A/ }).click()
+
+  // tapping a routine shows it, it does not start
+  await expect(page).toHaveURL(/#\/routines\/[^/]+$/)
+  await expect(page.getByRole('heading', { name: 'Plán A', level: 1 })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Cviky v rutine' }).getByRole('heading')).not.toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Upraviť' })).toBeVisible()
+  await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page).toHaveURL(/#\/workout$/)
   await expect(page.getByText('Klient Domovský').first()).toBeVisible()
 })

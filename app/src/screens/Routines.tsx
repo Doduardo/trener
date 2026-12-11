@@ -1,4 +1,4 @@
-import { ClipboardList, FolderPlus, MoreHorizontal, Play, Plus } from 'lucide-react'
+import { ClipboardList, FolderPlus, MoreHorizontal, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -6,7 +6,7 @@ import { listClients } from '../data/clients'
 import { copyRoutineToClients, createFolder, deleteFolder, deleteRoutine, duplicateRoutine, renameFolder } from '../data/routines'
 import type { RoutineSummary } from '../data/routines'
 import type { RoutineFolder } from '../data/types'
-import { useCurrentClient, useRoutines, useStartRoutine } from '../hooks'
+import { useCurrentClient, useRoutines } from '../hooks'
 import { plural } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState } from '../ui/Chrome'
@@ -29,7 +29,7 @@ function preview(s: RoutineSummary): string {
   return more > 0 ? shown + ' a ' + more + ' ďalšie' : shown
 }
 
-function RoutineCard({ item, onStart, onMenu }: { item: RoutineSummary; onStart: () => void; onMenu: () => void }) {
+function RoutineCard({ item, onMenu }: { item: RoutineSummary; onMenu: () => void }) {
   return (
     <article className="rounded-lg bg-surface p-3 shadow-card">
       <div className="flex items-start justify-between gap-2">
@@ -49,9 +49,6 @@ function RoutineCard({ item, onStart, onMenu }: { item: RoutineSummary; onStart:
           <MoreHorizontal className="size-5" aria-hidden />
         </button>
       </div>
-      <Button className="mt-2 w-full" onClick={onStart}>
-        <Play className="size-4" aria-hidden /> Začať rutinu
-      </Button>
     </article>
   )
 }
@@ -171,7 +168,6 @@ export function Routines() {
   const navigate = useNavigate()
   const client = useCurrentClient()
   const data = useRoutines(client?.id)
-  const { start, error, clearError } = useStartRoutine(client?.id)
   const [sheet, setSheet] = useState<Sheet>(null)
   const close = () => setSheet(null)
 
@@ -182,7 +178,7 @@ export function Routines() {
   const list = (items: RoutineSummary[]) => (
     <div className="flex flex-col gap-2">
       {items.map((it) => (
-        <RoutineCard key={it.routine.id} item={it} onStart={() => void start(it.routine.id)} onMenu={() => setSheet({ kind: 'routine', id: it.routine.id })} />
+        <RoutineCard key={it.routine.id} item={it} onMenu={() => setSheet({ kind: 'routine', id: it.routine.id })} />
       ))}
     </div>
   )
@@ -205,12 +201,6 @@ export function Routines() {
       <div className="mb-4">
         <ClientPicker />
       </div>
-
-      {error && (
-        <p role="alert" className="mb-3 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={clearError}>
-          {error}
-        </p>
-      )}
 
       {data === undefined ? (
         <p className="text-muted">Načítavam…</p>
@@ -255,7 +245,7 @@ export function Routines() {
       <BottomSheet open={sheet?.kind === 'routine'} onClose={close} title={sheet?.kind === 'routine' ? (find(sheet.id)?.routine.name ?? '') : ''}>
         {sheet?.kind === 'routine' && (
           <div className="flex flex-col gap-2">
-            <Button variant="secondary" size="lg" onClick={() => navigate('/routines/' + sheet.id)}>
+            <Button variant="secondary" size="lg" onClick={() => navigate('/routines/' + sheet.id + '/edit')}>
               Upraviť
             </Button>
             <Button variant="secondary" size="lg" onClick={() => setSheet({ kind: 'copy', id: sheet.id })}>

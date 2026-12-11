@@ -1,0 +1,115 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ChevronLeft, Pencil, Play } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { listClients } from '../data/clients'
+import type { Unit } from '../data/core'
+import { toDisplay } from '../data/core'
+import { getRoutine, loadExercises } from '../data/routines'
+import type { RoutineSetDraft } from '../data/routines'
+import type { SetType } from '../data/types'
+import { useStartFor, useUnit } from '../hooks'
+import { fmtSetTime, plural } from '../lib/format'
+import { Button } from '../ui/Button'
+
+const TYPE_NAME: Record<SetType, string> = { normal: '', warm_up: 'zahrievacia', drop: 'drop', failure: 'do zlyhania' }
+
+/** One planned set as text: "60 kg × 8–10", "12" or "1:30". */
+function goal(s: RoutineSetDraft, unit: Unit): string {
+  if (s.target_duration_s != null) return fmtSetTime(s.target_duration_s)
+  const reps =
+    s.target_reps_min == null
+      ? ''
+      : s.target_reps_max != null && s.target_reps_max !== s.target_reps_min
+        ? s.target_reps_min + '–' + s.target_reps_max
+        : String(s.target_reps_min)
+  const weight = s.target_weight_kg != null ? toDisplay(s.target_weight_kg, unit) + ' ' + unit : ''
+  if (weight && reps) return weight + ' × ' + reps
+  return weight || reps || '–'
+}
+
+/** A routine to look through before training: its exercises and sets, then "Spustiť" or "Upraviť". */
+export function RoutineView() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const unit = useUnit()
+  const starter = useStartFor()
+  const data = useLiveQuery(async () => {
+    if (!id) return null
+    const r = await getRoutine(id)
+    if (!r) return null
+    const exercises = await loadExercises(r.exercises.map((e) => e.exercise_id))
+    const client = (await listClients(true)).find((c) => c.id === r.client_id)
+    return { routine: r, names: new Map(exercises.map((e) => [e.id, e.name])), client }
+  }, [id])
+
+  const back = (
+    <button
+      type="button"
+      onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/'))}
+      className="inline-flex min-h-11 items-center gap-1 text-accent"
+    >
+      <ChevronLeft className="size-4" aria-hidden /> Späť
+    </button>
+  )
+
+  if (data === undefined) return <main className="pt-2">{back}</main>
+  if (data === null)
+    return (
+      <main className="pt-2">
+        {back}
+        <h1 className="mb-2 text-[28px] font-bold leading-9">Rutina sa nenašla</h1>
+        <p className="text-muted">Možno bola zmazaná.</p>
+      </main>
+    )
+
+  const { routine, names, client } = data
+  const sets = routine.exercises.reduce((n, e) => n + e.sets.length, 0)
+  return (
+    <main className="pt-2">
+      {back}
+      <h1 className="break-words text-[28px] font-bold leading-9">{routine.name}</h1>
+      <p className="mt-1 text-muted">
+        {client && !client.is_self ? client.name + ' · ' : ''}
+        {routine.exercises.length} {plural(routine.exercises.length, 'cvik', 'cviky', 'cvikov')} · {sets} {plural(sets, 'séria', 'série', 'sérií')}
+      </p>
+      {routine.notes && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-surface p-3 text-sm shadow-card">{routine.notes}</p>}
+
+      {starter.error && (
+        <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={starter.clearError}>
+          {starter.error}
+        </p>
+      )}
+      <div className="mt-4 grid grid-cols-[1fr_auto] gap-3">
+        <Button size="lg" disabled={starter.busy} onClick={() => void starter.routine(routine.client_id, routine.id!)}>
+          <Play className="size-5" aria-hidden /> Spustiť tréning
+        </Button>
+        <Link
+          to={'/routines/' + routine.id + '/edit'}
+          className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-surface-2 px-4 font-semibold"
+        >
+          <Pencil className="size-4" aria-hidden /> Upraviť
+        </Link>
+      </div>
+
+      <ol className="mt-6 flex flex-col gap-3" aria-label="Cviky v rutine">
+        {routine.exercises.map((e, i) => (
+          <li key={i} className="rounded-lg bg-surface p-3 shadow-card">
+            <h2 className="break-words text-base font-semibold">{names.get(e.exercise_id) ?? 'Cvik'}</h2>
+            {e.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{e.notes}</p>}
+            <ol className="mt-2 flex flex-col gap-1" aria-label="Série">
+              {e.sets.map((s, j) => (
+                <li key={j} className="tnum flex items-baseline gap-3 text-base">
+                  <span className="w-6 shrink-0 text-muted">{j + 1}</span>
+                  <span className="font-medium">{goal(s, unit)}</span>
+                  {TYPE_NAME[s.set_type] && <span className="text-sm text-muted">{TYPE_NAME[s.set_type]}</span>}
+                </li>
+              ))}
+            </ol>
+            {e.rest_seconds != null && <p className="mt-2 text-sm text-muted">Oddych {fmtSetTime(e.rest_seconds)}</p>}
+          </li>
+        ))}
+      </ol>
+    </main>
+  )
+}

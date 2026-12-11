@@ -55,7 +55,8 @@ test('F09 F11 F12: add a client, take a payment, make a routine, train, and the 
   await addRoutine(page, 'Drep A')
 
   await page.goto('/#/')
-  await page.getByRole('button', { name: 'Začať rutinu' }).first().click()
+  await page.getByRole('link', { name: /Drep A/ }).first().click()
+  await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
   await tickFirstSet(page)
   await page.getByRole('button', { name: 'Dokončiť' }).click()
@@ -93,7 +94,7 @@ test('F10: a plan for today shows on Home, in the coach overview, and is ticked 
 
   await page.goto('/#/')
   await expect(page.getByRole('heading', { name: 'Dnes', level: 2 })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Beáta Plán.*Tlak B.*Sila, týždeň 1/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Beáta Plán.*Tlak B.*Sila, týždeň 1/ })).toBeVisible()
 
   await page.goto('/#/overview')
   const todaySection = page.getByRole('region', { name: 'Dnes podľa plánu' })
@@ -102,13 +103,15 @@ test('F10: a plan for today shows on Home, in the coach overview, and is ticked 
 
   // train it from Home, then it is ticked off
   await page.goto('/#/')
-  await page.getByRole('button', { name: /Beáta Plán.*Tlak B/ }).click()
+  await page.getByRole('link', { name: /Beáta Plán.*Tlak B/ }).click()
+  await expect(page.getByRole('heading', { name: 'Tlak B', level: 1 })).toBeVisible() // it shows the routine first
+  await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await tickFirstSet(page)
   await page.getByRole('button', { name: 'Dokončiť' }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
   await page.goto('/#/')
-  await expect(page.getByRole('button', { name: /Beáta Plán.*Sila, týždeň 1 · hotovo/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Beáta Plán.*Sila, týždeň 1 · hotovo/ })).toBeVisible()
   await page.goto('/#/overview')
   await expect(page.getByRole('region', { name: 'Dnes podľa plánu' }).getByText('Hotovo')).toBeVisible()
   await expectAccessible(page)
@@ -219,9 +222,14 @@ test('accessibility scan of the screens that need data', async ({ page }) => {
   await expectAccessible(page)
   await page.getByRole('link', { name: /Sken A/ }).click()
   await page.waitForTimeout(350)
+  await expect(page.getByRole('heading', { name: 'Sken A', level: 1 })).toBeVisible()
+  await expectAccessible(page) // routine view
+  await page.getByRole('link', { name: 'Upraviť' }).click()
+  await page.waitForTimeout(350)
   await expectAccessible(page) // routine editor
   await page.goto('/#/')
-  await page.getByRole('button', { name: 'Začať rutinu' }).first().click()
+  await page.getByRole('link', { name: /Sken A/ }).first().click()
+  await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
   await page.waitForTimeout(350)
   await expectAccessible(page) // workout

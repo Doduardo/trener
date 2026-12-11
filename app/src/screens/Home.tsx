@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarPlus, Check, ClipboardList, Play, Plus, RotateCcw } from 'lucide-react'
+import { CalendarPlus, Check, ChevronRight, ClipboardList, Play, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { setCurrentClient } from '../data/clients'
@@ -129,12 +129,7 @@ export function Home() {
             <ul className="flex flex-col gap-2">
               {today.map(({ client: c, session: sn }) => (
                 <li key={c.id + sn.plan_id + sn.routine_id}>
-                  <button
-                    type="button"
-                    disabled={starter.busy}
-                    onClick={() => void starter.routine(c.id, sn.routine_id)}
-                    className="flex min-h-16 w-full items-center justify-between gap-3 rounded-lg bg-accent-soft p-3 text-left disabled:opacity-50"
-                  >
+                  <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-lg bg-accent-soft p-3 text-left">
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-accent">{c.is_self ? c.name + ' (tvoj tréning)' : c.name}</span>
                       <span className="block break-words text-base font-semibold">{sn.routine_name}</span>
@@ -143,8 +138,8 @@ export function Home() {
                         {sn.done && ' · hotovo'}
                       </span>
                     </span>
-                    {sn.done ? <Check className="size-5 shrink-0 text-accent" aria-label="Dnes už odtrénované" /> : <Play className="size-5 shrink-0 text-accent" aria-label="Začať rutinu" />}
-                  </button>
+                    {sn.done ? <Check className="size-5 shrink-0 text-accent" aria-label="Dnes už odtrénované" /> : <ChevronRight className="size-5 shrink-0 text-accent" aria-hidden />}
+                  </Link>
                 </li>
               ))}
             </ul>

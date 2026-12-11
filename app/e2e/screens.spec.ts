@@ -59,8 +59,8 @@ test('a workout in progress shows its volume and how many sets are done', async 
   await page.getByRole('button', { name: 'Importovať' }).click()
   await expect(page.getByText(/Hotovo/)).toBeVisible()
   await page.goto('/#/')
-  await page.getByRole('button', { name: 'Metrika Klient (1)' }).click()
-  await page.getByRole('button', { name: 'Začať rutinu' }).first().click()
+  await page.getByRole('link', { name: /Metrika Klient.*Plán A/ }).click()
+  await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
   await expect(page.getByText('0 / 3')).toBeVisible()
   await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
@@ -138,7 +138,7 @@ test('a single workout can be scheduled for a day, shows up on that day, can be 
   await expect(page.getByRole('dialog').getByText(/nemá vyplnený e-mail/)).toBeVisible()
   await page.getByRole('dialog').getByLabel('Dátum').fill(await iso(0))
   await page.getByRole('dialog').getByRole('button', { name: 'Uložiť zmenu' }).click()
-  await expect(page.getByRole('button', { name: /Plán Klient.*17:35 · Naplánovaný tréning/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Plán Klient.*17:35 · Naplánovaný tréning/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /Zajtra/ })).toHaveCount(0)
 
   // the client page lists it, and keeps it out of the multi-week plans
@@ -186,4 +186,21 @@ test('a single workout can be scheduled for a day, shows up on that day, can be 
   await page.getByRole('dialog').getByRole('button', { name: 'Zrušiť naplánovanie' }).click()
   await expect(page.getByText('Naplánovanie zrušené.')).toBeVisible()
   await expect(second).toHaveCount(1)
+})
+
+test("editing another client's routine keeps it with that client", async ({ page }) => {
+  await page.goto('/#/profile/import')
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Cudzí Klient.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await expect(page.getByText(/Hotovo/)).toBeVisible()
+  await page.goto('/#/')
+  // the open client is "Ja"; the routine belongs to the imported client
+  await page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Cudzí Klient.*Plán A/ }).click()
+  await page.getByRole('link', { name: 'Upraviť' }).click()
+  await expect(page.getByLabel('Názov rutiny')).toHaveValue('Plán A') // loaded
+  await page.getByLabel('Názov rutiny').fill('Plán Z')
+  await page.getByRole('button', { name: 'Uložiť' }).click()
+  await expect(page).toHaveURL(/#\/routines$/) // saved
+  await page.goto('/#/')
+  await expect(page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Cudzí Klient.*Plán Z/ })).toBeVisible()
 })
