@@ -15,24 +15,23 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
   return (
     <nav
       aria-label="Hlavná navigácia"
-      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface"
-      style={{ paddingBottom: 'var(--safe-bottom)' }}
+      className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4"
+      style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
     >
-      <ul className="mx-auto flex h-14 max-w-[560px]">
+      <ul className="pointer-events-auto mx-auto flex h-[68px] max-w-[420px] items-center gap-1 rounded-pill border border-border bg-surface-2 p-1.5 shadow-pop">
         {tabs.map(({ id, label, Icon }) => {
           const on = id === current
           return (
-            <li key={id} className="flex-1">
+            <li key={id} className="h-full flex-1">
               <button
                 type="button"
                 aria-current={on ? 'page' : undefined}
                 onClick={() => onChange(id)}
                 className={[
-                  'relative flex h-full w-full flex-col items-center justify-center gap-0.5 text-xs font-medium',
-                  on ? 'text-accent' : 'text-muted',
+                  'flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-pill text-xs font-medium transition-colors',
+                  on ? 'bg-surface text-accent' : 'text-muted',
                 ].join(' ')}
               >
-                {on && <span className="absolute inset-x-6 top-0 h-0.5 rounded-pill bg-accent" aria-hidden />}
                 <Icon className="size-5" aria-hidden />
                 {label}
               </button>
@@ -63,7 +62,7 @@ export function ClientSwitcher({
       aria-haspopup="dialog"
       disabled={locked}
       onClick={onOpen}
-      className="flex min-h-11 items-center gap-1 rounded-md px-2 text-lg font-semibold disabled:opacity-70"
+      className="flex min-h-11 items-center gap-1.5 rounded-pill bg-surface-2 px-4 text-base font-semibold disabled:opacity-70"
     >
       {locked && <Lock className="size-4 text-muted" aria-hidden />}
       {name}

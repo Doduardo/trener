@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Play } from 'lucide-react'
+import { Check, ClipboardList, Play, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getCredit, listClients, setCurrentClient } from '../data/clients'
@@ -47,7 +47,7 @@ export function Home() {
   return (
     <main className="pt-4">
       <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-bold">Tréning</h1>
+        <h1 className="text-[34px] font-bold leading-10">Tréning</h1>
         <ClientSwitcher
           name={client?.name ?? ''}
           single={choices != null && choices.length < 2}
@@ -71,8 +71,8 @@ export function Home() {
           </Link>
         </section>
       ) : (
-        <Button size="lg" className="w-full" onClick={start} loading={busy} disabled={!client}>
-          <Play className="size-4" aria-hidden /> Začať prázdny tréning
+        <Button variant="secondary" size="lg" className="w-full justify-start gap-3 text-lg" onClick={start} loading={busy} disabled={!client}>
+          <Plus className="size-6" aria-hidden /> Začať prázdny tréning
         </Button>
       )}
       {client && !client.is_self && credit && !active && (
@@ -131,11 +131,14 @@ export function Home() {
 
       {!active && (
         <section className="mt-8" aria-labelledby="routines-title">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 id="routines-title" className="text-sm font-semibold uppercase tracking-wide text-muted">
-              Rutiny
-            </h2>
-            <Link to="/routines" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+          <h2 id="routines-title" className="mb-3 text-lg font-bold">
+            Rutiny
+          </h2>
+          <div className="mb-3 grid grid-cols-2 gap-3">
+            <Link to="/routines/new" className="flex min-h-14 items-center justify-center gap-2 rounded-md bg-surface-2 px-3 font-semibold">
+              <ClipboardList className="size-5" aria-hidden /> Nová rutina
+            </Link>
+            <Link to="/routines" className="flex min-h-14 items-center justify-center gap-2 rounded-md bg-surface-2 px-3 font-semibold">
               Spravovať
             </Link>
           </div>

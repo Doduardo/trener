@@ -43,7 +43,7 @@ export function Layout() {
   }, [endsAt])
 
   return (
-    <div className="app-shell mx-auto min-h-dvh max-w-[560px] px-4" style={{ paddingTop: 'var(--safe-top)', paddingBottom: inWorkout ? '11rem' : '6rem' }}>
+    <div className="app-shell mx-auto min-h-dvh max-w-[560px] px-4" style={{ paddingTop: 'var(--safe-top)', paddingBottom: inWorkout ? '13rem' : '8rem' }}>
       {inWorkout && !onWorkoutScreen && active && (
         <Link to="/workout" className="no-print sticky top-0 z-10 -mx-4 mb-2 block bg-bg px-4 pb-2 pt-2" aria-label="Späť do prebiehajúceho tréningu">
           <ActiveWorkoutBanner client={client?.name ?? ''} elapsed={formatClock((Date.now() - active.workout.started_at) / 1000)} />

@@ -113,8 +113,8 @@ export function ClientRoutines({ currentId }: { currentId: string | undefined })
                   <article key={r.routine.id} className="rounded-lg bg-surface p-3 shadow-card">
                     <div className="flex items-start justify-between gap-2">
                       <Link to={'/routines/' + r.routine.id} className="min-w-0 flex-1 py-1">
-                        <h3 className="break-words text-base font-semibold">{r.routine.name}</h3>
-                        <p className="text-sm text-muted">
+                        <h3 className="break-words text-lg font-bold">{r.routine.name}</h3>
+                        <p className="text-base text-muted">
                           {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
                           {r.exerciseCount > 0 && ' · ' + preview(r)}
                         </p>
@@ -123,7 +123,7 @@ export function ClientRoutines({ currentId }: { currentId: string | undefined })
                         <Pencil className="size-5" aria-hidden />
                       </Link>
                     </div>
-                    <Button className="mt-2 w-full" disabled={busy} onClick={() => void start(client.id, r.routine.id)}>
+                    <Button size="lg" className="mt-3 w-full" disabled={busy} onClick={() => void start(client.id, r.routine.id)}>
                       Začať rutinu
                     </Button>
                   </article>
