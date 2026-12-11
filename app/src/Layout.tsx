@@ -62,8 +62,13 @@ export function Layout() {
     return () => clearTimeout(id)
   }, [workoutId, endsAt])
 
+  const restShown = inWorkout && endsAt != null && pathname !== '/workout/finish'
   return (
-    <div className="app-shell min-h-dvh lg:pl-60" style={{ paddingTop: 'calc(var(--safe-top) + 0.5rem)' }}>
+    <div
+      className="app-shell min-h-dvh lg:pl-60"
+      // --rest-h: how much room the rest banner takes above the tab bar, so buttons fixed there can sit above it
+      style={{ paddingTop: 'calc(var(--safe-top) + 0.5rem)', ['--rest-h' as string]: restShown ? '64px' : '0px' }}
+    >
      {/* A solid strip over the status-bar area: content never scrolls under the clock, so iOS has nothing to blur there. */}
      <div aria-hidden className="no-print pointer-events-none fixed inset-x-0 top-0 z-20 bg-bg" style={{ height: 'var(--safe-top)' }} />
      <div className="mx-auto flex max-w-[560px] justify-center gap-8 lg:max-w-none lg:px-8 xl:px-10">
@@ -78,7 +83,7 @@ export function Layout() {
       <SideSummary />
      </div>
 
-      {inWorkout && endsAt != null && pathname !== '/workout/finish' && active && (
+      {restShown && active && (
         <div
           className="no-print fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4 lg:max-w-[680px]"
           style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}

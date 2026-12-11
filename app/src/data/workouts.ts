@@ -377,12 +377,17 @@ export async function addExercises(workoutId: string, exerciseIds: string[]): Pr
   })
 }
 
-/** Starts the stopwatch of a timed set (a plank). The time is counted from the start, so it stays right when the phone sleeps. */
+/**
+ * Starts (or resumes) the stopwatch of a timed set (a plank). It carries on from the time the set already has, as if it
+ * had been started that long ago, so pause and play add up. Counted from a start time, so it stays right when the phone sleeps.
+ */
 export async function startSetTimer(setId: string): Promise<void> {
-  await db.workout_sets.update(setId, { timer_started_at: now(), completed: false, completed_at: null })
+  const s = await db.workout_sets.get(setId)
+  if (!s || s.timer_started_at != null) return
+  await db.workout_sets.update(setId, { timer_started_at: now() - (s.duration_s ?? 0) * 1000, completed: false, completed_at: null })
 }
 
-/** Stops the stopwatch and puts the elapsed seconds into the set. */
+/** Pauses the stopwatch and puts the elapsed seconds into the set. */
 export async function stopSetTimer(setId: string): Promise<void> {
   const s = await db.workout_sets.get(setId)
   if (!s || s.timer_started_at == null) return

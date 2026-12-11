@@ -34,7 +34,7 @@ const part: Part = {
     'Podľa telefónu': 'Match phone',
     'Uložené': 'Saved',
     'Časomiera, ': 'Stopwatch, ',
-    'Zastaviť časomieru, ': 'Stop the stopwatch, ',
+    'Pozastaviť časomieru, ': 'Pause the stopwatch, ',
     'Spustiť časomieru, ': 'Start the stopwatch, ',
     'Vlastná váha so záťažou': 'Bodyweight with added weight',
     'Zhyby, dipy alebo hyperextenzie s kotúčom': 'Pull-ups, dips or back extensions with a plate',

@@ -1,4 +1,4 @@
-import { Check, MoreHorizontal, Play, Plus, SkipForward, Square, Trash2, Trophy } from 'lucide-react'
+import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, Trash2, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './Button'
@@ -75,7 +75,7 @@ export function SetTypePicker({ value, onPick }: { value: SetType; onPick: (t: S
  *  minmax(0,1fr) lets the Previous column shrink instead of pushing the others. */
 const gridCols = (usesWeight: boolean, timed = false) =>
   timed
-    ? 'grid-cols-[32px_minmax(0,1fr)_88px_44px_44px]'
+    ? 'grid-cols-[32px_minmax(0,1fr)_44px_88px_44px]'
     : usesWeight
       ? 'grid-cols-[32px_minmax(0,1fr)_64px_64px_44px]'
       : 'grid-cols-[32px_minmax(0,1fr)_64px_44px]'
@@ -225,6 +225,21 @@ export function SetRow({
           invalid={invalid === 'weight'}
         />
       )}
+      {time && (timer ? (
+        <button
+          type="button"
+          onClick={running ? timer.onStop : timer.onStart}
+          aria-label={(running ? t('Pozastaviť časomieru, ') : t('Spustiť časomieru, ')) + label}
+          className={[
+            'flex size-11 items-center justify-center rounded-md',
+            running ? 'border-2 border-accent text-accent' : 'bg-surface-2 text-text',
+          ].join(' ')}
+        >
+          {running ? <Pause className="size-4 fill-current" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}
+        </button>
+      ) : (
+        <span />
+      ))}
       {time ? (
         running ? (
           <span
@@ -254,21 +269,6 @@ export function SetRow({
           invalid={invalid === 'reps'}
         />
       )}
-      {time && (timer ? (
-        <button
-          type="button"
-          onClick={running ? timer.onStop : timer.onStart}
-          aria-label={(running ? t('Zastaviť časomieru, ') : t('Spustiť časomieru, ')) + label}
-          className={[
-            'flex size-11 items-center justify-center rounded-md',
-            running ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
-          ].join(' ')}
-        >
-          {running ? <Square className="size-4 fill-current" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}
-        </button>
-      ) : (
-        <span />
-      ))}
       <button
         type="button"
         role="checkbox"
@@ -335,8 +335,8 @@ export function ExerciseCard({
         <span>{t('Séria')}</span>
         <span>{t('Minule')}</span>
         {usesWeight && !timed && <span className="text-center">{unit}</span>}
-        <span className="text-center">{timed ? t('Čas') : t('Opak.')}</span>
         {timed && <span />}
+        <span className="text-center">{timed ? t('Čas') : t('Opak.')}</span>
         <span />
       </div>
       <div className="flex flex-col gap-1">{children}</div>
@@ -368,6 +368,8 @@ export function useTick(ms: number, enabled = true) {
  * Shows endsAt - now. Never counts ticks, so it stays right after the phone
  * was locked or the tab was frozen. The interval only forces a re-render.
  */
+const REST_OVER_SHOWN_MS = 3000 // "Oddych skončil" stays this long, then the bar goes away by itself
+
 export function RestTimerBar({
   endsAt,
   onAdd,
@@ -378,6 +380,13 @@ export function RestTimerBar({
   onSkip: () => void
 }) {
   useTick(250, endsAt != null)
+  const skip = useRef(onSkip)
+  skip.current = onSkip
+  useEffect(() => {
+    if (endsAt == null) return
+    const id = setTimeout(() => skip.current(), Math.max(0, endsAt + REST_OVER_SHOWN_MS - Date.now()))
+    return () => clearTimeout(id)
+  }, [endsAt])
   if (endsAt == null) return null
   const left = (endsAt - Date.now()) / 1000
   const over = left <= 0

@@ -54,9 +54,17 @@ test('a timed exercise has a stopwatch: start, stop, the time lands in the set',
   await expect(watch).toBeVisible()
   await expect(watch).toContainText(/0:0[1-9]/, { timeout: 5000 })
   await expectAccessible(page)
-  await page.getByRole('button', { name: /^Zastaviť časomieru/ }).first().click()
+  await page.getByRole('button', { name: /^Pozastaviť časomieru/ }).first().click()
   const field = page.getByRole('textbox', { name: /^Čas, / }).first()
   await expect(field).toHaveValue(/^0:0[1-9]$/)
+  const first = await field.inputValue()
+
+  // play again: it carries on from where it stopped, it does not start over
+  await page.getByRole('button', { name: /^Spustiť časomieru/ }).first().click()
+  await page.waitForTimeout(2200)
+  await page.getByRole('button', { name: /^Pozastaviť časomieru/ }).first().click()
+  const seconds = (v: string) => Number(v.split(':')[0]) * 60 + Number(v.split(':')[1])
+  expect(seconds(await field.inputValue())).toBeGreaterThanOrEqual(seconds(first) + 2)
 
   // ticking a set that is still running stops it and counts the time
   await page.getByRole('button', { name: /^Spustiť časomieru/ }).first().click()
@@ -105,4 +113,30 @@ test('the name and notes typed on the finish screen survive going back to change
   await page.getByRole('button', { name: 'Dokončiť' }).click()
   await expect(page.getByLabel('Názov tréningu')).toHaveValue('Nohy s Líviou')
   await expect(page.getByLabel('Poznámky')).toHaveValue('ľahký deň')
+})
+
+test('the rest banner hides itself shortly after it ends, and does not cover the button that adds exercises', async ({ page }) => {
+  await page.goto('/#/profile/settings')
+  await page.getByLabel('Oddych medzi sériami').fill('0:10')
+  await page.getByLabel('Oddych medzi sériami').blur()
+  await startWith(page, /Drep s činkou/, 'drep s činkou')
+  await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill('60')
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('8')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  const bar = page.getByRole('timer', { name: 'Časovač oddychu' })
+  await expect(bar).toBeVisible()
+
+  // while it runs, the button to add the chosen exercise sits above it, not under it
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('kliky')
+  await page.getByRole('checkbox', { name: /^Kliky/ }).first().check()
+  const add = page.getByRole('button', { name: /^Pridať \(1\)/ })
+  await expect(add).toBeVisible()
+  const a = (await add.boundingBox())!
+  const b = (await bar.boundingBox())!
+  expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1)
+
+  // it ends ("Oddych skončil"), and a few seconds later the banner is gone
+  await expect(bar).toBeHidden({ timeout: 20000 })
+  await expect(add).toBeVisible()
 })
