@@ -281,3 +281,33 @@ export async function getAgenda(clientId: string, today = dayOfDate(new Date()))
     next: nextDay == null ? null : { day: nextDay, sessions: later.filter((s) => s.day === nextDay) },
   }
 }
+
+const foldTitle = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
+
+/**
+ * A plan made from what the client really did: the last eight weeks before their latest finished workout.
+ * Each routine whose name matches a workout title goes on the weekday where that workout happened most often,
+ * in every week of the plan. The plan has no start date yet, the person sets it.
+ */
+export async function planFromHistory(clientId: string, weeks = 4): Promise<string> {
+  const done = (await db.workouts.where('client_id').equals(clientId).toArray()).filter((w) => w.status === 'done')
+  if (done.length === 0) throw new PlanError('no_history', 'This client has no finished workouts')
+  const latest = Math.max(...done.map((w) => w.started_at))
+  const recent = done.filter((w) => w.started_at >= latest - 56 * 86_400_000)
+  const routines = await db.routines.where('client_id').equals(clientId).toArray()
+  const byName = new Map(routines.map((r) => [foldTitle(r.name), r]))
+  const days = new Map<string, number[]>() // routine id -> counts per weekday 1..7
+  for (const w of recent) {
+    const r = w.routine_id ? routines.find((x) => x.id === w.routine_id) : byName.get(foldTitle(w.title))
+    if (!r) continue
+    const wd = new Date(w.started_at).getDay() || 7
+    const counts = days.get(r.id) ?? Array<number>(8).fill(0)
+    counts[wd]!++
+    days.set(r.id, counts)
+  }
+  if (days.size === 0) throw new PlanError('no_routines', 'No routine of this client matches its workouts')
+  const picked = [...days].map(([routine_id, c]) => ({ routine_id, weekday: c.indexOf(Math.max(...c)) })).sort((a, b) => a.weekday - b.weekday)
+  const items: PlanItemDraft[] = []
+  for (let week = 1; week <= weeks; week++) for (const p of picked) items.push({ week, weekday: p.weekday, routine_id: p.routine_id })
+  return savePlan({ client_id: clientId, name: 'Typický týždeň z histórie', weeks, start_date: null, notes: '', items })
+}

@@ -278,3 +278,33 @@ describe('plans and erasing a client', () => {
     expect(await db.plan_items.count()).toBe(1)
   })
 })
+
+describe('plan from history', () => {
+  it('puts each routine on the weekday it was most often trained, for every week, without a start date', async () => {
+    const { planFromHistory } = await import('./plans')
+    const client = await createClient({ name: 'Hist' })
+    const mk = (name: string) => routine(client, name)
+    const a = await mk('Fullbody A')
+    const b = await mk('Fullbody B')
+    const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 17).getTime()
+    const add = (id: string, title: string, t: number) => db.workouts.add({ id, client_id: client, routine_id: null, title, notes: '', status: 'done', price_cents: 0, started_at: t, ended_at: t + 1, rest_ends_at: null, created_at: 1, updated_at: 1 })
+    // Mondays: A, Wednesdays: B (one B on a Thursday), all within eight weeks; one very old A on a Friday is ignored
+    await add('w1', 'Fullbody A', at(2026, 6, 1))
+    await add('w2', 'Fullbody B', at(2026, 6, 3))
+    await add('w3', 'Fullbody A', at(2026, 6, 8))
+    await add('w4', 'Fullbody B', at(2026, 6, 10))
+    await add('w5', 'Fullbody B', at(2026, 6, 18))
+    await add('w6', 'Fullbody A', at(2025, 1, 3))
+    const id = await planFromHistory(client, 3)
+    const plan = await getPlan(id)
+    expect(plan).toMatchObject({ weeks: 3, start_date: null })
+    const byRoutine = (r: string) => plan!.items.filter((i) => i.routine_id === r)
+    expect(byRoutine(a).map((i) => [i.week, i.weekday])).toEqual([[1, 1], [2, 1], [3, 1]])
+    expect(byRoutine(b).map((i) => [i.week, i.weekday])).toEqual([[1, 3], [2, 3], [3, 3]])
+  })
+  it('says so when there is nothing to base it on', async () => {
+    const { planFromHistory } = await import('./plans')
+    const client = await createClient({ name: 'Empty' })
+    await expect(planFromHistory(client)).rejects.toThrow(/no finished workouts/)
+  })
+})

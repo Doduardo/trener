@@ -52,3 +52,12 @@ test('several clients at once from a list of names', async ({ page }) => {
   await expect(page.getByText('Ala Testová')).toBeVisible()
   await expect(page.getByText('Zdenko Skúšobný')).toBeVisible()
 })
+
+test('after an import, a plan can be made from the client history', async ({ page }) => {
+  await page.goto('/#/profile')
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Plánový Klient.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await page.getByRole('link', { name: 'Otvoriť klienta' }).click()
+  await page.getByRole('button', { name: 'Plán z histórie' }).click()
+  await expect(page.getByRole('textbox', { name: 'Názov plánu' })).toHaveValue('Typický týždeň z histórie')
+})

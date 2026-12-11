@@ -16,7 +16,7 @@ import {
 } from '../data/clients'
 import type { LedgerEntry } from '../data/clients'
 import { db } from '../data/db'
-import { listPlans } from '../data/plans'
+import { listPlans, PlanError, planFromHistory } from '../data/plans'
 import type { PlanStatus } from '../data/plans'
 import { useCredit } from '../hooks'
 import { fmtDate, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput } from '../lib/format'
@@ -185,6 +185,21 @@ export function ClientDetail() {
   const [sheet, setSheet] = useState<'payment' | 'edit' | 'archive' | 'erase' | null>(null)
   const [toDelete, setToDelete] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [planNote, setPlanNote] = useState<string | undefined>()
+  async function makePlanFromHistory() {
+    setPlanNote(undefined)
+    try {
+      navigate('/plans/' + (await planFromHistory(id)))
+    } catch (e) {
+      setPlanNote(
+        e instanceof PlanError && e.code === 'no_history'
+          ? 'Klient nemá žiadny odcvičený tréning, z ktorého by sa plán dal urobiť.'
+          : e instanceof PlanError && e.code === 'no_routines'
+            ? 'Názvy tréningov klienta sa nezhodujú so žiadnou jeho rutinou.'
+            : 'Plán sa nepodarilo vytvoriť.',
+      )
+    }
+  }
 
   if (client === undefined) return <p className="pt-4 text-muted">Načítavam…</p>
   if (client === null) return <Navigate to="/clients" replace />
@@ -250,11 +265,21 @@ export function ClientDetail() {
             Plány
           </h2>
           {!client.archived && (
-            <Link to={'/clients/' + id + '/plans/new'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
-              <Plus className="size-4" aria-hidden /> Nový plán
-            </Link>
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={() => void makePlanFromHistory()} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+                Plán z histórie
+              </button>
+              <Link to={'/clients/' + id + '/plans/new'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
+                <Plus className="size-4" aria-hidden /> Nový plán
+              </Link>
+            </div>
           )}
         </div>
+        {planNote && (
+          <p role="alert" className="mb-2 text-sm text-danger">
+            {planNote}
+          </p>
+        )}
         {plans && plans.length === 0 ? (
           <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.</p>
         ) : (
