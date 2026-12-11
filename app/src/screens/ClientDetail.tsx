@@ -12,6 +12,7 @@ import {
   getFootprint,
   listLedger,
   parseMoney,
+  previewBackcharge,
   updateClient,
 } from '../data/clients'
 import type { LedgerEntry } from '../data/clients'
@@ -38,7 +39,15 @@ type Kind = 'payment' | 'writeoff'
 type TabId = 'prehlad' | 'rutiny' | 'historia' | 'platby'
 const TAB_IDS: readonly string[] = ['prehlad', 'rutiny', 'historia', 'platby']
 
-function PaymentForm({ priceCents, onSubmit }: { priceCents: number; onSubmit: (cents: number, note: string, paidAt: number) => Promise<void> }) {
+function PaymentForm({
+  clientId,
+  priceCents,
+  onSubmit,
+}: {
+  clientId: string
+  priceCents: number
+  onSubmit: (cents: number, note: string, paidAt: number, chargePast: boolean) => Promise<void>
+}) {
   const [kind, setKind] = useState<Kind>('payment')
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
@@ -48,6 +57,13 @@ function PaymentForm({ priceCents, onSubmit }: { priceCents: number; onSubmit: (
   // Set at once, before the screen redraws, so two taps in the same instant save only once
   const latch = useRef(false)
   const cents = parseMoney(amount)
+  const [chargePast, setChargePast] = useState(true)
+  const paidAt = fromDateInput(date, Date.now())
+  const isPast = date < toDateInput(Date.now())
+  const back = useLiveQuery(
+    () => (kind === 'payment' && cents != null && cents > 0 && isPast ? previewBackcharge(clientId, cents, paidAt) : undefined),
+    [clientId, kind, cents, isPast, paidAt],
+  )
   const covers = cents != null && priceCents > 0 && kind === 'payment' ? Math.floor(cents / priceCents) : null
 
   async function submit(e: React.FormEvent) {
@@ -61,7 +77,7 @@ function PaymentForm({ priceCents, onSubmit }: { priceCents: number; onSubmit: (
     latch.current = true
     setBusy(true)
     try {
-      await onSubmit(kind === 'payment' ? cents : -cents, note, fromDateInput(date, Date.now()))
+      await onSubmit(kind === 'payment' ? cents : -cents, note, paidAt, chargePast && back != null && back.count > 0)
     } catch {
       latch.current = false
       setBusy(false)
@@ -91,6 +107,17 @@ function PaymentForm({ priceCents, onSubmit }: { priceCents: number; onSubmit: (
         autoComplete="off"
       />
       <Field label="Dátum" type="date" value={date} onChange={(e) => setDate(e.target.value)} max={toDateInput(Date.now())} />
+      {back && back.count > 0 && (
+        <label className="flex items-start gap-3 text-base">
+          <input type="checkbox" className="mt-1 size-5" checked={chargePast} onChange={(e) => setChargePast(e.target.checked)} />
+          <span>
+            Odpočítať odtrénované tréningy od tohto dňa
+            <span className="block text-sm text-muted">
+              {back.count} {plural(back.count, 'tréning', 'tréningy', 'tréningov')} po {fmtMoney(back.priceCents)} = {fmtMoney(back.count * back.priceCents)}. Ide o tréningy, ktoré ešte nemajú účtovanú cenu.
+            </span>
+          </span>
+        </label>
+      )}
       <Field label="Poznámka" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder="napr. balík 10 tréningov, hotovosť" autoComplete="off" />
       <Button type="submit" size="lg" loading={busy}>
         {kind === 'payment' ? 'Pridať platbu' : 'Uložiť odpis'}
@@ -555,9 +582,10 @@ export function ClientDetail() {
       <BottomSheet open={sheet === 'payment'} onClose={() => setSheet(null)} title="Nová platba">
         {sheet === 'payment' && (
           <PaymentForm
+            clientId={id}
             priceCents={credit?.priceCents ?? 0}
-            onSubmit={async (cents, note, paidAt) => {
-              await addPayment(id, { amount_cents: cents, note, paid_at: paidAt })
+            onSubmit={async (cents, note, paidAt, chargePast) => {
+              await addPayment(id, { amount_cents: cents, note, paid_at: paidAt, charge_past: chargePast })
               setSheet(null)
               say(cents > 0 ? 'Platba pridaná.' : 'Odpis uložený.')
             }}

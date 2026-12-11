@@ -105,25 +105,60 @@ export function chargeFor(client: Client): number {
 
 // ---------- payments and credit ----------
 
+/** Start of the local day a moment falls on. A payment counts from the morning of its day. */
+const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0)
+
+/** Finished workouts of a client from a day on that were never charged (price 0, as imported ones are), oldest first. */
+async function unchargedSince(clientId: string, sinceMs: number) {
+  const done = await db.workouts.where('[client_id+started_at]').between([clientId, startOfDay(sinceMs)], [clientId, Infinity], true, true).toArray()
+  return done.filter((w) => w.status === 'done' && (w.price_cents ?? 0) === 0).sort((a, b) => a.started_at - b.started_at)
+}
+
+export interface Backcharge {
+  /** How many past workouts this payment would pay for. */
+  count: number
+  priceCents: number
+}
+
+/**
+ * A payment dated in the past can pay for the workouts done since then that were never charged: one price each,
+ * oldest first, as many as the amount covers. This says how many that would be.
+ */
+export async function previewBackcharge(clientId: string, amountCents: number, paidAt: number): Promise<Backcharge> {
+  const client = await db.clients.get(clientId)
+  const priceCents = client ? chargeFor(client) : 0
+  if (!client || priceCents <= 0 || amountCents <= 0) return { count: 0, priceCents }
+  const list = await unchargedSince(clientId, paidAt)
+  return { count: Math.min(list.length, Math.floor(amountCents / priceCents)), priceCents }
+}
+
 export async function addPayment(
   clientId: string,
-  input: { amount_cents: number; note?: string; paid_at?: number },
+  input: { amount_cents: number; note?: string; paid_at?: number; charge_past?: boolean },
 ): Promise<string> {
   if (!Number.isInteger(input.amount_cents) || input.amount_cents === 0)
     throw new ClientError('bad_amount', 'The amount must be a whole number of cents and not zero')
-  const client = await db.clients.get(clientId)
-  if (!client) throw new ClientError('not_found', 'No such client')
-  const t = now()
-  const id = newId()
-  await db.payments.add({
-    id,
-    client_id: clientId,
-    amount_cents: input.amount_cents,
-    paid_at: input.paid_at ?? t,
-    note: (input.note ?? '').trim(),
-    created_at: t,
+  return db.transaction('rw', [db.clients, db.payments, db.workouts], async () => {
+    const client = await db.clients.get(clientId)
+    if (!client) throw new ClientError('not_found', 'No such client')
+    const t = now()
+    const id = newId()
+    const paidAt = input.paid_at ?? t
+    await db.payments.add({
+      id,
+      client_id: clientId,
+      amount_cents: input.amount_cents,
+      paid_at: paidAt,
+      note: (input.note ?? '').trim(),
+      created_at: t,
+    })
+    if (input.charge_past) {
+      const { count, priceCents } = await previewBackcharge(clientId, input.amount_cents, paidAt)
+      const list = (await unchargedSince(clientId, paidAt)).slice(0, count)
+      for (const w of list) await db.workouts.update(w.id, { price_cents: priceCents, updated_at: t })
+    }
+    return id
   })
-  return id
 }
 
 export async function deletePayment(id: string): Promise<void> {

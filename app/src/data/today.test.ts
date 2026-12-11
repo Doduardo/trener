@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addPayment, archiveClient, cleanEmail, createClient, getCredit, recentClients, updateClient } from './clients'
+import { addPayment, archiveClient, previewBackcharge, cleanEmail, createClient, getCredit, recentClients, updateClient } from './clients'
 import { initData, listExercises } from './core'
 import { CoachDb, db, useDatabase } from './db'
 import { todayForAll, upcomingForAll } from './overview'
@@ -243,5 +243,48 @@ describe('a workout that already happened', () => {
     await expect(logPastWorkout(selfId, r, Date.now() + 3_600_000)).rejects.toMatchObject({ code: 'in_future' })
     const ala = await createClient({ name: 'Ala' })
     await expect(logPastWorkout(ala, r, Date.now() - 1000)).rejects.toMatchObject({ code: 'routine_not_found' })
+  })
+})
+
+describe('a payment dated in the past', () => {
+  /** Four workouts done before any price was set (so never charged), a week apart from 1 Nov. */
+  async function unpricedHistory() {
+    const ala = await createClient({ name: 'Ala' })
+    const r = await routine(ala, 'Nohy A')
+    const days = [1, 8, 15, 22]
+    for (const d of days) await logPastWorkout(ala, r, new Date(2026, 10, d, 17).getTime())
+    await updateClient(ala, { session_price_cents: 2500 })
+    return ala
+  }
+
+  it('pays for the uncharged workouts since that day, oldest first, as many as it covers', async () => {
+    const ala = await unpricedHistory()
+    const paidAt = new Date(2026, 10, 8, 9).getTime()
+    expect(await previewBackcharge(ala, 5000, paidAt)).toEqual({ count: 2, priceCents: 2500 })
+    await addPayment(ala, { amount_cents: 5000, paid_at: paidAt, charge_past: true })
+    const prices = (await listWorkouts(ala, 10)).map((i) => [new Date(i.workout.started_at).getDate(), i.workout.price_cents]).sort((a, b) => a[0] - b[0])
+    // 1 Nov is before the payment and stays free; 8 and 15 Nov are charged; 22 Nov waits for the next payment
+    expect(prices).toEqual([[1, 0], [8, 2500], [15, 2500], [22, 0]])
+    expect((await getCredit(ala)).balanceCents).toBe(0)
+  })
+
+  it('does nothing unless asked, never charges twice, and counts only what the amount covers', async () => {
+    const ala = await unpricedHistory()
+    const paidAt = new Date(2026, 10, 1, 9).getTime()
+    await addPayment(ala, { amount_cents: 10000, paid_at: paidAt })
+    expect((await getCredit(ala)).balanceCents).toBe(10000)
+    await addPayment(ala, { amount_cents: 10000, paid_at: paidAt, charge_past: true })
+    expect((await getCredit(ala)).chargedSessions).toBe(4) // all four, once
+    expect(await previewBackcharge(ala, 10000, paidAt)).toEqual({ count: 0, priceCents: 2500 }) // nothing left to charge
+    await addPayment(ala, { amount_cents: 10000, paid_at: paidAt, charge_past: true })
+    expect((await getCredit(ala)).balanceCents).toBe(30000 - 10000) // three payments, four workouts charged once
+  })
+
+  it('leaves your own training and clients without a price alone', async () => {
+    const r = await routine(selfId, 'Moje A')
+    await logPastWorkout(selfId, r, Date.now() - 86_400_000)
+    expect(await previewBackcharge(selfId, 5000, Date.now() - 5 * 86_400_000)).toMatchObject({ count: 0 })
+    const bez = await createClient({ name: 'Bez ceny' })
+    expect(await previewBackcharge(bez, 5000, 0)).toEqual({ count: 0, priceCents: 0 })
   })
 })

@@ -331,3 +331,33 @@ test('a past date writes the workout into the history instead of planning it', a
   await page.goto('/#/history')
   await expect(page.getByRole('link', { name: /Plán A/ })).toHaveCount(2) // the imported one and this one
 })
+
+test('a payment dated in the past pays for the workouts done since, and the credit shows it', async ({ page }) => {
+  await page.goto('/#/profile/import')
+  const d = new Date()
+  d.setDate(d.getDate() - 2)
+  const when = d.toLocaleString('en-US', { month: 'short' }) + ' ' + d.getDate() + ', ' + d.getFullYear() + ', 4:10 PM'
+  const csv = CSV.replace(/Dec 9, 2026, 4:10 PM/g, when).replace(/Dec 9, 2026, 5:07 PM/g, when.replace('4:10', '5:07'))
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Petra Cenová.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await expect(page.getByText(/Hotovo/)).toBeVisible()
+
+  await page.goto('/#/clients')
+  await page.getByRole('link', { name: /Petra Cenová/ }).click()
+  await page.getByRole('button', { name: 'Upraviť klienta' }).click()
+  await page.getByLabel('Cena za 1 tréning (€)').fill('25')
+  await page.getByRole('button', { name: 'Uložiť', exact: true }).click()
+
+  await page.getByRole('tab', { name: 'Platby' }).click()
+  await page.getByRole('button', { name: 'Pridať platbu' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Nová platba' })
+  await sheet.getByLabel('Suma (€)').fill('100')
+  const before = new Date(); before.setDate(before.getDate() - 5)
+  await sheet.getByLabel('Dátum').fill(before.toLocaleDateString('sv-SE'))
+  const tick = sheet.getByRole('checkbox', { name: /Odpočítať odtrénované tréningy/ })
+  await expect(tick).toBeChecked()
+  await expect(sheet.getByText(/1 tréning po 25\s€ = 25\s€/)).toBeVisible()
+  await sheet.getByRole('button', { name: 'Pridať platbu' }).click()
+  await expect(page.getByText('Platba pridaná.')).toBeVisible()
+  await expect(page.getByText('Zostáva 3 tréningy').first()).toBeVisible() // 100 € = 4 sessions, one already trained
+})
