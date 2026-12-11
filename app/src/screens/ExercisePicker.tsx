@@ -14,6 +14,7 @@ import { BottomSheet, EmptyState } from '../ui/Chrome'
 import { ExerciseForm } from '../ui/ExerciseForm'
 import { Field } from '../ui/Inputs'
 import { t } from '../i18n'
+import { MuscleIcon } from '../ui/MuscleIcon'
 import { exName, muscleLabel, equipLabel } from '../i18n/exercises'
 
 /**
@@ -113,6 +114,7 @@ export function ExerciseBrowser({
             const on = selected.includes(e.id)
             const body = (
               <>
+                <MuscleIcon muscle={e.muscle_primary} />
                 <span className="min-w-0 flex-1 text-left">
                   <span className="block break-words text-base font-medium">{exName(e.name)}</span>
                   <span className="block text-sm text-muted">
