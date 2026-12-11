@@ -9,6 +9,7 @@ import { fmtSetTime, parseRest } from '../lib/format'
 import { AccountSection } from '../ui/Account'
 import { BackupSection } from '../ui/Backup'
 import { Field, SegmentedControl } from '../ui/Inputs'
+import { WorkoutImportSection } from '../ui/WorkoutImport'
 
 function RestField({ seconds }: { seconds: number }) {
   const [text, setText] = useState<string | null>(null)
@@ -109,6 +110,13 @@ export function Profile() {
           Záloha a export
         </h2>
         <BackupSection />
+      </section>
+
+      <section className="mt-6" aria-labelledby="import-title">
+        <h2 id="import-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+          Import
+        </h2>
+        <WorkoutImportSection />
       </section>
     </main>
   )

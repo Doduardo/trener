@@ -36,3 +36,11 @@ runs on the phone alone, with no login.
 - Tests: `src/sync/sync.test.ts` (two devices against an in-memory server) and `e2e/sync.spec.ts`
   (the signed-in build against a fake server). Not covered by tests: the real server's row level security with a
   second account; check it in the Supabase dashboard (Authentication, Policies) or with a second test user.
+
+## Import of workouts from CSV
+
+Profile, section Import: one CSV file (the export of the Hevy app) belongs to one client. The screen shows a preview
+(workouts, sets, new exercises, what is already there) before anything is stored. Exercises are matched by name,
+missing ones are added as custom exercises with a guessed muscle group. Imported workouts are free (they do not use
+up credit) and have stable ids, so importing the same file twice adds nothing. Code: `src/data/workoutImport.ts`,
+`src/ui/WorkoutImport.tsx`; tests `src/data/workoutImport.test.ts`, `e2e/import.spec.ts`.
