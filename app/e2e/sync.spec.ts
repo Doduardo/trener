@@ -1,0 +1,168 @@
+import type { Page } from '@playwright/test'
+import { expect, expectAccessible, test } from './fixtures'
+
+// These run against the build that has the server address in it (like the phone's),
+// with the server itself replaced by a small fake that keeps rows in memory.
+
+const PASSWORD = 'správne-heslo-123'
+const SERVER = '**/aaqsdrqutythtowkfggg.supabase.co/**'
+
+interface Row {
+  tbl: string
+  id: string
+  data: Record<string, unknown>
+  updated_at: number
+  deleted: boolean
+  synced_at: string
+}
+
+function newServer() {
+  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0 }
+}
+
+async function attach(page: Page, server: ReturnType<typeof newServer>) {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+  await page.route(SERVER, async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    if (server.down) return route.abort('failed')
+    const json = (status: number, body: unknown) => route.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) })
+    if (url.pathname === '/auth/v1/token') {
+      const body = req.postDataJSON() as { password?: string }
+      if (body.password !== PASSWORD) return json(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials', error: 'invalid_grant', error_description: 'Invalid login credentials' })
+      server.logins++
+      const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'tester@example.com', app_metadata: {}, user_metadata: {}, created_at: '2031-01-01T00:00:00Z' }
+      return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
+    }
+    if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors })
+    if (url.pathname === '/rest/v1/records') {
+      if (req.method() === 'GET') {
+        const since = url.searchParams.get('synced_at')?.replace(/^gt\./, '')
+        const limit = Number(url.searchParams.get('limit') ?? 1000)
+        const out = server.rows.filter((r) => !since || Date.parse(r.synced_at) > Date.parse(since)).slice(0, limit)
+        return json(200, out)
+      }
+      if (req.method() === 'POST') {
+        const sent = req.postDataJSON() as Omit<Row, 'synced_at'>[]
+        for (const r of sent) {
+          const old = server.rows.find((x) => x.tbl === r.tbl && x.id === r.id)
+          if (old && r.updated_at < old.updated_at) continue
+          const row = { ...r, synced_at: new Date(server.clock++).toISOString() }
+          if (old) Object.assign(old, row)
+          else server.rows.push(row)
+        }
+        return route.fulfill({ status: 201, headers: cors, body: '' })
+      }
+    }
+    return json(404, { message: 'not in the fake' })
+  })
+}
+
+async function signIn(page: Page, password = PASSWORD) {
+  await page.getByLabel('E-mail').fill('tester@example.com')
+  await page.getByLabel('Heslo').fill(password)
+  await page.getByRole('button', { name: 'Prihlásiť sa' }).click()
+}
+
+async function addClient(page: Page, name: string) {
+  await page.goto('/#/clients')
+  await page.getByRole('button', { name: 'Pridať', exact: true }).click()
+  await page.getByLabel('Meno').fill(name)
+  await page.getByRole('dialog').getByRole('button', { name: 'Pridať klienta' }).click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+}
+
+const clientNames = (server: ReturnType<typeof newServer>) => server.rows.filter((r) => r.tbl === 'clients' && !r.deleted).map((r) => String(r.data.name))
+
+test('the app asks for a login first, and a wrong password is refused with a sentence', async ({ page, problems }) => {
+  await attach(page, newServer())
+  await page.goto('/')
+  await expect(page.getByText('Prihlás sa do svojho účtu.')).toBeVisible()
+  await expectAccessible(page)
+  await signIn(page, 'zle-heslo')
+  await expect(page.getByText('E-mail alebo heslo nesedí.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tréning', level: 1, exact: true })).toHaveCount(0)
+  problems.length = 0 // the browser logs the refused request itself
+})
+
+test('signed in: the app opens, changes reach the server, and it works without a connection', async ({ page, context, problems }) => {
+  const server = newServer()
+  await attach(page, server)
+  await page.goto('/')
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Tréning', level: 1 })).toBeVisible()
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+
+  await addClient(page, 'Sync Anna')
+  await expect.poll(() => clientNames(server)).toContain('Sync Anna')
+  // the phone's own "me" and the starter exercises went up too, once
+  expect(server.rows.filter((r) => r.tbl === 'clients' && r.data.is_self === true)).toHaveLength(1)
+
+  await page.goto('/#/profile')
+  await expect(page.getByText('tester@example.com')).toBeVisible()
+  await expect(page.getByText(/Všetko je na serveri/)).toBeVisible()
+  await expectAccessible(page)
+
+  // no connection at all: still opens, still saves, says what is waiting
+  server.down = true
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Profil', level: 1 })).toBeVisible()
+  await addClient(page, 'Offline Boris')
+  await page.goto('/#/profile')
+  await expect(page.getByText(/Bez internetu/)).toBeVisible({ timeout: 15_000 })
+  expect(clientNames(server)).not.toContain('Offline Boris')
+
+  // back online: it goes out by itself
+  server.down = false
+  await context.setOffline(false)
+  await page.getByRole('button', { name: 'Synchronizovať' }).click()
+  await expect.poll(() => clientNames(server)).toContain('Offline Boris')
+  await expect(page.getByText(/Všetko je na serveri/)).toBeVisible()
+  // the browser logs every request that failed while the connection was cut; that is the point of the test
+  problems.splice(0, problems.length, ...problems.filter((p) => !/net::ERR_/.test(p)))
+})
+
+test('signing out with "delete from this device" empties the phone, signing in brings the data back', async ({ page }) => {
+  const server = newServer()
+  await attach(page, server)
+  await page.goto('/')
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Tréning', level: 1 })).toBeVisible()
+  await addClient(page, 'Návrat Cyril')
+  await expect.poll(() => clientNames(server)).toContain('Návrat Cyril')
+
+  await page.goto('/#/profile')
+  await page.getByRole('button', { name: 'Odhlásiť sa' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByRole('checkbox', { name: /Zmazať dáta z tohto zariadenia/ })).toBeChecked()
+  await sheet.getByRole('button', { name: 'Odhlásiť sa' }).click()
+  await expect(page.getByText('Prihlás sa do svojho účtu.')).toBeVisible()
+
+  // the phone really is empty now (the wipe follows the sign-out by a moment)
+  const count = () => page.evaluate(async () => {
+    const open = indexedDB.open('coach-log')
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      open.onsuccess = () => res(open.result)
+      open.onerror = () => rej(open.error)
+    })
+    const n = await new Promise<number>((res) => {
+      const r = db.transaction('clients').objectStore('clients').count()
+      r.onsuccess = () => res(r.result)
+    })
+    db.close()
+    return n
+  })
+  await expect.poll(count).toBe(0)
+
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Tréning', level: 1 })).toBeVisible()
+  await page.goto('/#/clients')
+  await expect(page.getByText('Návrat Cyril')).toBeVisible()
+  // and nothing was duplicated on the way back
+  expect(server.rows.filter((r) => r.tbl === 'clients' && r.data.is_self === true)).toHaveLength(1)
+  expect(clientNames(server).filter((n) => n === 'Návrat Cyril')).toHaveLength(1)
+})

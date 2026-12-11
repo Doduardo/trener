@@ -16,6 +16,14 @@ import type {
   WorkoutExercise,
   WorkoutSet,
 } from './types'
+import { installSyncHooks } from '../sync/queue'
+import type { QueueEntry } from '../sync/queue'
+
+/** A bookkeeping value of the sync (cursor, account, flags). Never exported, never synced. */
+export interface SyncStateRow {
+  key: string
+  value: unknown
+}
 
 export class CoachDb extends Dexie {
   clients!: EntityTable<Client, 'id'>
@@ -32,6 +40,8 @@ export class CoachDb extends Dexie {
   body_measurements!: EntityTable<BodyMeasurement, 'id'>
   settings!: EntityTable<Setting, 'key'>
   payments!: EntityTable<Payment, 'id'>
+  sync_queue!: EntityTable<QueueEntry, 'key'>
+  sync_state!: EntityTable<SyncStateRow, 'key'>
 
   constructor(name = 'coach-log') {
     super(name)
@@ -67,6 +77,9 @@ export class CoachDb extends Dexie {
           if (w.price_cents === undefined) w.price_cents = 0
         })
       })
+    // v3: bookkeeping for the server sync. Only new stores, no data changes.
+    this.version(3).stores({ sync_queue: 'key, ts', sync_state: 'key' })
+    installSyncHooks(this)
   }
 }
 

@@ -1,13 +1,32 @@
 import { defineConfig, devices } from '@playwright/test'
 
 // The tests run against the production build, served locally: that is what the phone gets, service worker included.
+// Two builds: the local-only app (no server configured, no login) for most tests, and the signed-in app with the
+// real project address, whose network is replaced by a fake server in the test (e2e/sync.spec.ts).
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
   fullyParallel: true,
   retries: 0,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4179', ...devices['Pixel 7'], trace: 'retain-on-failure', serviceWorkers: 'allow' },
-  projects: [{ name: 'phone', use: { browserName: 'chromium' } }],
-  webServer: { command: 'npx vite build && npx vite preview --port 4179 --strictPort', url: 'http://localhost:4179', reuseExistingServer: false, timeout: 120_000 },
+  use: { ...devices['Pixel 7'], trace: 'retain-on-failure', serviceWorkers: 'allow' },
+  projects: [
+    { name: 'phone', testIgnore: /sync\.spec/, use: { browserName: 'chromium', baseURL: 'http://localhost:4179' } },
+    { name: 'signed-in', testMatch: /sync\.spec/, use: { browserName: 'chromium', baseURL: 'http://localhost:4180' } },
+  ],
+  webServer: [
+    {
+      command: 'npx vite build --outDir dist-e2e-local && npx vite preview --outDir dist-e2e-local --port 4179 --strictPort --bypass-lock',
+      env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
+      url: 'http://localhost:4179',
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: 'npx vite build --outDir dist-e2e-signed && npx vite preview --outDir dist-e2e-signed --port 4180 --strictPort --bypass-lock',
+      url: 'http://localhost:4180',
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 })

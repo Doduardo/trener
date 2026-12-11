@@ -6,6 +6,7 @@ import { getSetting, setSetting } from '../data/core'
 import type { Unit } from '../data/core'
 import { useRestSeconds, useUnit } from '../hooks'
 import { fmtSetTime, parseRest } from '../lib/format'
+import { AccountSection } from '../ui/Account'
 import { BackupSection } from '../ui/Backup'
 import { Field, SegmentedControl } from '../ui/Inputs'
 
@@ -58,6 +59,8 @@ export function Profile() {
   return (
     <main className="pt-4">
       <h1 className="mb-4 text-xl font-bold">Profil</h1>
+
+      <AccountSection />
 
       <section className="mb-6" aria-labelledby="units-title">
         <h2 id="units-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">

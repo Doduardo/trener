@@ -36,6 +36,9 @@ export function fromDisplay(text: string, unit: Unit): number | null {
 
 // ---------- startup ----------
 
+/** A stable id for a starter exercise, made from its name. */
+export const starterId = (name: string) => 'starter-' + name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50)
+
 /** Create the "me" client, default settings and the starter exercises. Safe to run twice. */
 export async function initData(): Promise<{ selfId: string }> {
   return db.transaction('rw', db.clients, db.exercises, db.settings, async () => {
@@ -54,7 +57,8 @@ export async function initData(): Promise<{ selfId: string }> {
       const t = now()
       await db.exercises.bulkAdd(
         missing.map(([name, muscle, equipment, type]): Exercise => ({
-          id: newId(),
+          // Derived from the name, so two phones that both add a new starter exercise create the same row, not two
+          id: starterId(name),
           name,
           muscle_primary: muscle,
           muscles_secondary: [],

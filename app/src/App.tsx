@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { initData } from './data/core'
+import { AuthGate } from './sync/SyncProvider'
 import { DesignPage } from './DesignPage'
 import { Layout } from './Layout'
 import { ClientDetail } from './screens/ClientDetail'
@@ -21,6 +22,15 @@ import { WorkoutScreen } from './screens/Workout'
 type Boot = 'loading' | 'ready' | 'failed'
 
 export default function App() {
+  // With a server configured, a login comes first; the app itself starts after the first sync decision
+  return (
+    <AuthGate>
+      <Main />
+    </AuthGate>
+  )
+}
+
+function Main() {
   const [boot, setBoot] = useState<Boot>('loading')
 
   useEffect(() => {

@@ -18,3 +18,21 @@ npm run build      # production build in dist/
 4. On the phone open the address, then Share, Add to Home Screen (Android: menu, Install app).
 
 Updating: push to `main`. The installed app picks up the new version the next time it opens. Data is not touched.
+
+## Sign-in and sync (Supabase)
+
+The app keeps its real copy of the data in the phone (IndexedDB) and mirrors it to a Supabase project, so it works
+without a signal and survives a lost phone. Without a project configured (tests, `npm run dev` with no `.env`) it
+runs on the phone alone, with no login.
+
+- `supabase/0001_init.sql` creates the one table (`records`) with row level security. Run it once in the Supabase SQL editor.
+- Accounts are made by the owner in the Supabase dashboard (Authentication, Users, Add user). Sign-up is switched off.
+- `.env.production` holds the project address and the **publishable (anon)** key. Both are public by design.
+  Never put the `service_role` / secret key anywhere in this repository.
+- How it works: every change to a synced store is noted in a local queue (`src/sync/queue.ts`); a round
+  (`src/sync/engine.ts`) sends the queue, then fetches what is new. The newer change to a row wins; a delete is
+  sent as a marked-deleted record. The first sign-in on a device decides how phone and server meet
+  (upload, download, or ask which side to keep).
+- Tests: `src/sync/sync.test.ts` (two devices against an in-memory server) and `e2e/sync.spec.ts`
+  (the signed-in build against a fake server). Not covered by tests: the real server's row level security with a
+  second account; check it in the Supabase dashboard (Authentication, Policies) or with a second test user.

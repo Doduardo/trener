@@ -1,0 +1,99 @@
+import Dexie from 'dexie'
+
+// Which stores are mirrored on the server. Same list as the backup.
+export const SYNC_TABLES = [
+  'clients',
+  'exercises',
+  'routine_folders',
+  'routines',
+  'routine_exercises',
+  'routine_sets',
+  'plans',
+  'plan_items',
+  'workouts',
+  'workout_exercises',
+  'workout_sets',
+  'body_measurements',
+  'payments',
+  'settings',
+] as const
+export type SyncTable = (typeof SYNC_TABLES)[number]
+
+export const isSyncTable = (t: string): t is SyncTable => (SYNC_TABLES as readonly string[]).includes(t)
+
+/** Settings that belong to the data. The rest describe one phone (open client, last backup) and stay there. */
+export const SHARED_SETTINGS = new Set(['unit', 'default_rest_seconds', 'coach_name'])
+
+/** A row that changed here and is not on the server yet. Only says "look at this row": what to send is read from the store. */
+export interface QueueEntry {
+  key: string
+  tbl: SyncTable
+  id: string
+  /** When it changed on this device (UTC epoch ms). Decides who wins against another device. */
+  ts: number
+}
+
+export const queueKey = (tbl: string, id: string) => tbl + '|' + id
+
+/** A transaction that applies server rows carries this flag, so its writes are not sent back. */
+export const REMOTE_FLAG = '__syncRemote'
+
+type Hookable = Dexie & { table(name: string): { hook: (name: string, fn: (...a: unknown[]) => void) => void } }
+
+/**
+ * Record every change to the synced stores in `sync_queue`, without the data layer knowing.
+ * Writes are collected and stored in one batch a moment later, so a big import is one
+ * transaction, not thousands. If the tab dies in that moment the change is not queued;
+ * the row is still safe locally and goes out the next time it is edited.
+ */
+export function installSyncHooks(db: Dexie): void {
+  const pending = new Map<string, QueueEntry>()
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let inflight: Promise<void> = Promise.resolve()
+
+  const store = () => db.table<QueueEntry, string>('sync_queue')
+
+  const flush = () => {
+    timer = null
+    if (pending.size === 0) return
+    const batch = [...pending.values()]
+    pending.clear()
+    inflight = inflight
+      .then(() => Dexie.ignoreTransaction(() => store().bulkPut(batch)))
+      .then(
+        () => undefined,
+        () => undefined, // database closed or deleted meanwhile
+      )
+  }
+
+  const mark = (tbl: SyncTable, id: unknown, trans: unknown) => {
+    if ((trans as Record<string, unknown> | undefined)?.[REMOTE_FLAG] === true) return
+    if (id == null) return
+    const sid = String(id)
+    if (tbl === 'settings' && !SHARED_SETTINGS.has(sid)) return
+    pending.set(queueKey(tbl, sid), { key: queueKey(tbl, sid), tbl, id: sid, ts: Date.now() })
+    timer ??= setTimeout(flush, 0)
+  }
+
+  const h = db as Hookable
+  for (const tbl of SYNC_TABLES) {
+    const t = h.table(tbl)
+    const keyPath = tbl === 'settings' ? 'key' : 'id'
+    t.hook('creating', (primKey, obj, trans) => mark(tbl, primKey ?? (obj as Record<string, unknown>)?.[keyPath], trans))
+    t.hook('updating', (_mods, primKey, _obj, trans) => mark(tbl, primKey, trans))
+    t.hook('deleting', (primKey, _obj, trans) => mark(tbl, primKey, trans))
+  }
+
+  /** Wait until every change made so far is in the queue. */
+  ;(db as unknown as { flushSyncQueue: () => Promise<void> }).flushSyncQueue = async () => {
+    if (timer) {
+      clearTimeout(timer)
+      flush()
+    }
+    await inflight
+  }
+}
+
+export async function flushSyncQueue(db: Dexie): Promise<void> {
+  await (db as unknown as { flushSyncQueue?: () => Promise<void> }).flushSyncQueue?.()
+}
