@@ -46,7 +46,7 @@ export function todayForAll(nowMs = now()): Promise<TodayItem[]> {
       for (const session of (await getAgenda(client.id, today)).today) items.push({ client, session })
     }
     return items
-  }).then((items) => items.sort((a, b) => Number(a.session.done) - Number(b.session.done) || a.client.name.localeCompare(b.client.name, 'sk')))
+  }).then((items) => items.sort((a, b) => Number(a.session.done) - Number(b.session.done) || (a.session.time ?? '99').localeCompare(b.session.time ?? '99') || a.client.name.localeCompare(b.client.name, 'sk')))
 }
 
 export interface UpcomingItem {
@@ -63,7 +63,7 @@ export function upcomingForAll(nowMs = now(), days = 30): Promise<UpcomingItem[]
       for (const session of await listSessions(client.id, today + 1, today + days)) items.push({ client, session })
     }
     return items
-  }).then((items) => items.sort((a, b) => a.session.day - b.session.day || a.client.name.localeCompare(b.client.name, 'sk')))
+  }).then((items) => items.sort((a, b) => a.session.day - b.session.day || (a.session.time ?? '99').localeCompare(b.session.time ?? '99') || a.client.name.localeCompare(b.client.name, 'sk')))
 }
 
 const weight = (r: Reason) => ({ owes: 5, no_credit: 4, missed: 3, quiet: 2, low: 1 })[r.kind]
@@ -113,6 +113,6 @@ export async function coachOverview(nowMs = now()): Promise<Overview> {
       b.reasons.length - a.reasons.length ||
       a.client.name.localeCompare(b.client.name, 'sk'),
   )
-  todayItems.sort((a, b) => Number(a.session.done) - Number(b.session.done) || a.client.name.localeCompare(b.client.name, 'sk'))
+  todayItems.sort((a, b) => Number(a.session.done) - Number(b.session.done) || (a.session.time ?? '99').localeCompare(b.session.time ?? '99') || a.client.name.localeCompare(b.client.name, 'sk'))
   return { today: todayItems, attention, activeClients: clients.length, sessions7, sessions30, paid30Cents, owedCents }
 }

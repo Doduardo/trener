@@ -114,18 +114,28 @@ test('a single workout can be scheduled for a day, shows up on that day, can be 
   await sheet.getByLabel('Klient').selectOption({ label: 'Plán Klient' })
   await expect(sheet.getByLabel('Rutina')).toContainText('Plán A')
   await sheet.getByLabel('Dátum').fill(await iso(1))
+  await sheet.getByLabel('Hodina').selectOption('17')
+  await expect(sheet.getByLabel('Minúta').locator('option')).toHaveCount(12) // every five minutes
+  await sheet.getByLabel('Minúta').selectOption('35')
+  // the button greys out for a moment while the client's routines load, and fades back in
+  await expect(sheet.getByRole('button', { name: 'Naplánovať' })).toBeEnabled()
+  await page.waitForTimeout(300)
   await expectAccessible(page)
   await sheet.getByRole('button', { name: 'Naplánovať' }).click()
   await expect(page.getByText('Tréning naplánovaný.')).toBeVisible()
-  const row = page.getByRole('button', { name: /Zajtra.*Plán A.*Plán Klient/ })
+  const row = page.getByRole('button', { name: /Zajtra.*17:35.*Plán A.*Plán Klient/ })
   await expect(row).toBeVisible()
   await expect(page.getByText('Dnes nie je nič naplánované.')).toBeVisible()
 
   // move it to today: it is now in "Dnes", and starts from there
   await row.click()
+  await expect(page.getByRole('dialog').getByLabel('Hodina')).toHaveValue('17')
+  await expect(page.getByRole('dialog').getByLabel('Minúta')).toHaveValue('35')
+  // no email yet: the calendar link still works, and says there is nobody to invite
+  await expect(page.getByRole('dialog').getByText(/nemá vyplnený e-mail/)).toBeVisible()
   await page.getByRole('dialog').getByLabel('Dátum').fill(await iso(0))
   await page.getByRole('dialog').getByRole('button', { name: 'Uložiť zmenu' }).click()
-  await expect(page.getByRole('button', { name: /Plán Klient.*Plán A.*Naplánovaný tréning/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Plán Klient.*17:35 · Naplánovaný tréning/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /Zajtra/ })).toHaveCount(0)
 
   // the client page lists it, and keeps it out of the multi-week plans
@@ -136,6 +146,29 @@ test('a single workout can be scheduled for a day, shows up on that day, can be 
   await expect(page.getByRole('button', { name: /Plán A/ })).toBeVisible()
   await expect(page.getByText(/Zatiaľ žiadny plán/)).toBeVisible()
   await expectAccessible(page)
+
+  // with an email on the client, the calendar link carries the time and invites that address
+  await page.getByRole('button', { name: 'Upraviť klienta' }).click()
+  await page.getByRole('dialog').getByLabel('E-mail').fill('nie-email')
+  await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click()
+  await expect(page.getByText(/Zadaj e-mail v tvare/)).toBeVisible()
+  await page.getByRole('dialog').getByLabel('E-mail').fill('Klient@Example.com')
+  await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: /Plán A/ }).first().click()
+  const link = page.getByRole('dialog').getByRole('link', { name: 'Pridať do Google Kalendára' })
+  const href = new URL((await link.getAttribute('href'))!)
+  expect(href.origin + href.pathname).toBe('https://calendar.google.com/calendar/render')
+  expect(href.searchParams.get('add')).toBe('klient@example.com')
+  expect(href.searchParams.get('dates')).toMatch(/^\d{8}T173500\/\d{8}T183500$/)
+  expect(href.searchParams.get('text')).toBe('Tréning: Plán A (Plán Klient)')
+  await expect(link).toHaveAttribute('target', '_blank')
+  await expect(page.getByRole('dialog').getByText('Ako pozvaný hosť sa predvyplní klient@example.com.')).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Uložiť zmenu' })).toBeEnabled()
+  await page.waitForTimeout(300)
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 
   // schedule another from here (the client is fixed), then cancel it
   await page.getByRole('button', { name: 'Naplánovať tréning' }).click()

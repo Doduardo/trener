@@ -370,10 +370,11 @@ export function ClientDetail() {
                     <button
                       type="button"
                       className="flex min-h-14 w-full items-center gap-3 rounded-lg bg-surface p-3 text-left shadow-card"
-                      onClick={() => setScheduling({ editing: { planId: x.plan_id, clientId: id, routineId: x.routine_id, date: new Date(x.day * 86_400_000).toISOString().slice(0, 10) } })}
+                      onClick={() => setScheduling({ editing: { planId: x.plan_id, clientId: id, routineId: x.routine_id, date: new Date(x.day * 86_400_000).toISOString().slice(0, 10), time: x.time ?? '' } })}
                     >
                       <span className="w-24 shrink-0 text-sm font-semibold text-accent">
                         {WEEKDAY_SHORT[weekdayOfDay(x.day) - 1]} {fmtDayMonth(x.day)}
+                        {x.time && <span className="block text-sm font-normal text-muted">{x.time}</span>}
                       </span>
                       <span className="min-w-0 truncate text-base font-semibold">{x.routine_name}</span>
                     </button>
@@ -528,10 +529,10 @@ export function ClientDetail() {
       <BottomSheet open={sheet === 'edit'} onClose={() => setSheet(null)} title="Upraviť klienta">
         {sheet === 'edit' && (
           <ClientForm
-            initial={{ name: client.name, notes: client.notes, session_price_cents: client.session_price_cents }}
+            initial={{ name: client.name, notes: client.notes, email: client.email ?? '', session_price_cents: client.session_price_cents }}
             submitLabel="Uložiť"
             onSubmit={async (v) => {
-              await updateClient(id, client.is_self ? { name: v.name, notes: v.notes } : v)
+              await updateClient(id, client.is_self ? { name: v.name, notes: v.notes, email: v.email } : v)
               setSheet(null)
             }}
           />

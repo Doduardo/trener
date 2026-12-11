@@ -139,7 +139,7 @@ export function Home() {
                       <span className="block truncate text-sm font-semibold text-accent">{c.is_self ? c.name + ' (tvoj tréning)' : c.name}</span>
                       <span className="block break-words text-base font-semibold">{sn.routine_name}</span>
                       <span className="block text-sm text-muted">
-                        {sn.single ? 'Naplánovaný tréning' : sn.plan_name + ', týždeň ' + sn.week}
+                        {sn.single ? (sn.time ? sn.time + ' · ' : '') + 'Naplánovaný tréning' : sn.plan_name + ', týždeň ' + sn.week}
                         {sn.done && ' · hotovo'}
                       </span>
                     </span>
@@ -160,7 +160,10 @@ export function Home() {
                   const label = sn.day - todayDay === 1 ? 'Zajtra' : WEEKDAY_SHORT[weekdayOfDay(sn.day) - 1] + ' ' + fmtDayMonth(sn.day)
                   const body = (
                     <>
-                      <span className="w-20 shrink-0 text-sm font-semibold text-accent">{label}</span>
+                      <span className="w-20 shrink-0 text-sm font-semibold text-accent">
+                        {label}
+                        {sn.time && <span className="block text-sm font-normal text-muted">{sn.time}</span>}
+                      </span>
                       <span className="min-w-0">
                         <span className="block truncate text-base font-semibold">{sn.routine_name}</span>
                         <span className="block truncate text-sm text-muted">{c.is_self ? c.name + ' (tvoj tréning)' : c.name}</span>
@@ -174,7 +177,7 @@ export function Home() {
                         <button
                           type="button"
                           className={row}
-                          onClick={() => setScheduling({ editing: { planId: sn.plan_id, clientId: c.id, routineId: sn.routine_id, date: new Date(sn.day * 86_400_000).toISOString().slice(0, 10) } })}
+                          onClick={() => setScheduling({ editing: { planId: sn.plan_id, clientId: c.id, routineId: sn.routine_id, date: new Date(sn.day * 86_400_000).toISOString().slice(0, 10), time: sn.time ?? '' } })}
                         >
                           {body}
                         </button>

@@ -17,6 +17,8 @@ export interface Client {
   name: string
   notes: string
   is_self: boolean
+  /** For calendar invitations. Missing or empty: none. */
+  email?: string
   /** Price of one session in euro cents. null = this client is not charged per session. */
   session_price_cents: number | null
   archived: boolean
@@ -100,6 +102,8 @@ export interface Plan {
   notes: string
   /** One workout on one day, scheduled by itself, not a programme of weeks. Missing on older rows. */
   single?: boolean
+  /** Start time of a single workout, "HH:MM" local. Missing: no particular time that day. */
+  time?: string
   created_at: number
   updated_at: number
 }

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { archiveClient, createClient, recentClients } from './clients'
+import { archiveClient, cleanEmail, createClient, recentClients, updateClient } from './clients'
 import { initData, listExercises } from './core'
 import { CoachDb, db, useDatabase } from './db'
 import { todayForAll, upcomingForAll } from './overview'
@@ -176,5 +176,44 @@ describe('one workout scheduled on its own day', () => {
 
     const up = await upcomingForAll(MONDAY_10, 30)
     expect(up.map((u) => u.client.name + ' ' + u.session.day)).toEqual(['Ala ' + day('2026-12-09'), 'Boris ' + day('2026-12-10')])
+  })
+})
+
+describe('time of day and calendar email', () => {
+  const day = (t: string) => dayOfText(t)!
+
+  it('keeps the time, sorts a day by it, and refuses a bad one', async () => {
+    const ala = await createClient({ name: 'Ala' })
+    const boris = await createClient({ name: 'Boris' })
+    const a = await routine(ala, 'Nohy A')
+    const b = await routine(boris, 'Hrudník')
+    await scheduleSession(ala, a, '2026-12-09', '18:05')
+    const early = await scheduleSession(boris, b, '2026-12-09', '07:30')
+    await scheduleSession(ala, a, '2026-12-09') // no time: after the ones with a time
+
+    const up = await upcomingForAll(MONDAY_10, 30)
+    expect(up.map((u) => u.session.time)).toEqual(['07:30', '18:05', null])
+    await expect(scheduleSession(ala, a, '2026-12-09', '25:00')).rejects.toMatchObject({ code: 'bad_time' })
+    await expect(scheduleSession(ala, a, '2026-12-09', '9:00')).rejects.toMatchObject({ code: 'bad_time' })
+
+    // moving without a new time keeps the old one; a new time replaces it; empty removes it
+    await rescheduleSession(early, '2026-12-10')
+    expect((await listSessions(boris, day('2026-12-10'), day('2026-12-10')))[0].time).toBe('07:30')
+    await rescheduleSession(early, '2026-12-10', undefined, '08:15')
+    expect((await listSessions(boris, day('2026-12-10'), day('2026-12-10')))[0].time).toBe('08:15')
+    await rescheduleSession(early, '2026-12-10', undefined, '')
+    expect((await listSessions(boris, day('2026-12-10'), day('2026-12-10')))[0].time).toBeNull()
+  })
+
+  it('stores a client email in lower case, allows none, and refuses nonsense', async () => {
+    expect(cleanEmail('  Ala@Example.COM ')).toBe('ala@example.com')
+    expect(cleanEmail('')).toBe('')
+    expect(() => cleanEmail('ala@')).toThrow()
+    expect(() => cleanEmail('a b@c.sk')).toThrow()
+    expect(() => cleanEmail('a@b.sk, c@d.sk')).toThrow()
+    const id = await createClient({ name: 'Ala', email: 'Ala@Example.com' })
+    expect((await db.clients.get(id))?.email).toBe('ala@example.com')
+    await updateClient(id, { email: '' })
+    expect((await db.clients.get(id))?.email).toBe('')
   })
 })

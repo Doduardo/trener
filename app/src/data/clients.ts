@@ -38,6 +38,14 @@ export interface ClientInput {
   name: string
   notes?: string
   session_price_cents?: number | null
+  email?: string
+}
+
+/** Empty is allowed (no email). Otherwise something that looks like an address, lower case. */
+export function cleanEmail(email: string): string {
+  const e = email.trim().toLowerCase()
+  if (e && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(e)) throw new ClientError('bad_email', 'That is not an email address')
+  return e
 }
 
 function cleanName(name: string): string {
@@ -54,6 +62,7 @@ export async function createClient(input: ClientInput): Promise<string> {
     id,
     name,
     notes: (input.notes ?? '').trim(),
+    email: cleanEmail(input.email ?? ''),
     is_self: false,
     session_price_cents: input.session_price_cents ?? null,
     archived: false,
@@ -67,6 +76,7 @@ export async function updateClient(id: string, patch: Partial<ClientInput>): Pro
   const next: Partial<Client> = { updated_at: now() }
   if (patch.name !== undefined) next.name = cleanName(patch.name)
   if (patch.notes !== undefined) next.notes = patch.notes.trim()
+  if (patch.email !== undefined) next.email = cleanEmail(patch.email)
   if (patch.session_price_cents !== undefined) next.session_price_cents = patch.session_price_cents
   await db.clients.update(id, next)
 }
