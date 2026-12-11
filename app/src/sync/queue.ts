@@ -22,7 +22,7 @@ export type SyncTable = (typeof SYNC_TABLES)[number]
 export const isSyncTable = (t: string): t is SyncTable => (SYNC_TABLES as readonly string[]).includes(t)
 
 /** Settings that belong to the data. The rest describe one phone (open client, last backup) and stay there. */
-export const SHARED_SETTINGS = new Set(['unit', 'default_rest_seconds', 'coach_name'])
+export const SHARED_SETTINGS = new Set(['unit', 'default_rest_seconds', 'coach_name', 'gym_address'])
 
 /** A row that changed here and is not on the server yet. Only says "look at this row": what to send is read from the store. */
 export interface QueueEntry {

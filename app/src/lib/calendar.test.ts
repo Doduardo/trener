@@ -15,6 +15,11 @@ describe('googleCalendarUrl', () => {
     })
   })
 
+  it('puts the place in when there is one', () => {
+    expect(params(googleCalendarUrl({ title: 'x', date: '2026-12-15', time: '10:00', location: '  Hlavná 1, Košice ' })).location).toBe('Hlavná 1, Košice')
+    expect(params(googleCalendarUrl({ title: 'x', date: '2026-12-15', time: '10:00', location: '  ' })).location).toBeUndefined()
+  })
+
   it('rolls over midnight and month end', () => {
     expect(params(googleCalendarUrl({ title: 'x', date: '2026-12-31', time: '23:30', minutes: 90 })).dates).toBe('20261231T233000/20270101T010000')
   })

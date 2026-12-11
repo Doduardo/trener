@@ -54,6 +54,25 @@ function CoachField() {
   )
 }
 
+function GymField() {
+  const saved = useLiveQuery(async () => (await getSetting('gym_address')) ?? '', [], '')
+  const [text, setText] = useState<string | null>(null)
+  return (
+    <Field
+      label="Adresa fitka"
+      value={text ?? saved}
+      maxLength={200}
+      autoComplete="street-address"
+      onChange={(e) => {
+        setText(e.target.value)
+        void setSetting('gym_address', e.target.value.trim())
+      }}
+      onBlur={() => setText(null)}
+      helper="Nepovinné. Pridá sa ako miesto, keď tréning pridáš do Google Kalendára."
+    />
+  )
+}
+
 function SubPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="pt-2">
@@ -99,6 +118,7 @@ export function ProfileSettings() {
           <RestField seconds={rest} />
           <div className="mt-3">
             <CoachField />
+            <GymField />
           </div>
         </div>
       </section>

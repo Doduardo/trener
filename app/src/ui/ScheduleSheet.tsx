@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { listClients } from '../data/clients'
 import { deletePlan, PlanError, rescheduleSession, scheduleSession } from '../data/plans'
 import { listRoutines } from '../data/routines'
-import { useCurrentClient } from '../hooks'
+import { useCurrentClient, useGymAddress } from '../hooks'
 import { googleCalendarUrl } from '../lib/calendar'
 import { toDateInput } from '../lib/format'
 import { Button } from './Button'
@@ -34,6 +34,7 @@ function soon(): string {
 function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?: string; editing?: ScheduledEdit; onDone: (message: string) => void }) {
   const clients = useLiveQuery(() => listClients(), [])
   const current = useCurrentClient()
+  const gym = useGymAddress()
   const [pickedClient, setPickedClient] = useState(editing?.clientId ?? fixedClientId ?? '')
   const clientId = pickedClient || current?.id || clients?.[0]?.id || ''
   const routines = useLiveQuery(async () => (clientId ? (await listRoutines(clientId)).routines : undefined), [clientId])
@@ -51,7 +52,7 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
   const guests = client && !client.is_self && client.email ? [client.email] : []
   const calendarUrl =
     editing && client && routineName
-      ? googleCalendarUrl({ title: 'Tréning: ' + routineName + (client.is_self ? '' : ' (' + client.name + ')'), date, time, emails: guests, details: 'Rutina: ' + routineName })
+      ? googleCalendarUrl({ title: 'Tréning: ' + routineName + (client.is_self ? '' : ' (' + client.name + ')'), date, time, emails: guests, location: gym, details: 'Rutina: ' + routineName })
       : null
 
   async function save(e: React.FormEvent) {

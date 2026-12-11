@@ -8,6 +8,8 @@ export interface CalendarEvent {
   time: string
   minutes?: number
   details?: string
+  /** Where it takes place, for example the gym's address. */
+  location?: string
   /** Invited guests. */
   emails?: string[]
 }
@@ -33,6 +35,7 @@ export function googleCalendarUrl(e: CalendarEvent): string | null {
   }
   const q = new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates })
   if (e.details) q.set('details', e.details)
+  if (e.location?.trim()) q.set('location', e.location.trim())
   const guests = (e.emails ?? []).filter(Boolean)
   if (guests.length > 0) q.set('add', guests.join(','))
   return 'https://calendar.google.com/calendar/render?' + q.toString()
