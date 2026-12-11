@@ -1,6 +1,6 @@
 import { AlertCircle } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
 
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
   label: string
@@ -147,7 +147,8 @@ export function NumberInput({ draft, label, kind = 'decimal', placeholder, done,
 type SegProps<T extends string> = {
   label: string
   value: T
-  options: { value: T; label: string }[]
+  /** `short` is what is drawn (an icon or an abbreviation); `label` is then the spoken name. */
+  options: { value: T; label: string; short?: ReactNode }[]
   onChange: (value: T) => void
 }
 
@@ -162,13 +163,15 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
             type="button"
             role="radio"
             aria-checked={on}
+            aria-label={o.short != null ? o.label : undefined}
+            title={o.short != null ? o.label : undefined}
             onClick={() => onChange(o.value)}
             className={[
               'min-h-9 rounded-sm px-3 text-sm font-medium transition',
               on ? 'bg-surface text-text shadow-card' : 'text-muted',
             ].join(' ')}
           >
-            {o.label}
+            {o.short ?? o.label}
           </button>
         )
       })}

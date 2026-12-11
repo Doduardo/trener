@@ -10,6 +10,16 @@
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
     <title>Forge</title>
+    <script>
+      // Dark is the default; apply a saved light or "system" choice before the first paint, so there is no flash.
+      try {
+        var th = localStorage.getItem('seria-theme')
+        if (th === 'light' || (th === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
+          document.documentElement.dataset.theme = 'light'
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f2f4f7')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,6 +1,6 @@
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Moon, Smartphone, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getSetting, setSetting } from '../data/core'
@@ -16,8 +16,11 @@ import { WorkoutImportSection } from '../ui/WorkoutImport'
 import { disableRestPush, enableRestPush, restPushState, testRestPush } from '../lib/restPush'
 import type { PushState } from '../lib/restPush'
 import { Button } from '../ui/Button'
+import { Toast } from '../ui/Chrome'
+import { setTheme, useTheme } from '../lib/theme'
+import type { Theme } from '../lib/theme'
 
-function RestField({ seconds }: { seconds: number }) {
+function RestField({ seconds, onSaved }: { seconds: number; onSaved: () => void }) {
   const [text, setText] = useState<string | null>(null)
   const shown = text ?? fmtSetTime(seconds)
   const invalid = text != null && parseRest(text) == null
@@ -31,7 +34,7 @@ function RestField({ seconds }: { seconds: number }) {
         const v = e.target.value.replace(/[^\d:]/g, '')
         setText(v)
         const s = parseRest(v)
-        if (s != null) void setSetting('default_rest_seconds', String(s))
+        if (s != null) void setSetting('default_rest_seconds', String(s)).then(onSaved)
       }}
       onBlur={() => setText(null)}
       error={invalid ? t('Zadaj čas od 0:10 do 10:00, napríklad 1:30 alebo 90.') : undefined}
@@ -40,7 +43,7 @@ function RestField({ seconds }: { seconds: number }) {
   )
 }
 
-function CoachField() {
+function CoachField({ onSaved }: { onSaved: () => void }) {
   const saved = useLiveQuery(async () => (await getSetting('coach_name')) ?? '', [], '')
   const [text, setText] = useState<string | null>(null)
   return (
@@ -51,7 +54,7 @@ function CoachField() {
       autoComplete="off"
       onChange={(e) => {
         setText(e.target.value)
-        void setSetting('coach_name', e.target.value.trim())
+        void setSetting('coach_name', e.target.value.trim()).then(onSaved)
       }}
       onBlur={() => setText(null)}
       helper={t('Nepovinné. Zobrazí sa v hlavičke reportu klienta.')}
@@ -59,7 +62,7 @@ function CoachField() {
   )
 }
 
-function GymField({ setting, label, helper, autoComplete }: { setting: string; label: string; helper: string; autoComplete: string }) {
+function GymField({ setting, label, helper, autoComplete, onSaved }: { setting: string; label: string; helper: string; autoComplete: string; onSaved: () => void }) {
   const saved = useLiveQuery(async () => (await getSetting(setting)) ?? '', [setting], '')
   const [text, setText] = useState<string | null>(null)
   return (
@@ -70,7 +73,7 @@ function GymField({ setting, label, helper, autoComplete }: { setting: string; l
       autoComplete={autoComplete}
       onChange={(e) => {
         setText(e.target.value)
-        void setSetting(setting, e.target.value.trim())
+        void setSetting(setting, e.target.value.trim()).then(onSaved)
       }}
       onBlur={() => setText(null)}
       helper={helper}
@@ -142,18 +145,50 @@ export function ProfileSettings() {
   const unit = useUnit()
   const rest = useRestSeconds()
   const lang = useLang()
+  const theme = useTheme()
+  // Everything here is saved the moment it changes; this says so, so nobody hunts for a Save button.
+  const [savedAt, setSavedAt] = useState(0)
+  const saved = () => setSavedAt(Date.now())
+  useEffect(() => {
+    if (!savedAt) return
+    const id = setTimeout(() => setSavedAt(0), 2000)
+    return () => clearTimeout(id)
+  }, [savedAt])
   return (
     <SubPage title={t('Jednotky a tréning')}>
+      <p className="-mt-2 mb-4 text-sm text-muted">{t('Zmeny sa ukladajú hneď, tlačidlo Uložiť netreba.')}</p>
+      <section className="mb-6" aria-labelledby="theme-title">
+        <h2 id="theme-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Vzhľad')}</h2>
+        <div className="rounded-lg bg-surface p-3 shadow-card">
+          <SegmentedControl<Theme>
+            label={t('Vzhľad aplikácie')}
+            value={theme}
+            onChange={(v) => {
+              setTheme(v)
+              saved()
+            }}
+            options={[
+              { value: 'dark', label: t('Tmavý'), short: <Moon className="size-5" aria-hidden /> },
+              { value: 'light', label: t('Svetlý'), short: <Sun className="size-5" aria-hidden /> },
+              { value: 'system', label: t('Podľa telefónu'), short: <Smartphone className="size-5" aria-hidden /> },
+            ]}
+          />
+        </div>
+      </section>
+
       <section className="mb-6" aria-labelledby="lang-title">
         <h2 id="lang-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Jazyk')}</h2>
         <div className="rounded-lg bg-surface p-3 shadow-card">
           <SegmentedControl<Lang>
             label={t('Jazyk aplikácie')}
             value={lang}
-            onChange={setLang}
+            onChange={(l) => {
+              setLang(l)
+              saved()
+            }}
             options={[
-              { value: 'sk', label: 'Slovensky' },
-              { value: 'en', label: 'English' },
+              { value: 'sk', label: 'Slovensky', short: 'SK' },
+              { value: 'en', label: 'English', short: 'EN' },
             ]}
           />
           <p className="mt-2 text-sm text-muted">{t('Mení sa jazyk rozhrania, dátumov a názvov základných cvikov. Tvoje vlastné cviky, klienti a rutiny ostanú tak, ako si ich pomenoval.')}</p>
@@ -167,7 +202,7 @@ export function ProfileSettings() {
           <SegmentedControl<Unit>
             label={t('Jednotka váhy')}
             value={unit}
-            onChange={(u) => void setSetting('unit', u)}
+            onChange={(u) => void setSetting('unit', u).then(saved)}
             options={[
               { value: 'kg', label: t('Kilogramy (kg)') },
               { value: 'lb', label: t('Libry (lb)') },
@@ -180,15 +215,16 @@ export function ProfileSettings() {
       <section aria-labelledby="rest-title">
         <h2 id="rest-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Tréning')}</h2>
         <div className="rounded-lg bg-surface p-3 shadow-card">
-          <RestField seconds={rest} />
+          <RestField seconds={rest} onSaved={saved} />
           <div className="mt-3">
-            <CoachField />
-            <GymField setting="gym_name" label={t('Názov fitka')} autoComplete="off" helper={t('Nepovinné, napríklad ZAUKO GYM. Pridá sa ako miesto v Google Kalendári, pred adresu.')} />
-            <GymField setting="gym_address" label={t('Adresa fitka')} autoComplete="street-address" helper={t('Nepovinné. Názov a adresa spolu tvoria miesto udalosti v Google Kalendári.')} />
+            <CoachField onSaved={saved} />
+            <GymField onSaved={saved} setting="gym_name" label={t('Názov fitka')} autoComplete="off" helper={t('Nepovinné, napríklad ZAUKO GYM. Pridá sa ako miesto v Google Kalendári, pred adresu.')} />
+            <GymField onSaved={saved} setting="gym_address" label={t('Adresa fitka')} autoComplete="street-address" helper={t('Nepovinné. Názov a adresa spolu tvoria miesto udalosti v Google Kalendári.')} />
           </div>
         </div>
       </section>
       <RestPushField />
+      <Toast message={savedAt ? t('Uložené') : null} />
     </SubPage>
   )
 }
