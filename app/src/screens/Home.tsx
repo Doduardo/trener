@@ -1,122 +1,85 @@
+import { CalendarPlus, Check, ChevronRight, Play, RotateCcw } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarPlus, Check, ChevronRight, ClipboardList, Play, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { setCurrentClient } from '../data/clients'
-import { listWorkouts, startWorkout } from '../data/workouts'
-import { useActiveWorkout, useCredit, useCurrentClient, useRecentClients, useStartFor, useToday, useUnit, useUpcoming } from '../hooks'
+import { Link } from 'react-router-dom'
+import { listClients } from '../data/clients'
 import { dayOfDate, weekdayOfDay } from '../data/plans'
-import { fmtDate, fmtDayMonth, fmtDuration, fmtTime, fmtVolume, plural, WEEKDAY_SHORT } from '../lib/format'
-import { Button } from '../ui/Button'
-import { ClientPicker } from '../ui/ClientPicker'
+import type { Reason } from '../data/overview'
+import { listAllWorkouts } from '../data/workouts'
+import { useActiveWorkout, useCoachOverview, useStartFor, useToday, useUnit, useUpcoming } from '../hooks'
+import { fmtDate, fmtDayMonth, fmtDuration, fmtMoney, fmtTime, fmtVolume, plural, WEEKDAY_SHORT } from '../lib/format'
+import { Toast } from '../ui/Chrome'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
-import { Toast } from '../ui/Chrome'
-import { ClientRoutines } from '../ui/ClientRoutines'
-import { CreditRow } from '../ui/Credit'
 import { formatClock, useTick } from '../ui/Workout'
 
-/** S01: start a workout, or carry on with the one in progress. */
+/** One short phrase for each reason a client needs a look. The words carry the meaning, the colour only backs it. */
+export function reasonText(r: Reason): string {
+  switch (r.kind) {
+    case 'owes':
+      return 'Dlh ' + fmtMoney(r.cents)
+    case 'no_credit':
+      return 'Bez kreditu'
+    case 'low':
+      return 'Kredit na 1 tréning'
+    case 'quiet':
+      return 'Bez tréningu ' + r.days + ' ' + plural(r.days, 'deň', 'dni', 'dní')
+    case 'missed':
+      return 'Vynechal ' + r.count + ' ' + plural(r.count, 'tréning', 'tréningy', 'tréningov') + ' z plánu'
+  }
+}
+
+const tone = (r: Reason) => (r.kind === 'owes' ? 'bg-danger-soft text-danger' : r.kind === 'low' || r.kind === 'no_credit' ? 'bg-warning-soft text-warning' : 'bg-surface-2 text-text')
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-surface p-3 shadow-card">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="tnum text-2xl font-bold">{value}</dd>
+    </div>
+  )
+}
+
+/** S01: the coach's first look. Who trains today and what is coming, who needs attention, the week in numbers, the latest workouts. */
 export function Home() {
-  const navigate = useNavigate()
-  const client = useCurrentClient()
   const active = useActiveWorkout()
   const unit = useUnit()
-  const credit = useCredit(client?.id)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const last = useLiveQuery(async () => (client ? (await listWorkouts(client.id, 1))[0] : undefined), [client?.id])
   const starter = useStartFor()
   const upcoming = useUpcoming()
+  const overview = useCoachOverview()
+  const today = useToday()
+  const latest = useLiveQuery(() => listAllWorkouts(3), [])
+  const names = useLiveQuery(async () => new Map((await listClients(true)).map((c) => [c.id, c.name])), [])
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [todayDay] = useState(() => dayOfDate(new Date()))
-  const today = useToday()
-  const recent = useRecentClients()
   useTick(1000, active != null)
-
-  async function switchTo(id: string) {
-    try {
-      await setCurrentClient(id)
-    } catch {
-      // a workout is in progress: the chips are disabled then, nothing to do
-    }
-  }
-
-  async function start() {
-    if (!client || busy) return
-    setBusy(true)
-    setError(null)
-    try {
-      await startWorkout(client.id)
-      navigate('/workout')
-    } catch {
-      setError('Tréning sa nepodarilo spustiť. Skús to znova.')
-      setBusy(false)
-    }
-  }
+  const newest = latest?.[0]
 
   return (
     <main className="pt-4">
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-[34px] font-bold leading-10">Tréning</h1>
-        <ClientPicker />
-      </header>
+      <h1 className="mb-4 text-[34px] font-bold leading-10">Prehľad</h1>
 
-      {!active && recent && recent.length >= 2 && (
-        <div role="group" aria-label="Nedávni klienti" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {recent.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={c.id === client?.id}
-              onClick={() => void switchTo(c.id)}
-              className={['min-h-10 shrink-0 rounded-pill px-4 text-sm font-semibold', c.id === client?.id ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
-            >
-              {c.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {active ? (
-        <section className="rounded-lg bg-accent-soft p-4 text-accent" aria-label="Prebiehajúci tréning">
+      {active && (
+        <section className="mb-6 rounded-lg bg-accent-soft p-4 text-accent" aria-label="Prebiehajúci tréning">
           <p className="text-lg font-semibold">Tréning prebieha</p>
           <p className="tnum mb-3 text-sm">
-            {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length}{' '}
-            {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
+            {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length} {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
           </p>
-          <Link
-            to="/workout"
-            className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent"
-          >
+          <Link to="/workout" className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent">
             <Play className="size-4" aria-hidden /> Pokračovať v tréningu
           </Link>
         </section>
-      ) : (
-        <Button variant="secondary" className="w-full justify-start gap-3" onClick={start} loading={busy} disabled={!client}>
-          <Plus className="size-5" aria-hidden /> Začať prázdny tréning
-        </Button>
-      )}
-      {client && !client.is_self && credit && !active && (credit.balanceCents !== 0 || credit.remainingSessions != null) && (
-        <div className="mt-3">
-          <CreditRow credit={credit} />
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {error}
-        </p>
       )}
 
       {starter.error && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={starter.clearError}>
+        <p role="alert" className="mb-3 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={starter.clearError}>
           {starter.error}
         </p>
       )}
 
-      {!active && today && (
-        <section className="mt-8" aria-labelledby="plan-title">
+      {today && (
+        <section aria-labelledby="plan-title">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 id="plan-title" className="text-lg font-bold">
               Dnes
@@ -191,53 +154,87 @@ export function Home() {
         </section>
       )}
 
-      {!active && (
-        <section className="mt-8" aria-labelledby="routines-title">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 id="routines-title" className="text-lg font-bold">
-              Rutiny
-            </h2>
-            <div className="flex items-center gap-2">
-              <Link to="/routines" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">
-                Spravovať
-              </Link>
-              <Link to="/routines/new" className="inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-surface-2 px-4 text-sm font-semibold">
-                <ClipboardList className="size-4" aria-hidden /> Nová rutina
-              </Link>
-            </div>
-          </div>
-          <ClientRoutines currentId={client?.id} />
+      {overview && overview.attention.length > 0 && (
+        <section className="mt-8" aria-labelledby="attention-title">
+          <h2 id="attention-title" className="mb-2 text-lg font-bold">
+            Dať pozor
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {overview.attention.slice(0, 4).map(({ client, reasons }) => (
+              <li key={client.id}>
+                <Link to={'/clients/' + client.id} className="block rounded-lg bg-surface p-3 shadow-card">
+                  <span className="block truncate text-base font-semibold">{client.name}</span>
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {reasons.map((r) => (
+                      <span key={r.kind} className={['rounded-pill px-3 py-1 text-sm font-medium', tone(r)].join(' ')}>
+                        {reasonText(r)}
+                      </span>
+                    ))}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {overview.attention.length > 4 && <p className="mt-2 text-sm text-muted">a ďalších {overview.attention.length - 4} v časti Klienti</p>}
         </section>
       )}
 
-      {!active && last && (
-        <section className="mt-8" aria-labelledby="last-title">
-          <h2 id="last-title" className="mb-2 text-lg font-bold">
-            Posledný tréning
+      {overview && overview.activeClients > 0 && (
+        <section className="mt-8" aria-labelledby="numbers-title">
+          <h2 id="numbers-title" className="mb-2 text-lg font-bold">
+            Čísla
           </h2>
-          <div className="flex items-center gap-2 rounded-lg bg-surface p-3 shadow-card">
-            <Link to={'/history/' + last.workout.id} className="min-w-0 flex-1">
-              <p className="truncate text-base font-semibold">{last.workout.title || 'Tréning'}</p>
-              <p className="tnum text-sm text-muted">
-                {fmtDate(last.workout.started_at)} · {fmtTime(last.workout.started_at)} · {fmtDuration((last.workout.ended_at ?? last.workout.started_at) - last.workout.started_at)}
-              </p>
-              <p className="tnum text-sm">
-                {last.exercises.length} {plural(last.exercises.length, 'cvik', 'cviky', 'cvikov')} · {last.setCount} {plural(last.setCount, 'séria', 'série', 'sérií')}
-                {last.volumeKg > 0 && ' · ' + fmtVolume(last.volumeKg, unit)}
-              </p>
+          <dl className="grid grid-cols-2 gap-2">
+            <Stat label="Tréningov za 7 dní" value={String(overview.sessions7)} />
+            <Stat label="Tréningov za 30 dní" value={String(overview.sessions30)} />
+            <Stat label="Prijaté za 30 dní" value={fmtMoney(overview.paid30Cents)} />
+            <Stat label={overview.owedCents > 0 ? 'Dlhy spolu' : 'Klientov'} value={overview.owedCents > 0 ? fmtMoney(overview.owedCents) : String(overview.activeClients)} />
+          </dl>
+        </section>
+      )}
+
+      {latest && latest.length > 0 && (
+        <section className="mt-8" aria-labelledby="latest-title">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 id="latest-title" className="text-lg font-bold">
+              Posledné tréningy
+            </h2>
+            <Link to="/history" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">
+              Celá história
             </Link>
-            {client && last.exercises.length > 0 && (
-              <button
-                type="button"
-                aria-label="Zopakovať tento tréning"
-                disabled={starter.busy}
-                onClick={() => void starter.repeat(client.id, last.workout.id)}
-                className="flex min-h-12 shrink-0 items-center gap-2 rounded-md bg-surface-2 px-4 text-sm font-semibold disabled:opacity-50"
-              >
-                <RotateCcw className="size-4" aria-hidden /> Zopakovať
-              </button>
-            )}
           </div>
+          <ul className="flex flex-col gap-2">
+            {latest.map((it) => {
+              const w = it.workout
+              const mine = names?.get(w.client_id)
+              return (
+                <li key={w.id} className="flex items-center gap-2 rounded-lg bg-surface p-3 shadow-card">
+                  <Link to={'/history/' + w.id} className="min-w-0 flex-1">
+                    {mine && <p className="truncate text-sm font-semibold text-accent">{mine}</p>}
+                    <p className="truncate text-base font-semibold">{w.title || 'Tréning'}</p>
+                    <p className="tnum text-sm text-muted">
+                      {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
+                    </p>
+                    <p className="tnum text-sm">
+                      {it.exercises.length} {plural(it.exercises.length, 'cvik', 'cviky', 'cvikov')} · {it.setCount} {plural(it.setCount, 'séria', 'série', 'sérií')}
+                      {it.volumeKg > 0 && ' · ' + fmtVolume(it.volumeKg, unit)}
+                    </p>
+                  </Link>
+                  {it === newest && it.exercises.length > 0 && !active && (
+                    <button
+                      type="button"
+                      aria-label="Zopakovať tento tréning"
+                      disabled={starter.busy}
+                      onClick={() => void starter.repeat(w.client_id, w.id)}
+                      className="flex min-h-12 shrink-0 items-center gap-2 rounded-md bg-surface-2 px-4 text-sm font-semibold disabled:opacity-50"
+                    >
+                      <RotateCcw className="size-4" aria-hidden /> Zopakovať
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
         </section>
       )}
 

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { getCredit, recentClients, setCurrentClient } from './data/clients'
 import { DEFAULT_REST_SECONDS, getCurrentClient, getSetting } from './data/core'
 import type { Unit } from './data/core'
-import { todayForAll, upcomingForAll } from './data/overview'
+import { coachOverview, todayForAll, upcomingForAll } from './data/overview'
 import { getAgenda } from './data/plans'
 import { listRoutines } from './data/routines'
 import { getActiveWorkout, startFromWorkout, startWorkout, WorkoutError } from './data/workouts'
@@ -99,6 +99,12 @@ export function useStartFor() {
         await setCurrentClient(clientId)
         await startWorkout(clientId, routineId)
       }),
+    /** An empty workout for that client. */
+    empty: (clientId: string) =>
+      run(async () => {
+        await setCurrentClient(clientId)
+        await startWorkout(clientId)
+      }),
     /** The same exercises and sets as a finished workout. */
     repeat: (clientId: string, workoutId: string) =>
       run(async () => {
@@ -131,4 +137,9 @@ export function useGymPlace(): string {
     [],
     '',
   )
+}
+
+/** Who needs a look, and the week in numbers. undefined while loading. */
+export function useCoachOverview() {
+  return useLiveQuery(() => coachOverview(), [], undefined)
 }

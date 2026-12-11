@@ -69,7 +69,12 @@ export function upcomingForAll(nowMs = now(), days = 30): Promise<UpcomingItem[]
 const weight = (r: Reason) => ({ owes: 5, no_credit: 4, missed: 3, quiet: 2, low: 1 })[r.kind]
 
 /** What a coach looks at first: who trains today, who needs attention, and the week in numbers. Your own profile is left out. */
-export async function coachOverview(nowMs = now()): Promise<Overview> {
+export function coachOverview(nowMs = now()): Promise<Overview> {
+  // One read transaction, so a screen that watches this sees every change to any of the tables it reads
+  return db.transaction('r', db.tables, async () => await readOverview(nowMs))
+}
+
+async function readOverview(nowMs: number): Promise<Overview> {
   const today = dayOfDate(new Date(nowMs))
   const clients = (await listClients()).filter((c) => !c.is_self)
   const todayItems: TodayItem[] = []

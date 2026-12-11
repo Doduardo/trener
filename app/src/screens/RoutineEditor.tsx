@@ -186,14 +186,14 @@ export function RoutineEditor() {
     setBusy(true)
     try {
       await saveRoutine({ id, client_id: ownerId ?? client.id, folder_id: folderId || null, name, notes, exercises: sets })
-      navigate('/routines', { replace: true })
+      navigate('/training', { replace: true })
     } catch (e) {
       setBusy(false)
       setErrors({ list: e instanceof RoutineError ? 'Rutinu sa nepodarilo uložiť: skontroluj zadané hodnoty.' : 'Rutinu sa nepodarilo uložiť. Skús to znova.' })
     }
   }
 
-  const back = () => (dirty ? setConfirmLeave(true) : navigate('/routines'))
+  const back = () => (dirty ? setConfirmLeave(true) : navigate('/training'))
 
   if (picking)
     return (
@@ -203,7 +203,7 @@ export function RoutineEditor() {
     return (
       <main className="pt-4">
         <p className="mb-4">Táto rutina neexistuje, možno bola zmazaná.</p>
-        <Button onClick={() => navigate('/routines', { replace: true })}>Späť na rutiny</Button>
+        <Button onClick={() => navigate('/training', { replace: true })}>Späť na rutiny</Button>
       </main>
     )
   if (!loaded) return <p className="pt-4 text-muted">Načítavam…</p>
@@ -400,7 +400,7 @@ export function RoutineEditor() {
       <BottomSheet open={confirmLeave} onClose={() => setConfirmLeave(false)} title="Zahodiť zmeny?">
         <p className="mb-4 text-muted">Rutina nie je uložená. Ak odídeš, zmeny sa stratia.</p>
         <div className="flex flex-col gap-2">
-          <Button variant="danger" size="lg" onClick={() => navigate('/routines')}>
+          <Button variant="danger" size="lg" onClick={() => navigate('/training')}>
             Zahodiť zmeny
           </Button>
           <Button variant="secondary" size="lg" onClick={() => setConfirmLeave(false)}>

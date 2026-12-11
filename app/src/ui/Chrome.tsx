@@ -1,10 +1,11 @@
-import { ChevronDown, Dumbbell, History, Lock, User, Users } from 'lucide-react'
+import { ChevronDown, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
-export type Tab = 'workout' | 'history' | 'clients' | 'profile'
+export type Tab = 'home' | 'workout' | 'history' | 'clients' | 'profile'
 
-const tabs: { id: Tab; label: string; Icon: typeof Dumbbell }[] = [
+const tabs: { id: Tab; label: string; Icon: typeof History }[] = [
+  { id: 'home', label: 'Prehľad', Icon: LayoutDashboard },
   { id: 'workout', label: 'Tréning', Icon: Dumbbell },
   { id: 'history', label: 'História', Icon: History },
   { id: 'clients', label: 'Klienti', Icon: Users },

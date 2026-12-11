@@ -82,7 +82,7 @@ export function History() {
               : (names?.get(filter) ?? 'Tento klient') + ' zatiaľ nemá žiadny tréning.'
           }
           action={
-            <Link to="/" className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-semibold text-on-accent">
+            <Link to="/training" className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-semibold text-on-accent">
               Začať tréning
             </Link>
           }

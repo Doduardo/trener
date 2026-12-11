@@ -58,7 +58,7 @@ test('a workout in progress shows its volume and how many sets are done', async 
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Metrika Klient.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
   await page.getByRole('button', { name: 'Importovať' }).click()
   await expect(page.getByText(/Hotovo/)).toBeVisible()
-  await page.goto('/#/')
+  await page.goto('/#/training')
   await page.getByRole('link', { name: /Metrika Klient.*Plán A/ }).click()
   await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
@@ -69,7 +69,7 @@ test('a workout in progress shows its volume and how many sets are done', async 
   await expectAccessible(page)
 })
 
-test('Training tab: today across clients, repeat the last workout, and switch with the recent chips', async ({ page }) => {
+test('Dashboard: the latest workouts of everyone, and the newest can be repeated', async ({ page }) => {
   // two clients with one workout each, so both are "recent" and have something to repeat
   await page.goto('/#/profile/import')
   for (const [name, day] of [['Ala Prvá', 1], ['Boris Druhý', 2]] as const) {
@@ -79,20 +79,42 @@ test('Training tab: today across clients, repeat the last workout, and switch wi
     await expect(page.getByText(/Hotovo/)).toBeVisible()
     await page.goto('/#/profile/import')
   }
+  // the dashboard: the latest workouts of everyone, and the newest can be repeated
   await page.goto('/#/')
-  const chips = page.getByRole('group', { name: 'Nedávni klienti' })
-  await expect(chips.getByRole('button', { name: 'Boris Druhý' })).toHaveAttribute('aria-pressed', 'false')
-  await chips.getByRole('button', { name: 'Ala Prvá' }).click()
-  await expect(chips.getByRole('button', { name: 'Ala Prvá' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
   await expectAccessible(page)
-
-  // repeat the last workout of the chosen client
-  await expect(page.getByText('Tlak 1').first()).toBeVisible()
+  const latest = page.getByRole('region', { name: 'Posledné tréningy' })
+  await expect(latest.getByRole('link')).toHaveCount(3) // the three newest of the four
   await page.getByRole('button', { name: 'Zopakovať tento tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
-  await expect(page.getByText('Tréning: Ala Prvá')).toBeVisible()
-  await expect(page.getByText('Squat (Machine)')).toBeVisible()
-  await expect(page.getByText('0 / 3')).toBeVisible()
+  await expect(page.getByText(/Tréning: (Ala Prvá|Boris Druhý)/)).toBeVisible() // for whoever trained last
+})
+
+test('Training tab: routines of everyone, narrowed to one client with the chips, and an empty workout asks for whom', async ({ page }) => {
+  await page.goto('/#/profile/import')
+  for (const [name, day] of [['Ala Prvá', 1], ['Boris Druhý', 2]] as const) {
+    const csv = CSV.replace(/Plán A/g, 'Tlak ' + day)
+    await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: name + '.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+    await page.getByRole('button', { name: 'Importovať' }).click()
+    await expect(page.getByText(/Hotovo/)).toBeVisible()
+    await page.goto('/#/profile/import')
+  }
+  await page.goto('/#/training')
+  const list = page.getByRole('list', { name: 'Všetky rutiny' })
+  await expect(list.getByRole('link')).toHaveCount(2)
+  const chips = page.getByRole('group', { name: 'Čie rutiny zobraziť' })
+  await chips.getByRole('button', { name: 'Ala Prvá' }).click()
+  await expect(chips.getByRole('button', { name: 'Ala Prvá' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(list.getByRole('link')).toHaveCount(1)
+  await expect(list.getByRole('link', { name: /Tlak 1/ })).toBeVisible()
+  await expectAccessible(page)
+
+  // with everyone chosen, an empty workout asks whose it is
+  await chips.getByRole('button', { name: 'Všetci' }).click()
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /Boris Druhý/ }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await expect(page.getByText('Tréning: Boris Druhý')).toBeVisible()
 })
 
 test('a single workout can be scheduled for a day, shows up on that day, can be moved and cancelled', async ({ page }) => {
@@ -194,15 +216,15 @@ test("editing another client's routine keeps it with that client", async ({ page
   await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Cudzí Klient.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
   await page.getByRole('button', { name: 'Importovať' }).click()
   await expect(page.getByText(/Hotovo/)).toBeVisible()
-  await page.goto('/#/')
+  await page.goto('/#/training')
   // the open client is "Ja"; the routine belongs to the imported client
   await page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Cudzí Klient.*Plán A/ }).click()
   await page.getByRole('link', { name: 'Upraviť' }).click()
   await expect(page.getByLabel('Názov rutiny')).toHaveValue('Plán A') // loaded
   await page.getByLabel('Názov rutiny').fill('Plán Z')
   await page.getByRole('button', { name: 'Uložiť' }).click()
-  await expect(page).toHaveURL(/#\/routines$/) // saved
-  await page.goto('/#/')
+  await expect(page).toHaveURL(/#\/training$/) // saved
+  await page.goto('/#/training')
   await expect(page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Cudzí Klient.*Plán Z/ })).toBeVisible()
 })
 

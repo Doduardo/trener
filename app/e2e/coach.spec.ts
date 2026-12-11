@@ -45,7 +45,8 @@ async function addRoutine(page: Page, name: string) {
   await page.getByRole('checkbox', { name: /Drep s činkou/ }).first().check()
   await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
   await page.getByRole('button', { name: 'Uložiť' }).click()
-  await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible()
+  await expect(page).toHaveURL(/#\/training$/) // saved
+  await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible()
 }
 
 test('F09 F11 F12: add a client, take a payment, make a routine, train, and the credit goes down', async ({ page }) => {
@@ -54,7 +55,7 @@ test('F09 F11 F12: add a client, take a payment, make a routine, train, and the 
   await expect(page.getByText('Zostáva 5 tréningov')).toBeVisible()
   await addRoutine(page, 'Drep A')
 
-  await page.goto('/#/')
+  await page.goto('/#/training')
   await page.getByRole('link', { name: /Drep A/ }).first().click()
   await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
@@ -62,13 +63,14 @@ test('F09 F11 F12: add a client, take a payment, make a routine, train, and the 
   await page.getByRole('button', { name: 'Dokončiť' }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
-  await page.goto('/#/')
+  await page.goto('/#/clients')
+  await page.getByRole('link', { name: /Anna Test/ }).click()
   await expect(page.getByText('Zostáva 4 tréningy')).toBeVisible()
   await page.goto('/#/history')
   await expect(page.getByText('1 cvik').first()).toBeVisible()
 })
 
-test('F10: a plan for today shows on Home, in the coach overview, and is ticked off after the session', async ({ page }) => {
+test('F10: a plan for today shows on the dashboard, and is ticked off after the session', async ({ page }) => {
   await addClient(page, 'Beáta Plán')
   await pay(page, '100')
   await addRoutine(page, 'Tlak B')
@@ -96,11 +98,6 @@ test('F10: a plan for today shows on Home, in the coach overview, and is ticked 
   await expect(page.getByRole('heading', { name: 'Dnes', level: 2 })).toBeVisible()
   await expect(page.getByRole('link', { name: /Beáta Plán.*Tlak B.*Sila, týždeň 1/ })).toBeVisible()
 
-  await page.goto('/#/overview')
-  const todaySection = page.getByRole('region', { name: 'Dnes podľa plánu' })
-  await expect(todaySection.getByText('Beáta Plán')).toBeVisible()
-  await expect(todaySection.getByText('Čaká')).toBeVisible()
-
   // train it from Home, then it is ticked off
   await page.goto('/#/')
   await page.getByRole('link', { name: /Beáta Plán.*Tlak B/ }).click()
@@ -112,8 +109,8 @@ test('F10: a plan for today shows on Home, in the coach overview, and is ticked 
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
   await page.goto('/#/')
   await expect(page.getByRole('link', { name: /Beáta Plán.*Sila, týždeň 1 · hotovo/ })).toBeVisible()
-  await page.goto('/#/overview')
-  await expect(page.getByRole('region', { name: 'Dnes podľa plánu' }).getByText('Hotovo')).toBeVisible()
+  // the dashboard also lists it among the latest workouts
+  await expect(page.getByRole('region', { name: 'Posledné tréningy' }).getByText('Beáta Plán')).toBeVisible()
   await expectAccessible(page)
 })
 
@@ -121,15 +118,18 @@ test('isolation: a second client sees none of the first client\'s routines, and 
   await addClient(page, 'Cyril Prvý')
   await addRoutine(page, 'Len pre Cyrila')
   await addClient(page, 'Dana Druhá')
-  await switchTo(page)
-  await page.goto('/#/routines')
+  await switchTo(page) // opens the Training tab on Dana
+  await expect(page.getByRole('button', { name: 'Dana Druhá' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('Len pre Cyrila')).toHaveCount(0)
+  // everyone together: the routine is there, and says whose it is
+  await page.getByRole('button', { name: 'Všetci' }).click()
+  await expect(page.getByRole('link', { name: /Cyril Prvý.*Len pre Cyrila/ })).toBeVisible()
 
   // back to the first client: copy the routine to Dana
   await page.goto('/#/clients')
   await page.getByRole('link', { name: /Cyril Prvý/ }).click()
   await switchTo(page)
-  await page.goto('/#/routines')
+  await page.goto('/#/routines/manage')
   await page.getByRole('button', { name: 'Možnosti rutiny Len pre Cyrila' }).click()
   await page.getByRole('button', { name: 'Kopírovať klientom…' }).click()
   await page.getByRole('dialog').getByRole('checkbox', { name: /Dana Druhá/ }).check()
@@ -140,8 +140,7 @@ test('isolation: a second client sees none of the first client\'s routines, and 
   await page.goto('/#/clients')
   await page.getByRole('link', { name: /Dana Druhá/ }).click()
   await switchTo(page)
-  await page.goto('/#/routines')
-  await expect(page.getByRole('heading', { name: 'Len pre Cyrila', level: 3 })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Len pre Cyrila/ })).toBeVisible() // now on Dana's list too
 })
 
 test('erasing a client needs the typed name and removes them', async ({ page }) => {
@@ -217,7 +216,7 @@ test('accessibility scan of the screens that need data', async ({ page }) => {
   await pay(page, '60')
   await expectAccessible(page) // client page
   await addRoutine(page, 'Sken A')
-  await page.goto('/#/routines')
+  await page.goto('/#/training')
   await page.waitForTimeout(350)
   await expectAccessible(page)
   await page.getByRole('link', { name: /Sken A/ }).click()
@@ -227,7 +226,7 @@ test('accessibility scan of the screens that need data', async ({ page }) => {
   await page.getByRole('link', { name: 'Upraviť' }).click()
   await page.waitForTimeout(350)
   await expectAccessible(page) // routine editor
-  await page.goto('/#/')
+  await page.goto('/#/training')
   await page.getByRole('link', { name: /Sken A/ }).first().click()
   await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()

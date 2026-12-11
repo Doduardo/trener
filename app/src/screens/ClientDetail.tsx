@@ -12,7 +12,6 @@ import {
   getFootprint,
   listLedger,
   parseMoney,
-  setCurrentClient,
   updateClient,
 } from '../data/clients'
 import type { LedgerEntry } from '../data/clients'
@@ -28,6 +27,7 @@ import { BottomSheet, Toast } from '../ui/Chrome'
 import { ClientForm } from '../ui/ClientForm'
 import { CreditCard } from '../ui/Credit'
 import { Field, SegmentedControl } from '../ui/Inputs'
+import { focusTraining } from '../ui/ClientFilter'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { TabPanel, Tabs } from '../ui/Tabs'
@@ -232,12 +232,8 @@ export function ClientDetail() {
   }
 
   async function train() {
-    try {
-      await setCurrentClient(id)
-      navigate('/')
-    } catch (e) {
-      say(e instanceof ClientError && e.code === 'workout_active' ? 'Najprv dokonči alebo zahoď prebiehajúci tréning.' : 'Klienta sa nepodarilo prepnúť.')
-    }
+    await focusTraining(id)
+    navigate('/training')
   }
 
   const tab: TabId = client.is_self && rawTab === 'platby' ? 'prehlad' : rawTab
@@ -289,7 +285,7 @@ export function ClientDetail() {
           </Button>
         </div>
       ) : (
-        <Button size="lg" className="w-full" onClick={train}>
+        <Button size="lg" className="w-full" onClick={() => void train()}>
           <Play className="size-4" aria-hidden /> Začať tréning
         </Button>
       )}

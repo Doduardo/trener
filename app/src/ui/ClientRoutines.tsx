@@ -13,23 +13,22 @@ function preview(s: RoutineSummary): string {
 }
 
 /**
- * Every routine of every client in one list, the open client's first. Each shows whose it is. Tapping one opens
+ * The routines of every client in one list, or of the one chosen. With everyone, each shows whose it is. Tapping one opens
  * it to look through and start; nothing starts from the list itself.
  */
-export function ClientRoutines({ currentId }: { currentId: string | undefined }) {
+export function ClientRoutines({ clientId }: { clientId: string | null }) {
   const items = useLiveQuery(async () => {
-    const clients = await listClients()
+    const clients = (await listClients()).filter((c) => clientId == null || c.id === clientId)
+    // clients as the client list has them (you first); inside a client, as they are kept
     const groups = await Promise.all(clients.map(async (c) => ({ client: c, routines: (await listRoutines(c.id)).routines })))
-    // the open client first, then the others as the client list has them; inside a client, as they are kept
-    groups.sort((a, b) => Number(b.client.id === currentId) - Number(a.client.id === currentId))
     return groups.flatMap((g) => g.routines.map((r) => ({ client: g.client, r })))
-  }, [currentId])
+  }, [clientId])
 
   if (items === undefined) return null
   if (items.length === 0)
     return (
       <p className="rounded-lg bg-surface p-4 text-muted shadow-card">
-        Zatiaľ žiadna rutina. Vytvor ju v časti <Link to="/routines" className="font-semibold text-accent">Rutiny</Link> alebo importuj tréningy v Profile.
+        {clientId == null ? 'Zatiaľ žiadna rutina. Vytvor ju tlačidlom Nová rutina, alebo importuj tréningy v Profile.' : 'Tento klient zatiaľ nemá žiadnu rutinu.'}
       </p>
     )
 
@@ -39,7 +38,7 @@ export function ClientRoutines({ currentId }: { currentId: string | undefined })
         <li key={r.routine.id}>
           <Link to={'/routines/' + r.routine.id} className="flex min-h-16 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-accent">{client.is_self ? client.name + ' (tvoj tréning)' : client.name}</span>
+              {clientId == null && <span className="block truncate text-sm font-semibold text-accent">{client.is_self ? client.name + ' (tvoj tréning)' : client.name}</span>}
               <span className="block break-words text-lg font-bold">{r.routine.name}</span>
               <span className="block text-base text-muted">
                 {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}

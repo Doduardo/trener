@@ -118,7 +118,7 @@ export function WorkoutDetail() {
   async function asRoutine() {
     try {
       await routineFromWorkout(w.id)
-      navigate('/routines')
+      navigate('/training')
     } catch {
       setMsg('Rutinu sa nepodarilo vytvoriť.')
     }

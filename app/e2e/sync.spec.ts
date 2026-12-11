@@ -82,7 +82,7 @@ test('the app asks for a login first, and a wrong password is refused with a sen
   await expectAccessible(page)
   await signIn(page, 'zle-heslo')
   await expect(page.getByText('E-mail alebo heslo nesedí.')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Tréning', level: 1, exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1, exact: true })).toHaveCount(0)
   problems.length = 0 // the browser logs the refused request itself
 })
 
@@ -91,7 +91,7 @@ test('signed in: the app opens, changes reach the server, and it works without a
   await attach(page, server)
   await page.goto('/')
   await signIn(page)
-  await expect(page.getByRole('heading', { name: 'Tréning', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
   })
@@ -131,7 +131,7 @@ test('signing out with "delete from this device" empties the phone, signing in b
   await attach(page, server)
   await page.goto('/')
   await signIn(page)
-  await expect(page.getByRole('heading', { name: 'Tréning', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
   await addClient(page, 'Návrat Cyril')
   await expect.poll(() => clientNames(server)).toContain('Návrat Cyril')
 
@@ -159,7 +159,8 @@ test('signing out with "delete from this device" empties the phone, signing in b
   await expect.poll(count).toBe(0)
 
   await signIn(page)
-  await expect(page.getByRole('heading', { name: 'Tréning', level: 1 })).toBeVisible()
+  await page.goto('/#/')
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
   await page.goto('/#/clients')
   await expect(page.getByText('Návrat Cyril')).toBeVisible()
   // and nothing was duplicated on the way back

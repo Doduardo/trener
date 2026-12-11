@@ -6,7 +6,6 @@ import { DesignPage } from './DesignPage'
 import { Layout } from './Layout'
 import { ClientDetail } from './screens/ClientDetail'
 import { ClientReport } from './screens/ClientReport'
-import { Overview } from './screens/Overview'
 import { PlanEditor } from './screens/PlanEditor'
 import { Clients } from './screens/Clients'
 import { ExercisePicker } from './screens/ExercisePicker'
@@ -18,6 +17,7 @@ import { ProfileBackup, ProfileImport, ProfileSettings } from './screens/Profile
 import { RoutineEditor } from './screens/RoutineEditor'
 import { RoutineView } from './screens/RoutineView'
 import { Routines } from './screens/Routines'
+import { Training } from './screens/Training'
 import { WorkoutDetail } from './screens/WorkoutDetail'
 import { WorkoutScreen } from './screens/Workout'
 
@@ -65,14 +65,16 @@ function Main() {
           <Route path="workout" element={<WorkoutScreen />} />
           <Route path="workout/finish" element={<Finish />} />
           <Route path="exercises" element={<ExercisePicker />} />
-          <Route path="routines" element={<Routines />} />
+          <Route path="training" element={<Training />} />
+          <Route path="routines" element={<Navigate to="/training" replace />} />
+          <Route path="routines/manage" element={<Routines />} />
           <Route path="routines/new" element={<RoutineEditor />} />
           <Route path="routines/:id" element={<RoutineView />} />
           <Route path="routines/:id/edit" element={<RoutineEditor />} />
           <Route path="history" element={<History />} />
           <Route path="history/:id" element={<WorkoutDetail />} />
           <Route path="clients" element={<Clients />} />
-          <Route path="overview" element={<Overview />} />
+          <Route path="overview" element={<Navigate to="/" replace />} />
           <Route path="clients/:id" element={<ClientDetail />} />
           <Route path="clients/:id/report" element={<ClientReport />} />
           <Route path="clients/:clientId/plans/new" element={<PlanEditor />} />

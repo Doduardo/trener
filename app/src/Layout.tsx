@@ -7,13 +7,14 @@ import { ActiveWorkoutBanner, TabBar } from './ui/Chrome'
 import type { Tab } from './ui/Chrome'
 import { formatClock, RestTimerBar, useTick } from './ui/Workout'
 
-const paths: Record<Tab, string> = { workout: '/', history: '/history', clients: '/clients', profile: '/profile' }
+const paths: Record<Tab, string> = { home: '/', workout: '/training', history: '/history', clients: '/clients', profile: '/profile' }
 
 function tabOf(pathname: string): Tab {
   if (pathname.startsWith('/history')) return 'history'
-  if (pathname.startsWith('/clients') || pathname.startsWith('/overview') || pathname.startsWith('/plans')) return 'clients'
+  if (pathname.startsWith('/clients') || pathname.startsWith('/plans')) return 'clients'
+  if (pathname.startsWith('/training') || pathname.startsWith('/routines')) return 'workout'
   if (pathname.startsWith('/profile')) return 'profile'
-  return 'workout'
+  return 'home'
 }
 
 export function Layout() {

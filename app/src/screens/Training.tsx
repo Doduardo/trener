@@ -1,0 +1,101 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ClipboardList, Play, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ClientError, listClients, setCurrentClient } from '../data/clients'
+import type { Client } from '../data/types'
+import { useActiveWorkout, useStartFor } from '../hooks'
+import { plural } from '../lib/format'
+import { Button } from '../ui/Button'
+import { ClientChoiceSheet } from '../ui/ClientChoiceSheet'
+import { ALL_CLIENTS, ClientFilter, TRAINING_FILTER, useClientFilter } from '../ui/ClientFilter'
+import { ClientRoutines } from '../ui/ClientRoutines'
+import { formatClock, useTick } from '../ui/Workout'
+
+type Asking = 'empty' | 'routine' | null
+
+/** S01: where a workout starts: empty, or from a routine. The routines of everyone, or of the client chosen above them. */
+export function Training() {
+  const navigate = useNavigate()
+  const active = useActiveWorkout()
+  const clients = useLiveQuery(() => listClients(), [])
+  const [filter, setFilter] = useClientFilter(TRAINING_FILTER, clients)
+  const starter = useStartFor()
+  const [asking, setAsking] = useState<Asking>(null)
+  const [note, setNote] = useState<string | null>(null)
+  useTick(1000, active != null)
+
+  async function forClient(c: Client, what: Exclude<Asking, null>) {
+    setAsking(null)
+    if (what === 'empty') return void starter.empty(c.id)
+    try {
+      await setCurrentClient(c.id) // the routine editor follows the open client
+      navigate('/routines/new')
+    } catch (e) {
+      setNote(e instanceof ClientError && e.code === 'workout_active' ? 'Najprv dokonči alebo zahoď prebiehajúci tréning.' : 'Nepodarilo sa otvoriť editor.')
+    }
+  }
+
+  /** With a client chosen above, or only one client, nobody needs to be asked. */
+  function ask(what: Exclude<Asking, null>) {
+    setNote(null)
+    const only = filter !== ALL_CLIENTS ? clients?.find((c) => c.id === filter) : clients?.length === 1 ? clients[0] : undefined
+    if (only) void forClient(only, what)
+    else setAsking(what)
+  }
+
+  return (
+    <main className="pt-4">
+      <h1 className="mb-4 text-[34px] font-bold leading-10">Tréning</h1>
+
+      {active ? (
+        <section className="rounded-lg bg-accent-soft p-4 text-accent" aria-label="Prebiehajúci tréning">
+          <p className="text-lg font-semibold">Tréning prebieha</p>
+          <p className="tnum mb-3 text-sm">
+            {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length} {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
+          </p>
+          <Link to="/workout" className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent">
+            <Play className="size-4" aria-hidden /> Pokračovať v tréningu
+          </Link>
+        </section>
+      ) : (
+        <Button variant="secondary" size="lg" className="w-full justify-start gap-3 text-lg" onClick={() => ask('empty')} loading={starter.busy} disabled={!clients}>
+          <Plus className="size-6" aria-hidden /> Začať prázdny tréning
+        </Button>
+      )}
+
+      {(starter.error || note) && (
+        <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={() => (starter.clearError(), setNote(null))}>
+          {starter.error ?? note}
+        </p>
+      )}
+
+      {!active && (
+        <section className="mt-8" aria-labelledby="routines-title">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id="routines-title" className="text-lg font-bold">
+              Rutiny
+            </h2>
+            <div className="flex items-center gap-2">
+              <Link to="/routines/manage" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">
+                Spravovať
+              </Link>
+              <button type="button" onClick={() => ask('routine')} className="inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-surface-2 px-4 text-sm font-semibold">
+                <ClipboardList className="size-4" aria-hidden /> Nová rutina
+              </button>
+            </div>
+          </div>
+          <ClientFilter clients={clients} value={filter} onChange={setFilter} label="Čie rutiny zobraziť" />
+          <ClientRoutines clientId={filter === ALL_CLIENTS ? null : filter} />
+        </section>
+      )}
+
+      <ClientChoiceSheet
+        open={asking != null}
+        onClose={() => setAsking(null)}
+        title={asking === 'routine' ? 'Pre koho je rutina?' : 'Pre koho trénuješ?'}
+        onPick={(c) => asking && void forClient(c, asking)}
+      />
+    </main>
+  )
+}

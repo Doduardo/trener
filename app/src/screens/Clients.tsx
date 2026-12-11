@@ -1,13 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, LayoutDashboard, Play, Plus, Search, Users } from 'lucide-react'
+import { Play, Plus, Search, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { coachOverview } from '../data/overview'
-import { ClientError, createClient, foldName, getActivity, getCredit, listArchivedClients, listClients, setCurrentClient } from '../data/clients'
+import { createClient, foldName, getActivity, getCredit, listArchivedClients, listClients } from '../data/clients'
 import { QUIET_DAYS } from '../data/overview'
 import { fmtAgo, plural } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState } from '../ui/Chrome'
+import { focusTraining } from '../ui/ClientFilter'
 import { ClientForm } from '../ui/ClientForm'
 import { CreditBadge } from '../ui/Credit'
 
@@ -19,12 +19,10 @@ export function Clients() {
   const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
-  const [note, setNote] = useState<string | null>(null)
   const rows = useLiveQuery(async () => {
     const clients = await listClients()
     return Promise.all(clients.map(async (client) => ({ client, credit: await getCredit(client.id), activity: await getActivity(client.id) })))
   }, [])
-  const overview = useLiveQuery(() => coachOverview(), [])
   const archived = useLiveQuery(() => listArchivedClients(), [])
 
   const others = rows?.filter((r) => !r.client.is_self) ?? []
@@ -32,13 +30,8 @@ export function Clients() {
   const shown = rows?.filter((r) => needle === '' || foldName(r.client.name).includes(needle)) ?? []
 
   async function train(id: string) {
-    setNote(null)
-    try {
-      await setCurrentClient(id)
-      navigate('/')
-    } catch (e) {
-      setNote(e instanceof ClientError && e.code === 'workout_active' ? 'Najprv dokonči alebo zahoď prebiehajúci tréning.' : 'Klienta sa nepodarilo prepnúť.')
-    }
+    await focusTraining(id)
+    navigate('/training')
   }
 
   return (
@@ -49,19 +42,6 @@ export function Clients() {
           <Plus className="size-4" aria-hidden /> Pridať
         </Button>
       </header>
-
-      {overview && others.length > 0 && (
-        <Link to="/overview" className="mb-4 flex min-h-14 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
-          <LayoutDashboard className="size-5 shrink-0 text-accent" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block text-base font-semibold">Prehľad trénera</span>
-            <span className="block text-sm text-muted">
-              Dnes {overview.today.length} {plural(overview.today.length, 'tréning', 'tréningy', 'tréningov')} · pozor: {overview.attention.length}
-            </span>
-          </span>
-          <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
-        </Link>
-      )}
 
       {others.length >= 6 && (
         <div className="relative mb-3">
@@ -76,11 +56,6 @@ export function Clients() {
             className="h-11 w-full rounded-pill border border-border-input bg-surface pl-10 pr-4 text-base"
           />
         </div>
-      )}
-      {note && (
-        <p role="alert" className="mb-3 text-sm text-danger">
-          {note}
-        </p>
       )}
 
       {rows === undefined && <p className="text-muted">Načítavam…</p>}

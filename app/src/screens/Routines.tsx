@@ -1,4 +1,4 @@
-import { ClipboardList, FolderPlus, MoreHorizontal, Plus } from 'lucide-react'
+import { ChevronLeft, ClipboardList, FolderPlus, MoreHorizontal, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -187,7 +187,10 @@ export function Routines() {
     <main className="pt-4">
       <header className="mb-4 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold">Rutiny</h1>
+          <Link to="/training" className="inline-flex min-h-11 items-center gap-1 text-accent">
+            <ChevronLeft className="size-4" aria-hidden /> Tréning
+          </Link>
+          <h1 className="text-xl font-bold">Priečinky a správa rutín</h1>
         </div>
         <div className="flex gap-1">
           <Button variant="secondary" size="icon" aria-label="Nový priečinok" onClick={() => setSheet({ kind: 'newFolder' })}>
