@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { listClients } from '../data/clients'
 import { deletePlan, PlanError, rescheduleSession, scheduleSession } from '../data/plans'
 import { listRoutines } from '../data/routines'
-import { useCurrentClient, useGymAddress } from '../hooks'
+import { useCurrentClient, useGymPlace } from '../hooks'
 import { googleCalendarUrl } from '../lib/calendar'
 import { toDateInput } from '../lib/format'
 import { Button } from './Button'
@@ -34,7 +34,7 @@ function soon(): string {
 function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?: string; editing?: ScheduledEdit; onDone: (message: string) => void }) {
   const clients = useLiveQuery(() => listClients(), [])
   const current = useCurrentClient()
-  const gym = useGymAddress()
+  const gym = useGymPlace()
   const [pickedClient, setPickedClient] = useState(editing?.clientId ?? fixedClientId ?? '')
   const clientId = pickedClient || current?.id || clients?.[0]?.id || ''
   const routines = useLiveQuery(async () => (clientId ? (await listRoutines(clientId)).routines : undefined), [clientId])

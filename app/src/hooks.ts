@@ -123,7 +123,12 @@ export function useUpcoming() {
   return useLiveQuery(() => upcomingForAll(), [], undefined)
 }
 
-/** The gym's address, put on calendar events as their place. Empty when not set. */
-export function useGymAddress(): string {
-  return useLiveQuery(async () => (await getSetting('gym_address')) ?? '', [], '')
+/** The gym's name and address as one line, the place of calendar events. Empty when neither is set. */
+export function useGymPlace(): string {
+  return useLiveQuery(
+    async () =>
+      [(await getSetting('gym_name')) ?? '', (await getSetting('gym_address')) ?? ''].map((x) => x.trim()).filter(Boolean).join(', '),
+    [],
+    '',
+  )
 }

@@ -54,21 +54,21 @@ function CoachField() {
   )
 }
 
-function GymField() {
-  const saved = useLiveQuery(async () => (await getSetting('gym_address')) ?? '', [], '')
+function GymField({ setting, label, helper, autoComplete }: { setting: string; label: string; helper: string; autoComplete: string }) {
+  const saved = useLiveQuery(async () => (await getSetting(setting)) ?? '', [setting], '')
   const [text, setText] = useState<string | null>(null)
   return (
     <Field
-      label="Adresa fitka"
+      label={label}
       value={text ?? saved}
       maxLength={200}
-      autoComplete="street-address"
+      autoComplete={autoComplete}
       onChange={(e) => {
         setText(e.target.value)
-        void setSetting('gym_address', e.target.value.trim())
+        void setSetting(setting, e.target.value.trim())
       }}
       onBlur={() => setText(null)}
-      helper="Nepovinné. Pridá sa ako miesto, keď tréning pridáš do Google Kalendára."
+      helper={helper}
     />
   )
 }
@@ -118,7 +118,8 @@ export function ProfileSettings() {
           <RestField seconds={rest} />
           <div className="mt-3">
             <CoachField />
-            <GymField />
+            <GymField setting="gym_name" label="Názov fitka" autoComplete="off" helper="Nepovinné, napríklad ZAUKO GYM. Pridá sa ako miesto v Google Kalendári, pred adresu." />
+            <GymField setting="gym_address" label="Adresa fitka" autoComplete="street-address" helper="Nepovinné. Názov a adresa spolu tvoria miesto udalosti v Google Kalendári." />
           </div>
         </div>
       </section>

@@ -97,6 +97,7 @@ test('Training tab: today across clients, repeat the last workout, and switch wi
 
 test('a single workout can be scheduled for a day, shows up on that day, can be moved and cancelled', async ({ page }) => {
   await page.goto('/#/profile/settings')
+  await page.getByLabel('Názov fitka').fill('ZAUKO GYM')
   await page.getByLabel('Adresa fitka').fill('Hlavná 1, Košice')
   await page.waitForTimeout(300) // saved as you type
   await page.goto('/#/profile/import')
@@ -163,7 +164,7 @@ test('a single workout can be scheduled for a day, shows up on that day, can be 
   const href = new URL((await link.getAttribute('href'))!)
   expect(href.origin + href.pathname).toBe('https://calendar.google.com/calendar/render')
   expect(href.searchParams.get('add')).toBe('klient@example.com')
-  expect(href.searchParams.get('location')).toBe('Hlavná 1, Košice')
+  expect(href.searchParams.get('location')).toBe('ZAUKO GYM, Hlavná 1, Košice')
   expect(href.searchParams.get('dates')).toMatch(/^\d{8}T173500\/\d{8}T183500$/)
   expect(href.searchParams.get('text')).toBe('Tréning: Plán A (Plán Klient)')
   await expect(link).toHaveAttribute('target', '_blank')
