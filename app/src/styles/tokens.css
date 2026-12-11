@@ -121,6 +121,19 @@ h1, h2, h3 { font-family: var(--font-heading); }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
+/* Loader: the two blocks of the F slide in one after the other, hold, and fade, in a loop. Flat, no glow. */
+@keyframes forge-block {
+  0% { opacity: 0; transform: translateX(var(--from, -14px)); }
+  35%, 70% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+.forge-loader .forge-a { --from: -14px; animation: forge-block 1.6s ease-in-out infinite; }
+.forge-loader .forge-b { --from: 14px; animation: forge-block 1.6s ease-in-out 0.22s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  /* a still mark instead of a loop */
+  .forge-loader .forge-a, .forge-loader .forge-b { animation: none !important; opacity: 1; }
+}
+
 /* Report pages are always printed light, on A4, with no app chrome. */
 @page { size: A4; margin: 14mm; }
 @media print {

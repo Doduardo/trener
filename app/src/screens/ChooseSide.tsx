@@ -3,6 +3,7 @@ import { db } from '../data/db'
 import { resolveConflict } from '../sync/engine'
 import { supabase } from '../sync/supabase'
 import { Button } from '../ui/Button'
+import { LogoLoader } from '../ui/Logo'
 import { RadioList } from '../ui/Inputs'
 import { plural } from '../lib/format'
 import { t } from '../i18n'
@@ -10,8 +11,10 @@ import { t } from '../i18n'
 /** A full-screen message before the app is ready. */
 export function Splash({ text, retry, signOut }: { text: string; retry?: () => void; signOut?: () => void }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center gap-4 px-6 py-10">
-      <p role="status" className="text-base">
+    <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col items-stretch justify-center gap-4 px-6 py-10">
+      {/* waiting (no way out offered): the mark moves; with a retry button something went wrong, so it stays still */}
+      {!retry && !signOut && <LogoLoader className="mx-auto mb-2 size-20" />}
+      <p role="status" className={'text-base' + (!retry && !signOut ? ' text-center text-muted' : '')}>
         {text}
       </p>
       {retry && <Button onClick={retry}>{t('Skúsiť znova')}</Button>}

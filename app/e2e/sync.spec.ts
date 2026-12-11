@@ -417,6 +417,42 @@ test.describe('accounts and what they are used for', () => {
     await expectAccessible(page)
   })
 
+  test('a coach who switches to training alone in settings loses the client features, on this phone and after a reload', async ({ page }) => {
+    const server = newServer()
+    await attach(page, server)
+    await page.goto('/')
+    await page.getByLabel('E-mail').fill('tester@example.com')
+    await page.getByLabel('Heslo').fill(PASSWORD)
+    await page.getByRole('button', { name: 'Prihlásiť sa' }).click()
+    await expect(page.getByRole('button', { name: 'Klienti' })).toBeVisible()
+    await page.goto('/#/profile/settings')
+    await page.getByRole('radio', { name: 'Trénujem sám' }).click()
+    await expect(page.getByRole('button', { name: 'Klienti' })).toHaveCount(0)
+    await expect.poll(() => JSON.stringify(server.rows.find((r) => r.tbl === 'settings' && r.id === 'account_role')?.data)).toContain('self')
+    await page.reload()
+    await expect(page.getByRole('radio', { name: 'Trénujem sám' })).toBeChecked()
+    await expect(page.getByRole('button', { name: 'Klienti' })).toHaveCount(0)
+  })
+
+  test('an account type changed on the server (by the owner, in the database) reaches an open phone', async ({ page }) => {
+    const server = newServer()
+    await attach(page, server)
+    await page.goto('/')
+    await page.getByLabel('E-mail').fill('tester@example.com')
+    await page.getByLabel('Heslo').fill(PASSWORD)
+    await page.getByRole('button', { name: 'Prihlásiť sa' }).click()
+    await expect(page.getByRole('button', { name: 'Klienti' })).toBeVisible()
+    await expect.poll(() => server.rows.some((r) => r.tbl === 'settings' && r.id === 'account_role')).toBe(true)
+
+    // what the owner's SQL does: a newer value, a newer server stamp
+    const row = server.rows.find((r) => r.tbl === 'settings' && r.id === 'account_role')!
+    row.data = { key: 'account_role', value: 'self' }
+    row.updated_at = Date.now() + 1000
+    row.synced_at = new Date(server.clock++).toISOString()
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(page.getByRole('button', { name: 'Klienti' })).toHaveCount(0)
+  })
+
   test('sign-up that needs an e-mail confirmation says so; a project with sign-up switched off says that', async ({ page }) => {
     const server = newServer()
     server.signup = 'confirm'
