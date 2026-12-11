@@ -205,3 +205,27 @@ test("editing another client's routine keeps it with that client", async ({ page
   await page.goto('/#/')
   await expect(page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Cudzí Klient.*Plán Z/ })).toBeVisible()
 })
+
+test('a past date writes the workout into the history instead of planning it', async ({ page }) => {
+  await page.goto('/#/profile/import')
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Minulý Klient.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await expect(page.getByText(/Hotovo/)).toBeVisible()
+  const yesterday = await page.evaluate(() => {
+    const d = new Date()
+    d.setDate(d.getDate() - 1)
+    return d.toLocaleDateString('sv-SE')
+  })
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'Naplánovať' }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByLabel('Klient').selectOption({ label: 'Minulý Klient' })
+  await expect(sheet.getByRole('button', { name: 'Naplánovať' })).toBeVisible()
+  await sheet.getByLabel('Dátum').fill(yesterday) // a past day is allowed
+  await expect(sheet.getByText(/Tento čas už uplynul/)).toBeVisible()
+  await expect(sheet.getByRole('link', { name: 'Pridať do Google Kalendára' })).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Zapísať odtrénovaný tréning' }).click()
+  await expect(page.getByText('Tréning zapísaný do histórie.')).toBeVisible()
+  await page.goto('/#/history')
+  await expect(page.getByRole('link', { name: /Plán A/ })).toHaveCount(2) // the imported one and this one
+})

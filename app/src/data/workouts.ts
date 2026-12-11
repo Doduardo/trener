@@ -201,6 +201,76 @@ export async function startWorkout(clientId: string, routineId: string | null = 
 }
 
 /**
+ * Write down a workout of a routine that already happened: a finished workout at that time, every set done as
+ * the routine planned it, charged to the client like any other finished workout. Does not touch a workout in progress.
+ */
+export async function logPastWorkout(clientId: string, routineId: string, startedAt: number, durationMs = 60 * 60_000): Promise<string> {
+  if (!Number.isFinite(startedAt) || startedAt > now() + 60_000) throw new WorkoutError('in_future', 'A workout cannot start in the future')
+  return db.transaction(
+    'rw',
+    [db.workouts, db.workout_exercises, db.workout_sets, db.exercises, db.routines, db.routine_exercises, db.routine_sets, db.clients],
+    async () => {
+      const routine = await db.routines.get(routineId)
+      if (!routine || routine.client_id !== clientId) throw new WorkoutError('routine_not_found', 'No such routine for this client')
+      const t = now()
+      const workout: Workout = {
+        id: newId(),
+        client_id: clientId,
+        routine_id: routine.id,
+        title: routine.name,
+        notes: '',
+        status: 'done',
+        price_cents: await priceOf(clientId),
+        started_at: startedAt,
+        ended_at: startedAt + durationMs,
+        rest_ends_at: null,
+        created_at: t,
+        updated_at: t,
+      }
+      const rows = (await db.routine_exercises.where('routine_id').equals(routine.id).toArray()).sort((a, b) => a.position - b.position)
+      const known = new Set((await db.exercises.bulkGet(rows.map((r) => r.exercise_id))).flatMap((e) => (e ? [e.id] : [])))
+      const exercises: WorkoutExercise[] = []
+      const sets: WorkoutSet[] = []
+      for (const row of rows) {
+        if (!known.has(row.exercise_id)) continue
+        const we: WorkoutExercise = {
+          id: newId(),
+          workout_id: workout.id,
+          exercise_id: row.exercise_id,
+          position: exercises.length,
+          superset_group: row.superset_group,
+          rest_seconds: row.rest_seconds,
+          notes: row.notes,
+        }
+        exercises.push(we)
+        const goals = (await db.routine_sets.where('routine_exercise_id').equals(row.id).toArray()).sort((a, b) => a.position - b.position)
+        for (let i = 0; i < Math.max(goals.length, 1); i++) {
+          const g = goals[i]
+          sets.push({
+            ...blankSet(we, workout, i),
+            set_type: g?.set_type ?? 'normal',
+            weight_kg: g?.target_weight_kg ?? null,
+            reps: g?.target_reps_min ?? g?.target_reps_max ?? null,
+            duration_s: g?.target_duration_s ?? null,
+            completed: true,
+            completed_at: startedAt,
+            target_weight_kg: g?.target_weight_kg ?? null,
+            target_reps_min: g?.target_reps_min ?? null,
+            target_reps_max: g?.target_reps_max ?? null,
+            target_duration_s: g?.target_duration_s ?? null,
+          })
+        }
+      }
+      if (sets.length === 0) throw new WorkoutError('nothing_done', 'The routine has no exercises')
+      await db.workouts.add(workout)
+      await db.workout_exercises.bulkAdd(exercises)
+      await db.workout_sets.bulkAdd(sets)
+      return workout.id
+    },
+  )
+}
+
+/**
  * Start a new workout that repeats a finished one: the same exercises in the same order, and the sets of last
  * time as this time's goals. For the client who trained that workout. Nothing of the old workout is changed.
  */

@@ -1,12 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarPlus } from 'lucide-react'
 import { useState } from 'react'
-import { listClients } from '../data/clients'
+import { chargeFor, listClients } from '../data/clients'
 import { deletePlan, PlanError, rescheduleSession, scheduleSession } from '../data/plans'
 import { listRoutines } from '../data/routines'
+import { logPastWorkout } from '../data/workouts'
 import { useCurrentClient, useGymPlace } from '../hooks'
 import { googleCalendarUrl } from '../lib/calendar'
-import { toDateInput } from '../lib/format'
+import { fmtMoney, toDateInput } from '../lib/format'
 import { Button } from './Button'
 import { BottomSheet } from './Chrome'
 import { Field, SelectField } from './Inputs'
@@ -24,10 +25,18 @@ export interface ScheduledEdit {
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'))
 const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))
 
+/** The moment of a yyyy-mm-dd date and "HH:MM" time, local; null for something that is not a date. */
+function startOf(date: string, time: string): number | null {
+  const [y, m, d] = date.split('-').map(Number)
+  if (!y || !m || !d) return null
+  const [hh, mm] = /^\d{2}:\d{2}$/.test(time) ? time.split(':').map(Number) : [12, 0]
+  return new Date(y, m - 1, d, hh, mm).getTime()
+}
+
 /** The next full five minutes from now, as "HH:MM". */
 function soon(): string {
-  const d = new Date(Date.now() + 4 * 60_000)
-  d.setMinutes(Math.floor(d.getMinutes() / 5) * 5)
+  // always ahead of now, so a new workout starts out as planned, not as already done
+  const d = new Date(Math.ceil((Date.now() + 60_000) / 300_000) * 300_000)
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
 }
 
@@ -48,6 +57,10 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
   const fixed = editing != null || fixedClientId != null
   const noRoutines = routines != null && routines.length === 0
   const client = clients?.find((c) => c.id === clientId)
+  // A date and time that are already behind us mean the workout happened: it goes into the history and is charged
+  const startMs = startOf(date, time)
+  const past = startMs != null && startMs < Date.now()
+  const price = client ? chargeFor(client) : 0
   const routineName = routines?.find((r) => r.routine.id === routineId)?.routine.name
   const guests = client && !client.is_self && client.email ? [client.email] : []
   const calendarUrl =
@@ -65,6 +78,12 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
     setError(undefined)
     setBusy(true)
     try {
+      if (past && startMs != null) {
+        await logPastWorkout(clientId, routineId, startMs)
+        if (editing) await deletePlan(editing.planId) // it is no longer planned, it happened
+        onDone(price > 0 ? 'Tréning zapísaný, kredit znížený o ' + fmtMoney(price) + '.' : 'Tréning zapísaný do histórie.')
+        return
+      }
       if (editing) await rescheduleSession(editing.planId, date, routineId, time)
       else await scheduleSession(clientId, routineId, date, time)
       onDone(editing ? 'Zmena uložená.' : 'Tréning naplánovaný.')
@@ -109,15 +128,21 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
           options={(routines ?? []).map((r) => ({ value: r.routine.id, label: r.routine.name }))}
         />
       )}
-      <Field label="Dátum" type="date" value={date} onChange={(e) => setDate(e.target.value)} min={editing ? undefined : toDateInput(Date.now())} error={error} />
+      <Field label="Dátum" type="date" value={date} onChange={(e) => setDate(e.target.value)} error={error} />
       <div className="grid grid-cols-2 gap-3">
         <SelectField label="Hodina" value={hh} onChange={(e) => setTime(e.target.value + ':' + mm)} options={HOURS} />
         <SelectField label="Minúta" value={mm} onChange={(e) => setTime(hh + ':' + e.target.value)} options={MINUTES} />
       </div>
+      {past && (
+        <p className="rounded-md bg-surface-2 p-3 text-sm">
+          Tento čas už uplynul, tréning sa zapíše ako odtrénovaný.{' '}
+          {client && !client.is_self && price > 0 ? 'Z kreditu klienta sa odpočíta ' + fmtMoney(price) + '.' : 'Zobrazí sa v histórii.'}
+        </p>
+      )}
       <Button type="submit" size="lg" loading={busy} disabled={noRoutines || !routineId}>
-        {editing ? 'Uložiť zmenu' : 'Naplánovať'}
+        {past ? 'Zapísať odtrénovaný tréning' : editing ? 'Uložiť zmenu' : 'Naplánovať'}
       </Button>
-      {calendarUrl && (
+      {calendarUrl && !past && (
         <div>
           <a
             href={calendarUrl}

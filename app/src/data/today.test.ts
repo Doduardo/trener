@@ -1,12 +1,12 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { archiveClient, cleanEmail, createClient, recentClients, updateClient } from './clients'
+import { addPayment, archiveClient, cleanEmail, createClient, getCredit, recentClients, updateClient } from './clients'
 import { initData, listExercises } from './core'
 import { CoachDb, db, useDatabase } from './db'
 import { todayForAll, upcomingForAll } from './overview'
 import { dayOfText, deletePlan, getAgenda, listPlans, listSessions, PlanError, rescheduleSession, savePlan, scheduleSession } from './plans'
 import { saveRoutine } from './routines'
-import { finishWorkout, getActiveWorkout, setCompleted, startFromWorkout, startWorkout, WorkoutError } from './workouts'
+import { finishWorkout, getActiveWorkout, getWorkoutDetail, listWorkouts, logPastWorkout, setCompleted, startFromWorkout, startWorkout, WorkoutError } from './workouts'
 
 let n = 0
 let selfId: string
@@ -215,5 +215,33 @@ describe('time of day and calendar email', () => {
     expect((await db.clients.get(id))?.email).toBe('ala@example.com')
     await updateClient(id, { email: '' })
     expect((await db.clients.get(id))?.email).toBe('')
+  })
+})
+
+describe('a workout that already happened', () => {
+  it('is written as a finished workout on that day and takes its price from the credit', async () => {
+    const ala = await createClient({ name: 'Ala', session_price_cents: 2500 })
+    await addPayment(ala, { amount_cents: 10000 })
+    const r = await routine(ala, 'Nohy A')
+    const when = new Date(2026, 11, 1, 17, 30).getTime()
+    const id = await logPastWorkout(ala, r, when)
+
+    const d = (await getWorkoutDetail(id))!
+    expect(d.workout).toMatchObject({ status: 'done', title: 'Nohy A', price_cents: 2500, started_at: when, routine_id: r })
+    expect(d.setCount).toBe(1)
+    expect(d.exercises[0].sets[0]).toMatchObject({ completed: true, weight_kg: 60, reps: 5 })
+    expect((await getCredit(ala)).balanceCents).toBe(7500)
+    expect((await listWorkouts(ala))[0].workout.id).toBe(id)
+  })
+
+  it('is free for your own training, can run while another workout is in progress, and refuses the future', async () => {
+    const r = await routine(selfId, 'Moje A')
+    await startWorkout(selfId, r)
+    const id = await logPastWorkout(selfId, r, Date.now() - 86_400_000)
+    expect((await getWorkoutDetail(id))?.workout.price_cents).toBe(0)
+    expect((await getActiveWorkout())?.workout.status).toBe('active')
+    await expect(logPastWorkout(selfId, r, Date.now() + 3_600_000)).rejects.toMatchObject({ code: 'in_future' })
+    const ala = await createClient({ name: 'Ala' })
+    await expect(logPastWorkout(ala, r, Date.now() - 1000)).rejects.toMatchObject({ code: 'routine_not_found' })
   })
 })

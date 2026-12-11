@@ -45,3 +45,14 @@ export function CreditBadge({ credit }: { credit: Credit }) {
     credit.balanceCents < 0 ? 'Dlh ' + fmtMoney(-credit.balanceCents) : credit.remainingSessions === 0 ? 'Bez kreditu' : fmtSessions(credit.remainingSessions ?? 0)
   return <span className={['tnum shrink-0 rounded-pill px-3 py-1 text-sm font-semibold', toneClass[tone]].join(' ')}>{text}</span>
 }
+
+/** The credit on one line, for screens where it should not take room: the balance and what it covers. */
+export function CreditRow({ credit }: { credit: Credit }) {
+  const tone = toneOf(credit)
+  return (
+    <section aria-label="Kredit" className={['flex min-h-12 items-center justify-between gap-3 rounded-lg px-4 py-2', toneClass[tone]].join(' ')}>
+      <p className="tnum text-lg font-bold">{fmtMoney(credit.balanceCents)}</p>
+      <p className="text-right text-sm font-semibold">{creditSummary(credit)}</p>
+    </section>
+  )
+}

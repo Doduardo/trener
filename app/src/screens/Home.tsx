@@ -13,7 +13,7 @@ import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { Toast } from '../ui/Chrome'
 import { ClientRoutines } from '../ui/ClientRoutines'
-import { CreditCard } from '../ui/Credit'
+import { CreditRow } from '../ui/Credit'
 import { formatClock, useTick } from '../ui/Workout'
 
 /** S01: start a workout, or carry on with the one in progress. */
@@ -94,13 +94,13 @@ export function Home() {
           </Link>
         </section>
       ) : (
-        <Button variant="secondary" size="lg" className="w-full justify-start gap-3 text-lg" onClick={start} loading={busy} disabled={!client}>
-          <Plus className="size-6" aria-hidden /> Začať prázdny tréning
+        <Button variant="secondary" className="w-full justify-start gap-3" onClick={start} loading={busy} disabled={!client}>
+          <Plus className="size-5" aria-hidden /> Začať prázdny tréning
         </Button>
       )}
-      {client && !client.is_self && credit && !active && (
-        <div className="mt-4">
-          <CreditCard credit={credit} />
+      {client && !client.is_self && credit && !active && (credit.balanceCents !== 0 || credit.remainingSessions != null) && (
+        <div className="mt-3">
+          <CreditRow credit={credit} />
         </div>
       )}
       {error && (
@@ -151,7 +151,7 @@ export function Home() {
             <div className="mt-5">
               <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Naplánované</h3>
               <ul className="flex flex-col gap-2">
-                {upcoming.slice(0, 6).map(({ client: c, session: sn }) => {
+                {upcoming.slice(0, 3).map(({ client: c, session: sn }) => {
                   const label = sn.day - todayDay === 1 ? 'Zajtra' : WEEKDAY_SHORT[weekdayOfDay(sn.day) - 1] + ' ' + fmtDayMonth(sn.day)
                   const body = (
                     <>
@@ -185,9 +185,28 @@ export function Home() {
                   )
                 })}
               </ul>
-              {upcoming.length > 6 && <p className="mt-2 text-sm text-muted">a ďalších {upcoming.length - 6}</p>}
+              {upcoming.length > 3 && <p className="mt-2 text-sm text-muted">a ďalších {upcoming.length - 3}</p>}
             </div>
           )}
+        </section>
+      )}
+
+      {!active && (
+        <section className="mt-8" aria-labelledby="routines-title">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id="routines-title" className="text-lg font-bold">
+              Rutiny
+            </h2>
+            <div className="flex items-center gap-2">
+              <Link to="/routines" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">
+                Spravovať
+              </Link>
+              <Link to="/routines/new" className="inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-surface-2 px-4 text-sm font-semibold">
+                <ClipboardList className="size-4" aria-hidden /> Nová rutina
+              </Link>
+            </div>
+          </div>
+          <ClientRoutines currentId={client?.id} />
         </section>
       )}
 
@@ -196,42 +215,29 @@ export function Home() {
           <h2 id="last-title" className="mb-2 text-lg font-bold">
             Posledný tréning
           </h2>
-          <div className="rounded-lg bg-surface p-4 shadow-card">
-            <Link to={'/history/' + last.workout.id} className="block">
-              <p className="text-base font-semibold">{last.workout.title || 'Tréning'}</p>
+          <div className="flex items-center gap-2 rounded-lg bg-surface p-3 shadow-card">
+            <Link to={'/history/' + last.workout.id} className="min-w-0 flex-1">
+              <p className="truncate text-base font-semibold">{last.workout.title || 'Tréning'}</p>
               <p className="tnum text-sm text-muted">
-                {fmtDate(last.workout.started_at)} · {fmtTime(last.workout.started_at)} ·{' '}
-                {fmtDuration((last.workout.ended_at ?? last.workout.started_at) - last.workout.started_at)}
+                {fmtDate(last.workout.started_at)} · {fmtTime(last.workout.started_at)} · {fmtDuration((last.workout.ended_at ?? last.workout.started_at) - last.workout.started_at)}
               </p>
-              <p className="tnum mt-1 text-sm">
-                {last.exercises.length} {plural(last.exercises.length, 'cvik', 'cviky', 'cvikov')} · {last.setCount}{' '}
-                {plural(last.setCount, 'séria', 'série', 'sérií')}
+              <p className="tnum text-sm">
+                {last.exercises.length} {plural(last.exercises.length, 'cvik', 'cviky', 'cvikov')} · {last.setCount} {plural(last.setCount, 'séria', 'série', 'sérií')}
                 {last.volumeKg > 0 && ' · ' + fmtVolume(last.volumeKg, unit)}
               </p>
             </Link>
             {client && last.exercises.length > 0 && (
-              <Button variant="secondary" size="lg" className="mt-3 w-full" disabled={starter.busy} onClick={() => void starter.repeat(client.id, last.workout.id)}>
-                <RotateCcw className="size-4" aria-hidden /> Zopakovať tento tréning
-              </Button>
+              <button
+                type="button"
+                aria-label="Zopakovať tento tréning"
+                disabled={starter.busy}
+                onClick={() => void starter.repeat(client.id, last.workout.id)}
+                className="flex min-h-12 shrink-0 items-center gap-2 rounded-md bg-surface-2 px-4 text-sm font-semibold disabled:opacity-50"
+              >
+                <RotateCcw className="size-4" aria-hidden /> Zopakovať
+              </button>
             )}
           </div>
-        </section>
-      )}
-
-      {!active && (
-        <section className="mt-8" aria-labelledby="routines-title">
-          <h2 id="routines-title" className="mb-3 text-lg font-bold">
-            Rutiny
-          </h2>
-          <div className="mb-3 grid grid-cols-2 gap-3">
-            <Link to="/routines/new" className="flex min-h-14 items-center justify-center gap-2 rounded-md bg-surface-2 px-3 font-semibold">
-              <ClipboardList className="size-5" aria-hidden /> Nová rutina
-            </Link>
-            <Link to="/routines" className="flex min-h-14 items-center justify-center gap-2 rounded-md bg-surface-2 px-3 font-semibold">
-              Spravovať
-            </Link>
-          </div>
-          <ClientRoutines currentId={client?.id} />
         </section>
       )}
 
