@@ -17,7 +17,7 @@ interface Row {
 }
 
 function newServer() {
-  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '', role: 'coach' as string | undefined, googleRole: 'coach' as string | undefined, signup: 'open' as 'open' | 'confirm' | 'off', signups: [] as Record<string, unknown>[], shared: [] as Record<string, string>[], subs: [] as Record<string, string>[], alarms: [] as Record<string, string>[], pushCalls: [] as Record<string, string>[] }
+  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '', role: 'coach' as string | undefined, googleRole: 'coach' as string | undefined, signup: 'open' as 'open' | 'confirm' | 'off', signups: [] as Record<string, unknown>[], password: PASSWORD, resets: [] as string[], verifies: [] as Record<string, unknown>[], shared: [] as Record<string, string>[], subs: [] as Record<string, string>[], alarms: [] as Record<string, string>[], pushCalls: [] as Record<string, string>[] }
 }
 
 async function attach(page: Page, server: ReturnType<typeof newServer>) {
@@ -47,7 +47,7 @@ async function attach(page: Page, server: ReturnType<typeof newServer>) {
     }
     if (url.pathname === '/auth/v1/token') {
       const body = req.postDataJSON() as { password?: string }
-      if (body.password !== PASSWORD) return json(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials', error: 'invalid_grant', error_description: 'Invalid login credentials' })
+      if (body.password !== server.password) return json(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials', error: 'invalid_grant', error_description: 'Invalid login credentials' })
       server.logins++
       const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'tester@example.com', app_metadata: {}, user_metadata: server.role ? { role: server.role } : {}, created_at: '2031-01-01T00:00:00Z' }
       return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
@@ -60,6 +60,24 @@ async function attach(page: Page, server: ReturnType<typeof newServer>) {
       if (server.signup === 'confirm') return json(200, user)
       server.logins++
       return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
+    }
+    if (url.pathname === '/auth/v1/recover') {
+      server.resets.push((req.postDataJSON() as { email: string }).email)
+      return json(200, {})
+    }
+    if (url.pathname === '/auth/v1/verify') {
+      const body = req.postDataJSON() as { email?: string; token?: string; type?: string }
+      server.verifies.push(body)
+      if (body.token !== '123456' || body.type !== 'recovery') return json(403, { code: 'otp_expired', error_code: 'otp_expired', msg: 'Token has expired or is invalid' })
+      server.logins++
+      const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: body.email, app_metadata: {}, user_metadata: server.role ? { role: server.role } : {}, created_at: '2031-01-01T00:00:00Z' }
+      return json(200, { access_token: 'fake.access.token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake-refresh', user })
+    }
+    if (url.pathname === '/auth/v1/user' && req.method() === 'PUT') {
+      const body = req.postDataJSON() as { password?: string }
+      if (body.password === server.password) return json(422, { code: 'same_password', error_code: 'same_password', msg: 'New password should be different from the old password.' })
+      server.password = body.password ?? server.password
+      return json(200, { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'tester@example.com', app_metadata: {}, user_metadata: {}, created_at: '2031-01-01T00:00:00Z' })
     }
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors })
     if (url.pathname === '/rest/v1/push_subscriptions' && req.method() === 'POST') {
@@ -434,4 +452,41 @@ test.describe('accounts and what they are used for', () => {
     // asked once: the answer is on the server for every other phone
     await expect.poll(() => server.rows.some((r) => r.tbl === 'settings' && r.id === 'account_role')).toBe(true)
   })
+})
+
+test('forgotten password: a code from the e-mail, then a new password, then the app opens; the new password works next time', async ({ page, problems }) => {
+  const server = newServer()
+  await attach(page, server)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Zabudnuté heslo?' }).click()
+  await page.getByLabel('E-mail').fill('tester@example.com')
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Poslať kód' }).click()
+  await expect(page.getByText(/poslali sme tam e-mail s kódom/)).toBeVisible()
+  expect(server.resets).toEqual(['tester@example.com'])
+
+  // a wrong code says so and stays on the screen
+  await page.getByLabel('Kód z e-mailu').fill('000000')
+  await page.getByRole('button', { name: 'Overiť kód' }).click()
+  await expect(page.getByText('Kód nesedí alebo mu vypršala platnosť. Pošli si nový.')).toBeVisible()
+
+  await page.getByLabel('Kód z e-mailu').fill('123456')
+  await page.getByRole('button', { name: 'Overiť kód' }).click()
+  // signed in by the code, but the app waits for the new password
+  await expect(page.getByRole('heading', { name: 'Nové heslo' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toHaveCount(0)
+  await expectAccessible(page)
+
+  await page.getByLabel('Nové heslo').fill('krátke')
+  await page.getByRole('button', { name: 'Uložiť heslo' }).click()
+  await expect(page.getByText('Heslo je príliš slabé. Použi aspoň 8 znakov.')).toBeVisible()
+  await page.getByLabel('Nové heslo').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Uložiť heslo' }).click()
+  await expect(page.getByText('Nové heslo musí byť iné ako to staré.')).toBeVisible()
+
+  await page.getByLabel('Nové heslo').fill('uplne-nove-heslo-9')
+  await page.getByRole('button', { name: 'Uložiť heslo' }).click()
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+  expect(server.password).toBe('uplne-nove-heslo-9')
+  problems.length = 0 // the browser logs the two refused requests (wrong code, same password) itself
 })

@@ -40,6 +40,19 @@ runs on the phone alone, with no login.
   (the signed-in build against a fake server). Not covered by tests: the real server's row level security with a
   second account; check it in the Supabase dashboard (Authentication, Policies) or with a second test user.
 
+### Forgotten password
+
+"Zabudnuté heslo?" on the login screen asks Supabase to e-mail a reset. The person can type the **code** from the e-mail
+or open the **link**; either way the app then asks for a new password before it opens. The code is the reliable way on
+a phone: an installed home-screen app and the browser do not share storage, so a link opened in the browser cannot finish
+a request that was made in the installed app. The default e-mail has only the link, so add the code once:
+
+1. Supabase, Authentication, Emails (or Email Templates), "Reset Password". Put `{{ .Token }}` in the text, for example:
+   `<p>Kód na obnovu hesla: <strong>{{ .Token }}</strong></p>` above the existing link.
+2. Supabase, Authentication, URL Configuration: the app's address must be in Redirect URLs (it already is for Google).
+3. The default e-mail sender is rate limited and meant for testing; for real users set up your own SMTP (Authentication,
+   Emails, SMTP Settings).
+
 ### What an account is used for
 
 At sign-up (or, for an account made another way, the first time it opens) the person says "Som tréner" or "Trénujem sám".

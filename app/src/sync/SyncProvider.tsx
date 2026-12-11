@@ -8,10 +8,11 @@ import { parseRole, ROLE_KEY, setRole } from '../lib/role'
 import type { Role } from '../lib/role'
 import { RoleChoice } from '../screens/RoleChoice'
 import { Login } from '../screens/Login'
+import { NewPassword } from '../screens/NewPassword'
 import { ChooseSide, Splash } from '../screens/ChooseSide'
 import { bootstrap, getSyncStatus, syncOnce, wipeData } from './engine'
 import type { BootstrapResult } from './engine'
-import { completeOAuthRedirect, returningFromOAuth, storedUser, supabase, supabaseRemote, supabaseSharedRemote, syncConfigured, SyncError } from './supabase'
+import { completeOAuthRedirect, returningFromOAuth, setRecovering, storedUser, supabase, useRecovering, supabaseRemote, supabaseSharedRemote, syncConfigured, SyncError } from './supabase'
 import type { AppUser } from './supabase'
 import { syncShared } from './shared'
 import { t } from '../i18n'
@@ -60,6 +61,7 @@ function Gate({ children }: { children: ReactNode }) {
   // Coming back from Google: the code in the address is exchanged for a session before anything is shown
   const [returning, setReturning] = useState(returningFromOAuth)
   const [oauthProblem, setOauthProblem] = useState<string | null>(null)
+  const recovering = useRecovering()
   useEffect(() => {
     if (!returning) return
     let live = true
@@ -74,13 +76,18 @@ function Gate({ children }: { children: ReactNode }) {
   }, [returning])
   useEffect(() => {
     const { data } = supabase().auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') setUser(null)
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true) // the link in the reset e-mail
+      if (event === 'SIGNED_OUT') {
+        setUser(null)
+        setRecovering(false)
+      }
       else if (session?.user) setUser((u) => (u?.id === session.user.id ? u : { id: session.user.id, email: session.user.email ?? '', role: parseRole(session.user.user_metadata?.role) }))
     })
     return () => data.subscription.unsubscribe()
   }, [])
   if (returning && !user) return <Splash text={t('Prihlasujem…')} />
   if (!user) return <Login problem={oauthProblem} />
+  if (recovering) return <NewPassword />
   return (
     <Account key={user.id} user={user}>
       {children}

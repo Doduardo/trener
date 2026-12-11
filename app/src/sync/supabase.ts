@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { useSyncExternalStore } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Remote, RemoteRow } from './engine'
 import type { SharedRemote, SharedRow } from './shared'
@@ -41,6 +42,80 @@ export function storedUser(): AppUser | null {
     return typeof user?.id === 'string' ? { id: user.id, email: typeof user.email === 'string' ? user.email : '', role: parseRole(user.user_metadata?.role) } : null
   } catch {
     return null
+  }
+}
+
+// ---------- forgotten password ----------
+
+/**
+ * True from the moment a password-reset code or link has signed the person in until they have chosen a new password.
+ * While it is on, the app shows the "new password" screen instead of opening.
+ */
+let recovering = false
+const recoveryListeners = new Set<() => void>()
+
+export function setRecovering(on: boolean): void {
+  if (recovering === on) return
+  recovering = on
+  recoveryListeners.forEach((f) => f())
+}
+
+export const useRecovering = (): boolean =>
+  useSyncExternalStore(
+    (f) => {
+      recoveryListeners.add(f)
+      return () => void recoveryListeners.delete(f)
+    },
+    () => recovering,
+    () => recovering,
+  )
+
+type Outcome = 'ok' | 'offline' | 'rate' | 'failed'
+
+function outcomeOf(error: { message: string; status?: number }): Exclude<Outcome, 'ok'> {
+  if (error.status === 429 || /rate limit|after \d+ seconds/i.test(error.message)) return 'rate'
+  if (/fetch|network|load failed|timeout/i.test(error.message)) return 'offline'
+  return 'failed'
+}
+
+/** Sends the e-mail with a code and a link. Says "ok" whether or not the address has an account, so it cannot be used to find out. */
+export async function requestPasswordReset(email: string): Promise<Outcome> {
+  try {
+    const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: returnUrl() })
+    return error ? outcomeOf(error) : 'ok'
+  } catch {
+    return 'offline'
+  }
+}
+
+/** The code from the e-mail signs the person in; the new-password screen then takes over until they have set one. */
+export async function verifyRecoveryCode(email: string, code: string): Promise<Outcome | 'invalid'> {
+  // before, not after: the sign-in itself would otherwise open the app for a moment
+  setRecovering(true)
+  try {
+    const { error } = await supabase().auth.verifyOtp({ email, token: code, type: 'recovery' })
+    if (!error) return 'ok'
+    setRecovering(false)
+    return /expired|invalid|token/i.test(error.message) && error.status !== 429 ? 'invalid' : outcomeOf(error)
+  } catch {
+    setRecovering(false)
+    return 'offline'
+  }
+}
+
+/** Sets the new password for the person who is signed in through a reset code or link. */
+export async function setNewPassword(password: string): Promise<Outcome | 'weak' | 'same'> {
+  try {
+    const { error } = await supabase().auth.updateUser({ password })
+    if (!error) {
+      setRecovering(false)
+      return 'ok'
+    }
+    if (/same|different from the old/i.test(error.message)) return 'same'
+    if (/password/i.test(error.message)) return 'weak'
+    return outcomeOf(error)
+  } catch {
+    return 'offline'
   }
 }
 
