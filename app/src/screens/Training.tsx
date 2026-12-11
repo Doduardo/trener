@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ClipboardList, Play, Plus } from 'lucide-react'
+import { ChevronRight, ClipboardList, Dumbbell, Play, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ClientError, listClients, setCurrentClient } from '../data/clients'
@@ -89,6 +89,17 @@ export function Training() {
           <ClientRoutines clientId={filter === ALL_CLIENTS ? null : filter} />
         </section>
       )}
+
+      <Link to="/exercises" className="mt-8 flex min-h-16 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-2 text-muted" aria-hidden>
+          <Dumbbell className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">Cviky</span>
+          <span className="block truncate text-sm text-muted">Knižnica a vlastné cviky</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+      </Link>
 
       <ClientChoiceSheet
         open={asking != null}

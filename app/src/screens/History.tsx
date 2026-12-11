@@ -1,16 +1,26 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { History as HistoryIcon } from 'lucide-react'
+import { CalendarDays, History as HistoryIcon, List, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listClients } from '../data/clients'
+import { foldName, listClients } from '../data/clients'
 import { db } from '../data/db'
+import { dayOfDate } from '../data/plans'
+import type { HistoryItem } from '../data/workouts'
 import { listAllWorkouts, listWorkouts } from '../data/workouts'
 import { useUnit } from '../hooks'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/Chrome'
+import { firstDayOf, MonthCalendar } from '../ui/MonthCalendar'
 import { WorkoutList } from '../ui/WorkoutList'
 
 const PAGE = 50
+/** Searching and the calendar look at far more than one page. */
+const WIDE = 1000
+
+type View = 'list' | 'calendar'
+
+const dayOf = (it: HistoryItem) => dayOfDate(new Date(it.workout.started_at))
+const haystack = (it: HistoryItem, client?: string) => foldName([it.workout.title, client ?? '', ...it.exercises.map((e) => e.exercise.name)].join(' '))
 const KEY = 'history-filter'
 const ALL = 'all'
 
@@ -27,12 +37,36 @@ export function History() {
   const unit = useUnit()
   const [limit, setLimit] = useState(PAGE)
   const [chosen, setChosen] = useState(savedFilter)
+  const [view, setView] = useState<View>('list')
+  const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState<number | null>(null)
+  const [month, setMonth] = useState(() => {
+    const d = new Date()
+    return { year: d.getFullYear(), month: d.getMonth() }
+  })
+  const [today] = useState(() => dayOfDate(new Date()))
+  const needle = foldName(query)
+  const wide = view === 'calendar' || needle !== ''
   const clients = useLiveQuery(() => listClients(), [])
   const names = useLiveQuery(async () => new Map((await db.clients.toArray()).map((c) => [c.id, c.name])), [])
   // A client that is gone or archived since the choice was saved falls back to everyone
   const filter = clients && chosen !== ALL && !clients.some((c) => c.id === chosen) ? ALL : chosen
-  const items = useLiveQuery(async () => (clients ? (filter === ALL ? listAllWorkouts(limit) : listWorkouts(filter, limit)) : undefined), [clients, filter, limit])
+  const reach = wide ? WIDE : limit
+  const loaded = useLiveQuery(async () => (clients ? (filter === ALL ? listAllWorkouts(reach) : listWorkouts(filter, reach)) : undefined), [clients, filter, reach])
   const several = (clients?.length ?? 0) > 1
+  const counts = new Map<number, number>()
+  for (const it of loaded ?? []) counts.set(dayOf(it), (counts.get(dayOf(it)) ?? 0) + 1)
+  const monthStart = firstDayOf(month.year, month.month)
+  const monthEnd = firstDayOf(month.year, month.month + 1)
+  const items = loaded
+    ?.filter((it) => needle === '' || haystack(it, names?.get(it.workout.client_id)).includes(needle))
+    .filter((it) => view !== 'calendar' || (picked != null ? dayOf(it) === picked : dayOf(it) >= monthStart && dayOf(it) < monthEnd))
+
+  function moveMonth(delta: number) {
+    const d = new Date(month.year, month.month + delta, 1)
+    setMonth({ year: d.getFullYear(), month: d.getMonth() })
+    setPicked(null)
+  }
 
   function choose(id: string) {
     setChosen(id)
@@ -46,7 +80,36 @@ export function History() {
 
   return (
     <main className="pt-4">
-      <h1 className="mb-3 text-[34px] font-bold leading-10">História</h1>
+      <header className="mb-3 flex items-center justify-between gap-2">
+        <h1 className="text-[34px] font-bold leading-10">História</h1>
+        <div role="group" aria-label="Zobrazenie" className="inline-flex rounded-md bg-surface-2 p-1">
+          {([['list', 'Zoznam', List], ['calendar', 'Kalendár', CalendarDays]] as const).map(([v, label, Icon]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              aria-label={label}
+              onClick={() => setView(v)}
+              className={['flex size-10 items-center justify-center rounded-md', view === v ? 'bg-surface text-accent shadow-card' : 'text-muted'].join(' ')}
+            >
+              <Icon className="size-5" aria-hidden />
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="relative mb-3">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+        <input
+          type="search"
+          aria-label="Hľadať v histórii"
+          placeholder="Rutina alebo cvik"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          autoComplete="off"
+          className="h-11 w-full rounded-pill border border-border-input bg-surface pl-10 pr-4 text-base"
+        />
+      </div>
 
       {several && clients && (
         <div role="group" aria-label="Čí tréningy zobraziť" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -67,12 +130,22 @@ export function History() {
         </div>
       )}
 
+      {view === 'calendar' && (
+        <div className="mb-4">
+          <MonthCalendar year={month.year} month={month.month} counts={new Map([...counts].filter(([d]) => needle === '' || (loaded ?? []).some((it) => dayOf(it) === d && haystack(it, names?.get(it.workout.client_id)).includes(needle))))} today={today} selected={picked} onSelect={setPicked} onMonth={moveMonth} />
+        </div>
+      )}
+
       {items === undefined ? (
         <div className="flex flex-col gap-3" aria-busy="true" aria-label="Načítavam históriu">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-28 animate-pulse rounded-lg bg-surface-2" />
           ))}
         </div>
+      ) : items.length === 0 && (needle !== '' || view === 'calendar') ? (
+        <p className="rounded-lg bg-surface p-4 text-muted shadow-card">
+          {needle !== '' ? 'Nič sa nezhoduje s „' + query + '".' : picked != null ? 'V tento deň nebol žiadny tréning.' : 'V tomto mesiaci nebol žiadny tréning.'}
+        </p>
       ) : items.length === 0 ? (
         <EmptyState
           icon={<HistoryIcon className="size-10" />}
@@ -90,7 +163,7 @@ export function History() {
       ) : (
         <>
           <WorkoutList items={items} unit={unit} clientNames={filter === ALL && several ? names : undefined} />
-          {items.length === limit && (
+          {!wide && items.length === limit && (
             <Button variant="secondary" className="w-full" onClick={() => setLimit(limit + PAGE)}>
               Zobraziť staršie
             </Button>

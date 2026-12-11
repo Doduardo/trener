@@ -1,3 +1,5 @@
+import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fieldsOf } from '../data/exercises'
 import type { HistoryItem } from '../data/workouts'
@@ -41,6 +43,55 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
   )
 }
 
+/** One workout on one compact line, with its exercises one tap away. */
+function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'; clientName?: string }) {
+  const [open, setOpen] = useState(false)
+  const { workout, exercises } = item
+  return (
+    <div className="rounded-lg bg-surface shadow-card">
+      <div className="flex items-stretch">
+        <Link to={'/history/' + workout.id} className="block min-w-0 flex-1 p-3">
+          {clientName && <p className="truncate text-xs font-semibold text-accent">{clientName}</p>}
+          <h3 className="truncate text-base font-semibold">{workout.title || 'Tréning'}</h3>
+          <p className="tnum truncate text-sm text-muted">
+            {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} · {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
+          </p>
+          <p className="tnum truncate text-sm">
+            {exercises.length} {plural(exercises.length, 'cvik', 'cviky', 'cvikov')} · {item.setCount} {plural(item.setCount, 'séria', 'série', 'sérií')}
+            {item.volumeKg > 0 && ' · ' + fmtVolume(item.volumeKg, unit)}
+          </p>
+        </Link>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={'Cviky: ' + (workout.title || 'Tréning') + ', ' + fmtDate(workout.started_at)}
+          onClick={() => setOpen(!open)}
+          className="flex w-12 shrink-0 items-center justify-center text-muted"
+        >
+          <ChevronDown className={['size-5 transition-transform', open ? 'rotate-180' : ''].join(' ')} aria-hidden />
+        </button>
+      </div>
+      {open && (
+        <ul className="flex flex-col gap-0.5 border-t border-border px-3 py-2 text-sm">
+          {exercises.map(({ exercise, sets }) => {
+            const f = fieldsOf(exercise.type)
+            const best = [...sets].sort((a, b) => (b.weight_kg ?? 0) - (a.weight_kg ?? 0) || (b.reps ?? 0) - (a.reps ?? 0) || (b.duration_s ?? 0) - (a.duration_s ?? 0))[0]
+            return (
+              <li key={exercise.id} className="flex justify-between gap-3">
+                <span className="min-w-0 break-words">
+                  {sets.length}× {exercise.name}
+                </span>
+                <span className="tnum shrink-0 text-muted">{best ? fmtSet(best, unit, f) : ''}</span>
+              </li>
+            )
+          })}
+          {workout.notes && <li className="mt-1 whitespace-pre-wrap break-words text-muted">{workout.notes}</li>}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /**
  * Finished workouts, newest first, grouped by month. With `clientNames` every card says whose workout it is,
  * which the overall history needs and a single client's does not.
@@ -73,7 +124,7 @@ export function WorkoutList({
           </Heading>
           <div className="flex flex-col gap-3">
             {g.items.map((it) => (
-              <Card key={it.workout.id} item={it} unit={unit} clientName={clientNames?.get(it.workout.client_id)} />
+              <Row key={it.workout.id} item={it} unit={unit} clientName={clientNames?.get(it.workout.client_id)} />
             ))}
           </div>
         </section>

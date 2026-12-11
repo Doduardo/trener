@@ -4,32 +4,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listClients } from '../data/clients'
 import { dayOfDate, weekdayOfDay } from '../data/plans'
-import type { Reason } from '../data/overview'
 import { listAllWorkouts } from '../data/workouts'
 import { useActiveWorkout, useCoachOverview, useStartFor, useToday, useUnit, useUpcoming } from '../hooks'
 import { fmtDate, fmtDayMonth, fmtDuration, fmtMoney, fmtTime, fmtVolume, plural, WEEKDAY_SHORT } from '../lib/format'
+import { reasonText, reasonTone } from '../lib/when'
 import { Toast } from '../ui/Chrome'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { formatClock, useTick } from '../ui/Workout'
-
-/** One short phrase for each reason a client needs a look. The words carry the meaning, the colour only backs it. */
-export function reasonText(r: Reason): string {
-  switch (r.kind) {
-    case 'owes':
-      return 'Dlh ' + fmtMoney(r.cents)
-    case 'no_credit':
-      return 'Bez kreditu'
-    case 'low':
-      return 'Kredit na 1 tréning'
-    case 'quiet':
-      return 'Bez tréningu ' + r.days + ' ' + plural(r.days, 'deň', 'dni', 'dní')
-    case 'missed':
-      return 'Vynechal ' + r.count + ' ' + plural(r.count, 'tréning', 'tréningy', 'tréningov') + ' z plánu'
-  }
-}
-
-const tone = (r: Reason) => (r.kind === 'owes' ? 'bg-danger-soft text-danger' : r.kind === 'low' || r.kind === 'no_credit' ? 'bg-warning-soft text-warning' : 'bg-surface-2 text-text')
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -166,7 +148,7 @@ export function Home() {
                   <span className="block truncate text-base font-semibold">{client.name}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
                     {reasons.map((r) => (
-                      <span key={r.kind} className={['rounded-pill px-3 py-1 text-sm font-medium', tone(r)].join(' ')}>
+                      <span key={r.kind} className={['rounded-pill px-3 py-1 text-sm font-medium', reasonTone(r)].join(' ')}>
                         {reasonText(r)}
                       </span>
                     ))}

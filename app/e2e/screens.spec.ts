@@ -33,7 +33,7 @@ test('Profile is a short list, and each row opens its own screen with a way back
   await expect(page.getByLabel('Vybrať súbor CSV s tréningami')).toBeAttached()
 })
 
-test('Clients can be searched without diacritics, and the play button switches to that client', async ({ page }) => {
+test('Clients can be searched without diacritics, and each row has its own schedule button', async ({ page }) => {
   await page.goto('/#/profile/import')
   await page.getByLabel('Mená klientov').fill(['Žofia Prvá', 'Adam Druhý', 'Boris Tretí', 'Cyril Štvrtý', 'Dana Piata', 'Emil Šiesty'].join('\n'))
   await page.getByRole('button', { name: 'Pridať klientov' }).click()
@@ -48,9 +48,89 @@ test('Clients can be searched without diacritics, and the play button switches t
   await expectAccessible(page)
   await page.getByRole('searchbox', { name: 'Hľadať klienta' }).fill('zofia')
 
-  await page.getByRole('button', { name: 'Trénovať: Žofia Prvá' }).click()
+  await page.getByRole('button', { name: 'Naplánovať: Žofia Prvá' }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Naplánovať tréning' })).toBeVisible()
+})
+
+test('the client list shows the next session and can be ordered; the client page has quick actions', async ({ page }) => {
+  await page.goto('/#/profile/import')
+  const csv = CSV.replace(/Plán A/g, 'Tlak Z')
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Zora Prvá.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await expect(page.getByText(/Hotovo/)).toBeVisible()
+  await page.goto('/#/profile/import')
+  await page.getByLabel('Mená klientov').fill(['Adam Druhý', 'Boris Tretí'].join('\n'))
+  await page.getByRole('button', { name: 'Pridať klientov' }).click()
+
+  await page.goto('/#/clients')
+  await expect(page.getByRole('group', { name: 'Zoradiť klientov' })).toBeVisible()
+  await page.getByRole('button', { name: 'Naplánovať: Zora Prvá' }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByLabel('Dátum').fill(await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString('sv-SE') }))
+  await expect(sheet.getByRole('button', { name: 'Naplánovať', exact: true })).toBeEnabled()
+  await page.waitForTimeout(300)
+  await sheet.getByRole('button', { name: 'Naplánovať', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const zora = page.getByRole('link', { name: /Zora Prvá/ })
+  await expect(zora).toContainText('Zajtra')
+  await expect(zora).toContainText('Tlak Z')
+
+  // by default the client with something coming up leads; alphabetical puts Adam first
+  const first = () => page.getByRole('list').first().getByRole('link').first()
+  await expect(first()).toContainText('Zora Prvá')
+  await page.getByRole('button', { name: 'Abecedne' }).click()
+  await expect(page.getByRole('button', { name: 'Abecedne' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(first()).toContainText('Adam Druhý')
+  await expectAccessible(page)
+
+  // the client page: quick actions instead of one big button
+  await zora.click()
+  await expect(page.getByRole('heading', { name: 'Zora Prvá', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ďalší tréning', level: 2 })).toBeVisible()
+  await page.getByRole('button', { name: 'Platba', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Nová platba' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.waitForTimeout(300)
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Rutiny a tréning' }).click()
   await expect(page.getByRole('heading', { name: 'Tréning', level: 1, exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Žofia Prvá/ }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Zora Prvá' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('History: compact rows that open up, search by exercise, and a month calendar', async ({ page }) => {
+  await page.goto('/#/profile/import')
+  const d = new Date()
+  d.setDate(d.getDate() - 2)
+  const when = d.toLocaleString('en-US', { month: 'short' }) + ' ' + d.getDate() + ', ' + d.getFullYear() + ', 4:10 PM'
+  const csv = CSV.replace(/Dec 9, 2026, 4:10 PM/g, when).replace(/Dec 9, 2026, 5:07 PM/g, when.replace('4:10', '5:07'))
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Hana Prvá.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await expect(page.getByText(/Hotovo/)).toBeVisible()
+
+  await page.goto('/#/history')
+  await expect(page.getByRole('heading', { name: 'Plán A', level: 3 })).toBeVisible()
+  await expect(page.getByText('2× Squat (Machine)')).toHaveCount(0) // closed by default
+  await page.getByRole('button', { name: /^Cviky: Plán A/ }).click()
+  await expect(page.getByText('2× Squat (Machine)')).toBeVisible()
+  await page.getByRole('button', { name: /^Cviky: Plán A/ }).click()
+
+  const search = page.getByRole('searchbox', { name: 'Hľadať v histórii' })
+  await search.fill('hollow')
+  await expect(page.getByRole('heading', { name: 'Plán A', level: 3 })).toBeVisible()
+  await search.fill('deadlift')
+  await expect(page.getByText(/Nič sa nezhoduje/)).toBeVisible()
+  await search.fill('')
+
+  await page.getByRole('button', { name: 'Kalendár' }).click()
+  if (d.getMonth() !== new Date().getMonth()) await page.getByRole('button', { name: 'Predošlý mesiac' }).click()
+  const day = page.getByRole('button', { name: /: 1 tréning$/ })
+  await expect(day).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Plán A', level: 3 })).toBeVisible() // the month's workouts below
+  await day.click()
+  await expect(day).toHaveAttribute('aria-pressed', 'true')
+  await page.waitForTimeout(300)
+  await expectAccessible(page)
 })
 
 test('a workout in progress shows its volume and how many sets are done', async ({ page }) => {

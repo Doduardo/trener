@@ -23,7 +23,7 @@ async function pay(page: Page, amount: string) {
 
 /** Make the client on the open page the current one, and wait until the app has gone home. */
 async function switchTo(page: Page) {
-  await page.getByRole('button', { name: /^Začať tréning/ }).click()
+  await page.getByRole('button', { name: 'Rutiny a tréning' }).click()
   await expect(page.getByRole('heading', { name: 'Tréning', level: 1, exact: true })).toBeVisible()
 }
 
@@ -36,7 +36,7 @@ async function tickFirstSet(page: Page) {
 
 /** Switch to the client on the open page, then build a one-exercise routine for them. */
 async function addRoutine(page: Page, name: string) {
-  await page.getByRole('button', { name: /^Začať tréning/ }).click()
+  await page.getByRole('button', { name: 'Rutiny a tréning' }).click()
   await expect(page.getByRole('heading', { name: 'Tréning', level: 1 })).toBeVisible()
   await page.goto('/#/routines/new')
   await page.getByLabel('Názov rutiny').fill(name)

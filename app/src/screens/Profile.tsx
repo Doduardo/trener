@@ -1,11 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Dumbbell, HardDriveDownload, SlidersHorizontal, Upload } from 'lucide-react'
+import { ChevronRight, HardDriveDownload, SlidersHorizontal, Upload } from 'lucide-react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { getBackupStatus } from '../data/backup'
+import { listClients } from '../data/clients'
+import { db } from '../data/db'
+import { dayOfDate, weekdayOfDay } from '../data/plans'
 import { useRestSeconds, useUnit } from '../hooks'
 import { fmtAgo, fmtSetTime } from '../lib/format'
 import { AccountSection } from '../ui/Account'
+import { MonthCalendar } from '../ui/MonthCalendar'
 
 function Row({ to, icon, title, hint, warn }: { to: string; icon: ReactNode; title: string; hint: string; warn?: boolean }) {
   return (
@@ -24,6 +29,67 @@ function Row({ to, icon, title, hint, warn }: { to: string; icon: ReactNode; tit
   )
 }
 
+/** Your own training: this week, this month, all time, and the calendar. "Ja" is a client like any other. */
+function MyTraining() {
+  const days = useLiveQuery(
+    () =>
+      db.transaction('r', [db.clients, db.workouts], async () => {
+        const me = (await listClients()).find((c) => c.is_self)
+        if (!me) return []
+        const done = await db.workouts.where('[client_id+started_at]').between([me.id, 0], [me.id, Infinity]).filter((w) => w.status === 'done').toArray()
+        return done.map((w) => dayOfDate(new Date(w.started_at)))
+      }),
+    [],
+  )
+  const [today] = useState(() => dayOfDate(new Date()))
+  const [shown, setShown] = useState(() => {
+    const d = new Date()
+    return { year: d.getFullYear(), month: d.getMonth() }
+  })
+  if (days === undefined) return null
+  const counts = new Map<number, number>()
+  for (const d of days) counts.set(d, (counts.get(d) ?? 0) + 1)
+  const weekStart = today - (weekdayOfDay(today) - 1)
+  const now = new Date()
+  const monthStart = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), 1) / 86_400_000)
+  const week = days.filter((d) => d >= weekStart).length
+  const month = days.filter((d) => d >= monthStart).length
+  const stat = (label: string, n: number) => (
+    <div className="rounded-lg bg-surface p-3 shadow-card">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="tnum text-2xl font-bold">{n}</dd>
+    </div>
+  )
+  return (
+    <section className="mb-6" aria-labelledby="mine-title">
+      <h2 id="mine-title" className="mb-2 text-lg font-bold">
+        Môj tréning
+      </h2>
+      {days.length > 0 && (
+        <dl className="mb-3 grid grid-cols-3 gap-2">
+          {stat('Tento týždeň', week)}
+          {stat('Tento mesiac', month)}
+          {stat('Spolu', days.length)}
+        </dl>
+      )}
+      {days.length === 0 ? (
+        <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.</p>
+      ) : (
+        <MonthCalendar
+          year={shown.year}
+          month={shown.month}
+          counts={counts}
+          today={today}
+          onMonth={(delta) => {
+            const d = new Date(shown.year, shown.month + delta, 1)
+            setShown({ year: d.getFullYear(), month: d.getMonth() })
+          }}
+        />
+      )}
+    </section>
+  )
+}
+
 /** S13: the account, and a short list of where each setting lives. */
 export function Profile() {
   const unit = useUnit()
@@ -35,9 +101,10 @@ export function Profile() {
 
       <AccountSection />
 
+      <MyTraining />
+
       <ul className="flex flex-col gap-2">
         <Row to="/profile/settings" icon={<SlidersHorizontal className="size-5" />} title="Jednotky a tréning" hint={unit + ' · oddych ' + fmtSetTime(rest)} />
-        <Row to="/exercises" icon={<Dumbbell className="size-5" />} title="Cviky" hint="Knižnica a vlastné cviky" />
         <Row
           to="/profile/backup"
           icon={<HardDriveDownload className="size-5" />}

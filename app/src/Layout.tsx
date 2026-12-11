@@ -12,7 +12,7 @@ const paths: Record<Tab, string> = { home: '/', workout: '/training', history: '
 function tabOf(pathname: string): Tab {
   if (pathname.startsWith('/history')) return 'history'
   if (pathname.startsWith('/clients') || pathname.startsWith('/plans')) return 'clients'
-  if (pathname.startsWith('/training') || pathname.startsWith('/routines')) return 'workout'
+  if (pathname.startsWith('/training') || pathname.startsWith('/routines') || pathname.startsWith('/exercises')) return 'workout'
   if (pathname.startsWith('/profile')) return 'profile'
   return 'home'
 }

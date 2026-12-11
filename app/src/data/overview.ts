@@ -1,4 +1,5 @@
-import { getCredit, listClients } from './clients'
+import { getActivity, getCredit, listClients } from './clients'
+import type { Activity, Credit } from './clients'
 import { db, now } from './db'
 import { dayOfDate, getAgenda, getMissed, listSessions } from './plans'
 import type { PlannedSession, UpcomingSession } from './plans'
@@ -120,4 +121,49 @@ async function readOverview(nowMs: number): Promise<Overview> {
   )
   todayItems.sort((a, b) => Number(a.session.done) - Number(b.session.done) || (a.session.time ?? '99').localeCompare(b.session.time ?? '99') || a.client.name.localeCompare(b.client.name, 'sk'))
   return { today: todayItems, attention, activeClients: clients.length, sessions7, sessions30, paid30Cents, owedCents }
+}
+
+export interface NextSession {
+  day: number
+  time: string | null
+  routine_name: string
+  /** Planned for today and not trained yet. */
+  open: boolean
+}
+
+export interface BoardRow {
+  client: Client
+  credit: Credit
+  activity: Activity
+  next: NextSession | null
+  reasons: Reason[]
+}
+
+/** Every client with what a coach wants to see in a list: credit, last training, the next planned session, and why they may need a look. */
+export function clientBoard(nowMs = now()): Promise<BoardRow[]> {
+  return db.transaction('r', db.tables, async () => {
+    const today = dayOfDate(new Date(nowMs))
+    const reasons = new Map((await readOverview(nowMs)).attention.map((a) => [a.client.id, a.reasons]))
+    const rows: BoardRow[] = []
+    for (const client of await listClients()) {
+      const agenda = await getAgenda(client.id, today)
+      const open = agenda.today.find((s) => !s.done)
+      const later = agenda.next?.sessions[0]
+      const pick = open ?? later
+      rows.push({
+        client,
+        credit: await getCredit(client.id),
+        activity: await getActivity(client.id, nowMs),
+        next: pick ? { day: pick.day, time: pick.time, routine_name: pick.routine_name, open: open != null } : null,
+        reasons: reasons.get(client.id) ?? [],
+      })
+    }
+    return rows
+  })
+}
+
+/** Needs a look first, then whoever trains soonest, then by name. */
+export function byAttention(a: BoardRow, b: BoardRow): number {
+  const w = (r: BoardRow) => (r.reasons.length ? Math.max(...r.reasons.map(weight)) : 0)
+  return w(b) - w(a) || (a.next?.day ?? 1e9) - (b.next?.day ?? 1e9) || a.client.name.localeCompare(b.client.name, 'sk')
 }

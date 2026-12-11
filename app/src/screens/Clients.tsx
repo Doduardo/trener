@@ -1,37 +1,72 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Play, Plus, Search, Users } from 'lucide-react'
+import { CalendarPlus, Plus, Search, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { createClient, foldName, getActivity, getCredit, listArchivedClients, listClients } from '../data/clients'
-import { QUIET_DAYS } from '../data/overview'
+import { createClient, foldName, listArchivedClients } from '../data/clients'
+import { byAttention } from '../data/overview'
+import type { BoardRow } from '../data/overview'
+import { dayOfDate } from '../data/plans'
+import { useClientBoard } from '../hooks'
 import { fmtAgo, plural } from '../lib/format'
+import { dayLabel, reasonText, reasonTone } from '../lib/when'
 import { Button } from '../ui/Button'
-import { BottomSheet, EmptyState } from '../ui/Chrome'
-import { focusTraining } from '../ui/ClientFilter'
+import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { ClientForm } from '../ui/ClientForm'
 import { CreditBadge } from '../ui/Credit'
+import { ScheduleSheet } from '../ui/ScheduleSheet'
 
-/** A client who has trained before but not for two weeks. */
-const quiet = (lastAt: number | null) => lastAt != null && Math.floor((Date.now() - lastAt) / 86_400_000) > QUIET_DAYS
+type Sort = 'attention' | 'name' | 'recent'
+const SORTS: { value: Sort; label: string }[] = [
+  { value: 'attention', label: 'Pozornosť' },
+  { value: 'name', label: 'Abecedne' },
+  { value: 'recent', label: 'Naposledy trénoval' },
+]
+const SORT_KEY = 'clients-sort'
 
-/** S15: every client with the sessions they have left. */
+function savedSort(): Sort {
+  try {
+    const v = localStorage.getItem(SORT_KEY)
+    return SORTS.some((s) => s.value === v) ? (v as Sort) : 'attention'
+  } catch {
+    return 'attention'
+  }
+}
+
+const sorters: Record<Sort, (a: BoardRow, b: BoardRow) => number> = {
+  attention: byAttention,
+  name: (a, b) => a.client.name.localeCompare(b.client.name, 'sk'),
+  recent: (a, b) => (b.activity.lastAt ?? 0) - (a.activity.lastAt ?? 0) || a.client.name.localeCompare(b.client.name, 'sk'),
+}
+
+/** S15: every client at a glance: what they have left, what is next, and who needs a look. */
 export function Clients() {
   const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
-  const rows = useLiveQuery(async () => {
-    const clients = await listClients()
-    return Promise.all(clients.map(async (client) => ({ client, credit: await getCredit(client.id), activity: await getActivity(client.id) })))
-  }, [])
+  const [sort, setSort] = useState<Sort>(savedSort)
+  const [scheduleFor, setScheduleFor] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const [today] = useState(() => dayOfDate(new Date()))
+  const rows = useClientBoard()
   const archived = useLiveQuery(() => listArchivedClients(), [])
 
+  const mine = rows?.find((r) => r.client.is_self)
   const others = rows?.filter((r) => !r.client.is_self) ?? []
   const needle = foldName(query)
-  const shown = rows?.filter((r) => needle === '' || foldName(r.client.name).includes(needle)) ?? []
+  const shown = others.filter((r) => needle === '' || foldName(r.client.name).includes(needle)).sort(sorters[sort])
 
-  async function train(id: string) {
-    await focusTraining(id)
-    navigate('/training')
+  function chooseSort(s: Sort) {
+    setSort(s)
+    try {
+      localStorage.setItem(SORT_KEY, s)
+    } catch {
+      // private mode: lasts until the page closes
+    }
+  }
+
+  function say(text: string) {
+    setToast(text)
+    setTimeout(() => setToast(null), 3000)
   }
 
   return (
@@ -58,6 +93,22 @@ export function Clients() {
         </div>
       )}
 
+      {others.length >= 3 && (
+        <div role="group" aria-label="Zoradiť klientov" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
+          {SORTS.map((s) => (
+            <button
+              key={s.value}
+              type="button"
+              aria-pressed={sort === s.value}
+              onClick={() => chooseSort(s.value)}
+              className={['min-h-10 shrink-0 rounded-pill px-4 text-sm font-semibold', sort === s.value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {rows === undefined && <p className="text-muted">Načítavam…</p>}
 
       {rows && others.length === 0 && (
@@ -68,36 +119,60 @@ export function Clients() {
         />
       )}
 
-      {rows && rows.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Nikto sa nezhoduje s „{query}".</p>}
-      {rows && shown.length > 0 && (
+      {rows && others.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Nikto sa nezhoduje s „{query}".</p>}
+      {shown.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {shown.map(({ client, credit, activity }) => (
+          {shown.map(({ client, credit, activity, next, reasons }) => (
             <li key={client.id} className="flex items-stretch gap-2">
-              <Link to={'/clients/' + client.id} className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg bg-surface p-3 shadow-card">
-                <span className="min-w-0">
-                  <span className="block truncate text-base font-semibold">
-                    {client.name}
-                    {client.is_self && <span className="ml-2 text-sm font-normal text-muted">(tvoj tréning)</span>}
-                  </span>
-                  <span className={['block text-sm', quiet(activity.lastAt) ? 'font-medium text-warning' : 'text-muted'].join(' ')}>
-                    {activity.lastAt == null
-                      ? 'Zatiaľ bez tréningu'
-                      : 'Naposledy ' + fmtAgo(activity.lastAt) + ' · ' + activity.last7 + ' ' + plural(activity.last7, 'tréning', 'tréningy', 'tréningov') + ' za 7 dní'}
-                  </span>
+              <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col gap-1 rounded-lg bg-surface p-3 shadow-card">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate text-base font-semibold">{client.name}</span>
+                  <CreditBadge credit={credit} />
                 </span>
-                {!client.is_self && <CreditBadge credit={credit} />}
+                <span className={['block truncate text-sm', next ? 'font-medium text-accent' : 'text-muted'].join(' ')}>
+                  {next ? dayLabel(next.day, today) + (next.time ? ' ' + next.time : '') + ' · ' + next.routine_name : 'Nič naplánované'}
+                </span>
+                <span className="block text-sm text-muted">
+                  {activity.lastAt == null
+                    ? 'Zatiaľ bez tréningu'
+                    : 'Naposledy ' + fmtAgo(activity.lastAt) + ' · ' + activity.last7 + ' ' + plural(activity.last7, 'tréning', 'tréningy', 'tréningov') + ' za 7 dní'}
+                </span>
+                {reasons.length > 0 && (
+                  <span className="flex flex-wrap gap-1.5">
+                    {reasons.map((r) => (
+                      <span key={r.kind} className={['rounded-pill px-2.5 py-0.5 text-xs font-medium', reasonTone(r)].join(' ')}>
+                        {reasonText(r)}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </Link>
               <button
                 type="button"
-                aria-label={'Trénovať: ' + client.name}
-                onClick={() => void train(client.id)}
+                aria-label={'Naplánovať: ' + client.name}
+                onClick={() => setScheduleFor(client.id)}
                 className="flex w-14 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"
               >
-                <Play className="size-5" aria-hidden />
+                <CalendarPlus className="size-5" aria-hidden />
               </button>
             </li>
           ))}
         </ul>
+      )}
+
+      {mine && (
+        <section className="mt-6" aria-label="Môj tréning">
+          <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface-2 p-3">
+            <span className="min-w-0">
+              <span className="block truncate text-base font-semibold">
+                {mine.client.name} <span className="text-sm font-normal text-muted">(tvoj tréning)</span>
+              </span>
+              <span className="block text-sm text-muted">
+                {mine.activity.lastAt == null ? 'Zatiaľ bez tréningu' : 'Naposledy ' + fmtAgo(mine.activity.lastAt)}
+              </span>
+            </span>
+          </Link>
+        </section>
       )}
 
       {archived && archived.length > 0 && (
@@ -116,6 +191,9 @@ export function Clients() {
           </ul>
         </section>
       )}
+
+      <ScheduleSheet open={scheduleFor != null} onClose={() => setScheduleFor(null)} clientId={scheduleFor ?? undefined} onDone={say} />
+      <Toast message={toast} />
 
       <BottomSheet open={adding} onClose={() => setAdding(false)} title="Nový klient">
         {adding && (

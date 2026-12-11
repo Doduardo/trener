@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarPlus, ChevronLeft, FileText, MoreHorizontal, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, Dumbbell, FileText, MoreHorizontal, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -16,16 +16,17 @@ import {
 } from '../data/clients'
 import type { LedgerEntry } from '../data/clients'
 import { db } from '../data/db'
-import { dayOfDate, listPlans, listSessions, PlanError, planFromHistory, weekdayOfDay } from '../data/plans'
+import { dayOfDate, getAgenda, listPlans, listSessions, PlanError, planFromHistory, weekdayOfDay } from '../data/plans'
 import { listRoutines } from '../data/routines'
 import type { PlanStatus } from '../data/plans'
 import { listWorkouts } from '../data/workouts'
 import { useCredit, useUnit } from '../hooks'
+import { dayLabel } from '../lib/when'
 import { fmtAgo, fmtDate, fmtDayMonth, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput, WEEKDAY_SHORT } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, Toast } from '../ui/Chrome'
 import { ClientForm } from '../ui/ClientForm'
-import { CreditCard } from '../ui/Credit'
+import { CreditCard, CreditRow } from '../ui/Credit'
 import { Field, SegmentedControl } from '../ui/Inputs'
 import { focusTraining } from '../ui/ClientFilter'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
@@ -129,6 +130,19 @@ function LedgerRow({ entry, onDelete }: { entry: LedgerEntry; onDelete: (id: str
   )
 }
 
+function ActionTile({ icon, label, onClick, primary }: { icon: React.ReactNode; label: string; onClick: () => void; primary?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={['flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-center text-sm font-semibold leading-tight', primary ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
+    >
+      {icon}
+      {label}
+    </button>
+  )
+}
+
 function planLabel(status: PlanStatus, week: number | null, weeks: number): string {
   if (status === 'running') return 'Týždeň ' + week + ' z ' + weeks
   if (status === 'upcoming') return 'Začne sa'
@@ -201,6 +215,15 @@ export function ClientDetail() {
     const today = dayOfDate(new Date())
     return (await listSessions(id, today, today + 365)).filter((x) => x.single)
   }, [id])
+  const next = useLiveQuery(
+    () =>
+      db.transaction('r', db.tables, async () => {
+        const today = dayOfDate(new Date())
+        const agenda = await getAgenda(id, today)
+        return agenda.today.find((s) => !s.done) ?? agenda.next?.sessions[0] ?? null
+      }),
+    [id],
+  )
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const asked = params.get('tab') ?? ''
   const rawTab: TabId = TAB_IDS.includes(asked) ? (asked as TabId) : 'prehlad'
@@ -254,14 +277,10 @@ export function ClientDetail() {
 
   return (
     <main className="pt-2">
-      <Link to="/clients" className="inline-flex min-h-11 items-center gap-1 text-accent">
-        <ChevronLeft className="size-4" aria-hidden /> Klienti
-      </Link>
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="break-words text-[28px] font-bold leading-9">{client.name}</h1>
-          <p className="tnum text-sm text-muted">{statsText}</p>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <Link to="/clients" className="inline-flex min-h-11 items-center gap-1 text-accent">
+          <ChevronLeft className="size-4" aria-hidden /> Klienti
+        </Link>
         <div className="flex shrink-0 gap-2">
           <Link to={'/clients/' + id + '/report'} className={iconLink} aria-label="Report a tlač do PDF">
             <FileText className="size-5" aria-hidden />
@@ -275,6 +294,10 @@ export function ClientDetail() {
             </Button>
           )}
         </div>
+      </div>
+      <header className="mb-4">
+        <h1 className="break-words text-[28px] font-bold leading-9">{client.name}</h1>
+        <p className="tnum text-sm text-muted">{statsText}</p>
       </header>
 
       {client.archived ? (
@@ -285,9 +308,11 @@ export function ClientDetail() {
           </Button>
         </div>
       ) : (
-        <Button size="lg" className="w-full" onClick={() => void train()}>
-          <Play className="size-4" aria-hidden /> Začať tréning
-        </Button>
+        <div className={['grid gap-2', client.is_self ? 'grid-cols-2' : 'grid-cols-3'].join(' ')}>
+          <ActionTile icon={<CalendarPlus className="size-5" aria-hidden />} label="Naplánovať" onClick={() => setScheduling({})} />
+          {!client.is_self && <ActionTile icon={<Wallet className="size-5" aria-hidden />} label="Platba" onClick={() => setSheet('payment')} />}
+          <ActionTile primary icon={<Dumbbell className="size-5" aria-hidden />} label="Rutiny a tréning" onClick={() => void train()} />
+        </div>
       )}
 
       <div className="mt-4">
@@ -305,9 +330,27 @@ export function ClientDetail() {
             </section>
           )}
           {!client.is_self && showCredit && credit && (
-            <div className="mb-6">
-              <CreditCard credit={credit} />
+            <div className="mb-4">
+              <CreditRow credit={credit} />
             </div>
+          )}
+          {!client.archived && (
+            <section className="mb-6" aria-labelledby="next-title">
+              <h2 id="next-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+                Ďalší tréning
+              </h2>
+              {next === undefined ? null : next ? (
+                <Link to={'/routines/' + next.routine_id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
+                  <span className="w-20 shrink-0 text-sm font-semibold text-accent">
+                    {dayLabel(next.day, dayOfDate(new Date()))}
+                    {next.time && <span className="block text-sm font-normal text-muted">{next.time}</span>}
+                  </span>
+                  <span className="min-w-0 truncate text-base font-semibold">{next.routine_name}</span>
+                </Link>
+              ) : (
+                <p className="rounded-lg bg-surface p-4 text-muted shadow-card">Nič naplánované.</p>
+              )}
+            </section>
           )}
           {running && (
             <section className="mb-6" aria-labelledby="running-title">

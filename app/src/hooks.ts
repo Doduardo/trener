@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { getCredit, recentClients, setCurrentClient } from './data/clients'
 import { DEFAULT_REST_SECONDS, getCurrentClient, getSetting } from './data/core'
 import type { Unit } from './data/core'
-import { coachOverview, todayForAll, upcomingForAll } from './data/overview'
+import { clientBoard, coachOverview, todayForAll, upcomingForAll } from './data/overview'
 import { getAgenda } from './data/plans'
 import { listRoutines } from './data/routines'
 import { getActiveWorkout, startFromWorkout, startWorkout, WorkoutError } from './data/workouts'
@@ -142,4 +142,9 @@ export function useGymPlace(): string {
 /** Who needs a look, and the week in numbers. undefined while loading. */
 export function useCoachOverview() {
   return useLiveQuery(() => coachOverview(), [], undefined)
+}
+
+/** Every client with credit, last training, next session and what needs a look. undefined while loading. */
+export function useClientBoard() {
+  return useLiveQuery(() => clientBoard(), [])
 }

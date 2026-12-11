@@ -1,5 +1,5 @@
 import { ChevronDown, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 
 export type Tab = 'home' | 'workout' | 'history' | 'clients' | 'profile'
@@ -123,6 +123,8 @@ export function BottomSheet({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  // Every sheet on a screen stays in the page, so each needs its own id for the dialog's name
+  const titleId = useId()
   // The dialog's close event fires after the fact. When the parent closed the sheet itself (for example to
   // show another sheet in its place), telling the parent again would undo what it just did.
   const openNow = useRef(open)
@@ -136,7 +138,7 @@ export function BottomSheet({
   return (
     <dialog
       ref={ref}
-      aria-labelledby="sheet-title"
+      aria-labelledby={titleId}
       onClose={() => {
         if (openNow.current) onClose()
       }}
@@ -148,7 +150,7 @@ export function BottomSheet({
     >
       <div className="mx-auto max-w-[560px]">
         <div className="mx-auto mb-3 h-1 w-10 rounded-pill bg-border" aria-hidden />
-        <h2 id="sheet-title" className="mb-3 text-lg font-semibold">
+        <h2 id={titleId} className="mb-3 text-lg font-semibold">
           {title}
         </h2>
         {children}
