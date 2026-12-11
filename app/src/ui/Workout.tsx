@@ -75,10 +75,10 @@ export function SetTypePicker({ value, onPick }: { value: SetType; onPick: (t: S
  *  minmax(0,1fr) lets the Previous column shrink instead of pushing the others. */
 const gridCols = (usesWeight: boolean, timed = false) =>
   timed
-    ? 'grid-cols-[32px_minmax(0,1fr)_44px_88px_44px]'
+    ? 'grid-cols-[36px_minmax(0,1fr)_44px_96px_44px]'
     : usesWeight
-      ? 'grid-cols-[32px_minmax(0,1fr)_64px_64px_44px]'
-      : 'grid-cols-[32px_minmax(0,1fr)_64px_44px]'
+      ? 'grid-cols-[36px_minmax(0,1fr)_72px_72px_44px]'
+      : 'grid-cols-[36px_minmax(0,1fr)_72px_44px]'
 
 type SetRowProps = {
   position: number // 1-based number shown on the left
@@ -200,7 +200,7 @@ export function SetRow({
       }}
       style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'none' : 'transform 0.18s ease-out', touchAction: onRemove ? 'pan-y' : undefined }}
       className={[
-        'grid min-h-[52px] items-center gap-1.5 rounded-md px-1.5',
+        'grid min-h-[52px] items-center gap-2 rounded-md px-2',
         gridCols(usesWeight, !!time),
         done ? 'bg-success-soft' : '',
       ].join(' ')}
@@ -324,8 +324,8 @@ export function ExerciseCard({
   superset?: string
 }) {
   return (
-    <section className={['rounded-lg bg-surface p-3 shadow-card', superset ? 'border-l-4 border-accent' : ''].join(' ')}>
-      <header className="mb-2 flex items-center justify-between gap-2">
+    <section className={['rounded-lg bg-surface p-4 shadow-card', superset ? 'border-l-4 border-accent' : ''].join(' ')}>
+      <header className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
           {muscle && <MuscleIcon muscle={muscle} className="size-11" />}
           <div className="min-w-0">
@@ -343,7 +343,7 @@ export function ExerciseCard({
         </button>
       </header>
       {(rest || onNote) && (
-        <div className="mb-2 flex flex-wrap gap-2">
+        <div className="mb-4 flex flex-wrap gap-2">
           {rest && (
             <button type="button" onClick={rest.onClick} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold text-text">
               <Timer className="size-4" aria-hidden />
@@ -358,8 +358,8 @@ export function ExerciseCard({
           )}
         </div>
       )}
-      {note && <p className="mb-2 text-sm text-muted">{note}</p>}
-      <div className={['mb-1 grid gap-1.5 px-1.5 text-xs font-semibold uppercase tracking-wide text-muted', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
+      {note && <p className="mb-3 text-sm text-muted">{note}</p>}
+      <div className={['mb-2 grid gap-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>
         <span className="text-center">{t('Minule')}</span>
         {usesWeight && !timed && <span className="text-center">{unit}</span>}
@@ -367,8 +367,8 @@ export function ExerciseCard({
         <span className="text-center">{timed ? t('Čas') : t('Opak.')}</span>
         <span />
       </div>
-      <div className="flex flex-col gap-1">{children}</div>
-      <Button variant="secondary" className="mt-2 w-full" onClick={onAddSet}>
+      <div className="flex flex-col gap-1.5">{children}</div>
+      <Button variant="secondary" className="mt-4 w-full" onClick={onAddSet}>
         <Plus className="size-4" aria-hidden />{' '}{t('Pridať sériu')}</Button>
     </section>
   )

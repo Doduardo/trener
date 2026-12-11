@@ -210,7 +210,7 @@ export function WorkoutScreen() {
 
   return (
     <main className="pt-2">
-      <div className="sticky top-0 z-10 -mx-4 mb-3 bg-bg px-4 pb-2 pt-2">
+      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-bg px-4 pb-3 pt-2">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <ActiveWorkoutBanner client={client ? clientName(client) : ''} elapsed={formatClock((Date.now() - workout.started_at) / 1000)} />
@@ -218,7 +218,7 @@ export function WorkoutScreen() {
           <Button onClick={() => navigate('/workout/finish')}>{t('Dokončiť')}</Button>
         </div>
         {allSets.length > 0 && (
-          <dl className="tnum mt-2 flex gap-6 px-1 text-sm">
+          <dl className="tnum mt-3 flex gap-8 px-1 text-sm">
             <div>
               <dt className="text-muted">{t('Objem')}</dt>
               <dd className="font-semibold">{fmtVolume(volumeOf(allSets), unit)}</dd>
@@ -243,7 +243,7 @@ export function WorkoutScreen() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-5">
           {exercises.map((ae) => (
             <ExerciseCard
               key={ae.we.id}
