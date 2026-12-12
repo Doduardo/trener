@@ -50,16 +50,16 @@ export function Training() {
       <h1 className="rule-top mb-4 text-[48px] font-bold leading-[48px]">{t('Tréning')}</h1>
 
       {active ? (
-        <section className="rounded-lg bg-accent-soft p-4 text-accent-text" aria-label={t('Prebiehajúci tréning')}>
-          <p className="text-lg font-semibold">{t('Tréning prebieha')}</p>
-          <p className="tnum mb-3 text-sm">
+        <section className="border-l-2 border-accent pl-4" aria-label={t('Prebiehajúci tréning')}>
+          <p className="meta !text-accent-text">{t('Tréning prebieha')}</p>
+          <p className="tnum mb-3 text-[40px] font-bold leading-10">
             {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length} {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
           </p>
-          <Link to="/workout" className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent">
+          <Link to="/workout" className="cut inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent">
             <Play className="size-4" aria-hidden />{' '}{t('Pokračovať v tréningu')}</Link>
         </section>
       ) : (
-        <Button variant="secondary" size="lg" className="w-full justify-start gap-3 text-lg" onClick={() => ask('empty')} loading={starter.busy} disabled={!clients}>
+        <Button variant="primary" size="lg" className="w-full justify-start gap-3 text-lg" onClick={() => ask('empty')} loading={starter.busy} disabled={!clients}>
           <Plus className="size-6" aria-hidden />{' '}{t('Začať prázdny tréning')}</Button>
       )}
 
@@ -72,10 +72,10 @@ export function Training() {
       {!active && (
         <section className="mt-8" aria-labelledby="routines-title">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 id="routines-title" className="text-lg font-bold">{t('Rutiny')}</h2>
+            <h2 id="routines-title" className="meta slash">{t('Rutiny')}</h2>
             <div className="flex items-center gap-2">
               <Link to="/routines/manage" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Spravovať')}</Link>
-              <button type="button" onClick={() => ask('routine')} className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-sm font-semibold">
+              <button type="button" onClick={() => ask('routine')} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-input px-3 text-sm font-semibold">
                 <ClipboardList className="size-4" aria-hidden />{' '}{t('Nová rutina')}</button>
             </div>
           </div>
@@ -84,12 +84,12 @@ export function Training() {
         </section>
       )}
 
-      <Link to="/exercises" className="mt-8 flex min-h-16 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-2 text-muted" aria-hidden>
+      <Link to="/exercises" className="mt-8 flex min-h-16 items-center gap-3 border-y border-border py-3">
+        <span className="flex size-6 shrink-0 items-center justify-center text-accent-text" aria-hidden>
           <Dumbbell className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold">{t('Cviky')}</span>
+          <span className="block text-[26px] font-bold uppercase leading-7">{t('Cviky')}</span>
           <span className="block truncate text-sm text-muted">{t('Knižnica a vlastné cviky')}</span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />

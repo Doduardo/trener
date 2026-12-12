@@ -34,6 +34,7 @@ const part: Part = {
     'Podľa telefónu': 'Match phone',
     'Farebná schéma': 'Color scheme',
     'Skryť tréning': 'Hide workout',
+    'Ty, hlavný administrátor': 'You, the main administrator',
     'Hotové série: {done} z {total}': 'Sets done: {done} of {total}',
     'Čaká sa na schválenie': 'Waiting for approval',
     'Registrácia zamietnutá': 'Registration declined',

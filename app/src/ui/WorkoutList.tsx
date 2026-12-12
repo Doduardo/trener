@@ -15,11 +15,11 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
     <Link to={'/history/' + workout.id} className="block rounded-lg bg-surface p-4 shadow-card">
       {clientName && <p className="mb-0.5 text-sm font-semibold text-accent-text">{clientName}</p>}
       <h3 className="break-words text-base font-semibold">{workout.title || t('Tréning')}</h3>
-      <p className="tnum text-sm text-muted">
+      <p className="nums text-[15px] text-muted">
         {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} ·{' '}
         {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
       </p>
-      <p className="tnum mt-1 text-sm">
+      <p className="nums mt-1 text-[15px]">
         {exercises.length} {plural(exercises.length, 'cvik', 'cviky', 'cvikov')} · {item.setCount}{' '}
         {plural(item.setCount, 'séria', 'série', 'sérií')}
         {item.volumeKg > 0 && ' · ' + fmtVolume(item.volumeKg, unit)}
@@ -35,7 +35,7 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
               <span className="min-w-0 break-words">
                 {sets.length}× {exName(exercise.name)}
               </span>
-              <span className="tnum shrink-0 text-muted">{best ? fmtSet(best, unit, f) : ''}</span>
+              <span className="nums shrink-0 text-muted">{best ? fmtSet(best, unit, f) : ''}</span>
             </li>
           )
         })}
@@ -55,15 +55,15 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
     <div className="border-b border-border">
       <div className="flex items-stretch">
         <Link to={'/history/' + workout.id} className="block min-w-0 flex-1 py-3">
-          <p className="meta tnum truncate">
-            {no != null && <span className="text-accent-text">{fmtNo(no)}</span>}
-            {clientName && <span>{no != null ? ' · ' : ''}{clientName}</span>}
+          <p className="nums flex items-baseline gap-2 truncate">
+            {no != null && <span className="meta tnum text-accent-text">{fmtNo(no)}</span>}
+            {clientName && <span className="truncate text-sm font-semibold">{clientName}</span>}
           </p>
           <h3 className="truncate text-[24px] font-bold uppercase leading-7">{workout.title || t('Tréning')}</h3>
-          <p className="tnum truncate text-sm text-muted">
+          <p className="nums truncate text-[15px] text-muted">
             {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} · {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
           </p>
-          <p className="tnum truncate text-sm">
+          <p className="nums truncate text-[15px]">
             {exercises.length} {plural(exercises.length, 'cvik', 'cviky', 'cvikov')} · {item.setCount} {plural(item.setCount, 'séria', 'série', 'sérií')}
             {item.volumeKg > 0 && ' · ' + fmtVolume(item.volumeKg, unit)}
           </p>
@@ -88,7 +88,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
                 <span className="min-w-0 break-words">
                   {sets.length}× {exName(exercise.name)}
                 </span>
-                <span className="tnum shrink-0 text-muted">{best ? fmtSet(best, unit, f) : ''}</span>
+                <span className="nums shrink-0 text-muted">{best ? fmtSet(best, unit, f) : ''}</span>
               </li>
             )
           })}

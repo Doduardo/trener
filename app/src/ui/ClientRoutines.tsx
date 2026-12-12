@@ -29,20 +29,20 @@ export function ClientRoutines({ clientId }: { clientId: string | null }) {
   if (items === undefined) return null
   if (items.length === 0)
     return (
-      <p className="rounded-lg bg-surface p-4 text-muted shadow-card">
+      <p className="border-y border-border py-4 text-muted">
         {clientId == null ? t('Zatiaľ žiadna rutina. Vytvor ju tlačidlom Nová rutina, alebo importuj tréningy v Profile.') : t('Tento klient zatiaľ nemá žiadnu rutinu.')}
       </p>
     )
 
   return (
-    <ul className="flex flex-col gap-2" aria-label={t('Všetky rutiny')}>
+    <ul className="flex flex-col divide-y divide-border border-y border-border" aria-label={t('Všetky rutiny')}>
       {items.map(({ client, r }) => (
         <li key={r.routine.id}>
-          <Link to={'/routines/' + r.routine.id} className="flex min-h-16 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
+          <Link to={'/routines/' + r.routine.id} className="flex min-h-16 items-center gap-3 py-3">
             <span className="min-w-0 flex-1">
-              {clientId == null && <span className="block truncate text-sm font-semibold text-accent-text">{client.is_self ? client.name + t(' (tvoj tréning)') : client.name}</span>}
-              <span className="block break-words text-lg font-bold">{r.routine.name}</span>
-              <span className="block text-base text-muted">
+              {clientId == null && <span className="meta block truncate !text-accent-text">{client.is_self ? client.name + t(' (tvoj tréning)') : client.name}</span>}
+              <span className="block break-words text-[26px] font-bold uppercase leading-7">{r.routine.name}</span>
+              <span className="block text-sm text-muted">
                 {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
                 {r.exerciseCount > 0 && ' · ' + preview(r)}
               </span>

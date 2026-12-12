@@ -65,12 +65,14 @@ export interface AccountRow {
 export interface ApprovalState {
   /** null until it is known; false for everyone but the admin */
   admin: boolean | null
+  /** The id of the signed-in account, once known (the admin cannot change their own access). */
+  me: string | null
   requireApproval: boolean
   accounts: AccountRow[]
   pending: number
 }
 
-let state: ApprovalState = { admin: null, requireApproval: true, accounts: [], pending: 0 }
+let state: ApprovalState = { admin: null, me: null, requireApproval: true, accounts: [], pending: 0 }
 const listeners = new Set<() => void>()
 const set = (s: ApprovalState) => {
   state = s
@@ -98,13 +100,13 @@ export async function refreshApproval(): Promise<void> {
       const { data, error } = await supabase().from('admins').select('user_id').eq('user_id', id).maybeSingle()
       if (error && !isMissing(error)) return
       if (error || !data) return set({ ...state, admin: false })
-      state = { ...state, admin: true }
+      state = { ...state, admin: true, me: id }
     }
     if (!state.admin) return
     const { data, error } = await supabase().rpc('admin_overview')
     if (error) return
     const o = data as { require_approval: boolean; accounts: AccountRow[] }
-    set({ admin: true, requireApproval: o.require_approval, accounts: o.accounts, pending: o.accounts.filter((a) => a.status === 'pending').length })
+    set({ admin: true, me: state.me, requireApproval: o.require_approval, accounts: o.accounts, pending: o.accounts.filter((a) => a.status === 'pending').length })
   } catch {
     /* offline: try again at the next round */
   }
@@ -130,7 +132,7 @@ export function startApprovalPolling(): () => void {
 
 /** Forgets what was loaded: another account is signing in. */
 export function resetApproval(): void {
-  set({ admin: null, requireApproval: true, accounts: [], pending: 0 })
+  set({ admin: null, me: null, requireApproval: true, accounts: [], pending: 0 })
 }
 
 export async function decideAccount(userId: string, status: 'approved' | 'rejected'): Promise<boolean> {

@@ -576,6 +576,7 @@ test.describe('approval of new accounts', () => {
       { user_id: 'a1', email: 'nova@example.com', status: 'pending', created_at: '2031-01-01T00:00:00Z', decided_at: null },
       { user_id: 'a2', email: 'druha@example.com', status: 'pending', created_at: '2031-01-01T00:00:00Z', decided_at: null },
       { user_id: 'a3', email: 'stara@example.com', status: 'approved', created_at: '2030-01-01T00:00:00Z', decided_at: null },
+      { user_id: '11111111-1111-4111-8111-111111111111', email: 'tester@example.com', status: 'approved', created_at: '2029-01-01T00:00:00Z', decided_at: null },
     ]
     await attach(page, server)
     await page.goto('/')
@@ -586,6 +587,10 @@ test.describe('approval of new accounts', () => {
     await page.getByRole('button', { name: 'Profil' }).click()
     await page.getByRole('link', { name: /Schvaľovanie registrácií/ }).click()
     await expect(page.getByText('nova@example.com')).toBeVisible()
+    // the admin cannot take away their own access
+    await expect(page.getByText('Ty, hlavný administrátor')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Odobrať prístup tester@example.com' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Odobrať prístup stara@example.com' })).toBeVisible()
     await expectAccessible(page)
     await page.getByRole('button', { name: 'Schváliť nova@example.com' }).click()
     await expect.poll(() => server.accounts.find((a) => a.user_id === 'a1')?.status).toBe('approved')

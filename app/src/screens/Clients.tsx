@@ -121,14 +121,14 @@ export function Clients() {
         />
       )}
 
-      {rows && others.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-4 text-muted shadow-card">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
+      {rows && others.length > 0 && shown.length === 0 && <p className="border-y border-border py-4 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
       {shown.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col divide-y divide-border border-y border-border">
           {shown.map(({ client, credit, activity, next, reasons }) => (
             <li key={client.id} className="flex items-stretch gap-2">
-              <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col gap-1 rounded-lg bg-surface p-3 shadow-card">
+              <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col gap-1 py-3">
                 <span className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate text-base font-semibold">{client.name}</span>
+                  <span className="min-w-0 truncate text-[24px] font-bold uppercase leading-7">{client.name}</span>
                   <CreditBadge credit={credit} />
                 </span>
                 <span className={['block truncate text-sm', next ? 'font-medium text-accent-text' : 'text-muted'].join(' ')}>
@@ -153,7 +153,7 @@ export function Clients() {
                 type="button"
                 aria-label={t('Naplánovať: ') + client.name}
                 onClick={() => setScheduleFor(client.id)}
-                className="flex w-14 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text"
+                className="flex w-12 shrink-0 items-center justify-center text-accent-text"
               >
                 <CalendarPlus className="size-5" aria-hidden />
               </button>
@@ -164,7 +164,7 @@ export function Clients() {
 
       {mine && (
         <section className="mt-6" aria-label={t('Môj tréning')}>
-          <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface-2 p-3">
+          <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 border-y border-border py-3">
             <span className="min-w-0">
               <span className="block truncate text-base font-semibold">
                 {clientName(mine.client)} <span className="text-sm font-normal text-muted">{t('(tvoj tréning)')}</span>
@@ -179,11 +179,11 @@ export function Clients() {
 
       {archived && archived.length > 0 && (
         <section className="mt-8" aria-labelledby="arch-title">
-          <h2 id="arch-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Archivovaní ({length})', { length: archived.length })}</h2>
-          <ul className="flex flex-col gap-2">
+          <h2 id="arch-title" className="meta slash mb-2">{t('Archivovaní ({length})', { length: archived.length })}</h2>
+          <ul className="flex flex-col divide-y divide-border border-y border-border">
             {archived.map((c) => (
               <li key={c.id}>
-                <Link to={'/clients/' + c.id} className="flex min-h-12 items-center rounded-lg bg-surface-2 p-3 text-muted">
+                <Link to={'/clients/' + c.id} className="flex min-h-12 items-center py-3 text-muted">
                   <span className="truncate">{c.name}</span>
                 </Link>
               </li>

@@ -168,12 +168,12 @@ export function Home() {
               return (
                 <li key={w.id} className="flex items-center gap-2 py-3">
                   <Link to={'/history/' + w.id} className="min-w-0 flex-1">
-                    <p className="meta tnum truncate">{numbers.get(w.id) != null && <span className="text-accent-text">{fmtNo(numbers.get(w.id)!)}</span>}{mine && <span> · {mine}</span>}</p>
+                    <p className="nums flex items-baseline gap-2 truncate">{numbers.get(w.id) != null && <span className="meta tnum text-accent-text">{fmtNo(numbers.get(w.id)!)}</span>}{mine && <span className="truncate text-sm font-semibold">{mine}</span>}</p>
                     <p className="truncate font-heading text-[22px] font-bold uppercase leading-6">{w.title || t('Tréning')}</p>
-                    <p className="tnum text-sm text-muted">
+                    <p className="nums text-[15px] text-muted">
                       {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
                     </p>
-                    <p className="tnum text-sm">
+                    <p className="nums text-[15px]">
                       {it.exercises.length} {plural(it.exercises.length, 'cvik', 'cviky', 'cvikov')} · {it.setCount} {plural(it.setCount, 'séria', 'série', 'sérií')}
                       {it.volumeKg > 0 && ' · ' + fmtVolume(it.volumeKg, unit)}
                     </p>

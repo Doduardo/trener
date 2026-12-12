@@ -197,13 +197,15 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 /* numbers in sets, timers and tables line up */
+/* running text with numbers (dates, counts): the body font, figures aligned */
+.nums { font-variant-numeric: tabular-nums; }
 .tnum { font-family: var(--font-heading); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
 h1, h2, h3 { font-family: var(--font-heading); letter-spacing: 0.01em; }
 h1 { text-transform: uppercase; }
 
 /* FORGE's own marks, small and used where they help */
 /* compact uppercase label for metadata */
-.meta { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
+.meta { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); }
 /* a thin orange line over a heading */
 .rule-top { position: relative; padding-top: 12px; }
 .rule-top::before { content: ''; position: absolute; top: 0; left: 0; width: 28px; height: 2px; background: var(--accent); }

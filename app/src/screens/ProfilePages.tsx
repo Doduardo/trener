@@ -383,7 +383,11 @@ export function ProfileApproval() {
           <ul className="mb-6 flex flex-col gap-2">
             {approved.map((a) => (
               <AccountLine key={a.user_id} a={a}>
-                <Button variant="ghost" className="!text-danger-text" loading={busy === a.user_id} aria-label={t('Odobrať prístup ') + a.email} onClick={() => void act(a.user_id, () => decideAccount(a.user_id, 'rejected'))}>{t('Odobrať prístup')}</Button>
+                {a.user_id === ap.me ? (
+                  <p className="min-h-11 content-center text-sm font-semibold text-muted">{t('Ty, hlavný administrátor')}</p>
+                ) : (
+                  <Button variant="ghost" className="!text-danger-text" loading={busy === a.user_id} aria-label={t('Odobrať prístup ') + a.email} onClick={() => void act(a.user_id, () => decideAccount(a.user_id, 'rejected'))}>{t('Odobrať prístup')}</Button>
+                )}
               </AccountLine>
             ))}
           </ul>
