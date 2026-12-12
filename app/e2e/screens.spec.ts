@@ -167,7 +167,7 @@ test('Dashboard: the latest workouts of everyone, and the newest can be repeated
   await expect(latest.getByRole('link')).toHaveCount(3) // the three newest of the four
   await page.getByRole('button', { name: 'Zopakovať tento tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
-  await expect(page.getByText(/Tréning: (Ala Prvá|Boris Druhý)/)).toBeVisible() // for whoever trained last
+  await expect(page.locator('main p').filter({ hasText: /^(Ala Prvá|Boris Druhý)$/ })).toBeVisible() // for whoever trained last
 })
 
 test('Training tab: routines of everyone, narrowed to one client with the chips, and an empty workout asks for whom', async ({ page }) => {
@@ -194,7 +194,7 @@ test('Training tab: routines of everyone, narrowed to one client with the chips,
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /Boris Druhý/ }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
-  await expect(page.getByText('Tréning: Boris Druhý')).toBeVisible()
+  await expect(page.locator('main p').filter({ hasText: /^Boris Druhý$/ })).toBeVisible()
 })
 
 test('a single workout can be scheduled for a day, shows up on that day, can be moved and cancelled', async ({ page }) => {

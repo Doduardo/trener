@@ -122,7 +122,7 @@ export function Toast({ message }: { message: string | null }) {
       className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-4"
       style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 80px)' }}
     >
-      {message && <p className="rounded-md bg-text px-4 py-3 text-sm font-medium text-bg shadow-pop">{message}</p>}
+      {message && <p className="rise-in rounded-md bg-text px-4 py-3 text-sm font-medium text-bg shadow-pop">{message}</p>}
     </div>
   )
 }
@@ -162,7 +162,7 @@ export function BottomSheet({
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
-      className="m-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet bg-surface p-4 text-text shadow-pop backdrop:bg-black/50"
+      className="sheet m-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet bg-surface p-4 text-text shadow-pop backdrop:bg-black/50"
       style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}
     >
       <div className="mx-auto max-w-[560px]">

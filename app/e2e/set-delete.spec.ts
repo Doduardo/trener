@@ -228,14 +228,69 @@ test('exercise menu: reorder, replace, superset, note; and the name list follows
   await expect.poll(names).toEqual(['Kliky', 'Drep s činkou'])
 })
 
-test('an exercise with a picture shows it on its card, and a tap shows both frames; others keep the muscle figure', async ({ page }) => {
+test('an exercise opens its detail: pictures, records and history, and how to do it', async ({ page }) => {
   await startWith(page, /Drep s činkou/, 'drep s činkou')
   const card = page.locator('section').filter({ hasText: 'Drep s činkou' }).first()
   const thumb = card.locator('img[src*="Barbell_Squat-0.webp"]')
   await expect(thumb).toBeVisible()
   await expect.poll(() => thumb.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
-  await card.getByRole('button', { name: /^Ukázať cvik/ }).click()
-  const sheet = page.getByRole('dialog')
-  await expect(sheet.locator('img')).toHaveCount(2)
-  await expect.poll(() => sheet.locator('img').last().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+  await card.getByRole('button', { name: /^Detail cviku, Drep s činkou/ }).click()
+  await expect(page.getByRole('heading', { name: 'Drep s činkou', level: 1 })).toBeVisible()
+  await expect(page.locator('main img[src*="Barbell_Squat-1.webp"]')).toBeVisible()
+  await expect(page.getByText('S týmto cvikom ešte nie je žiadny dokončený tréning.')).toBeVisible()
+
+  await page.getByRole('tab', { name: 'História' }).click()
+  await expect(page.getByText('S týmto cvikom ešte nie je žiadny dokončený tréning.')).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Postup' }).click()
+  await expect(page.locator('ol li').first()).toContainText('Tyč polož')
+  await expectAccessible(page)
+
+  await page.getByRole('button', { name: 'Späť' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+})
+
+test('after a finished workout the detail shows the records, the progress and the session', async ({ page }) => {
+  await startWith(page, /Drep s činkou/, 'drep s činkou')
+  await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill('80')
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('5')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
+  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Uložiť tréning' }).click()
+  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 })
+
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('drep s činkou')
+  await page.getByRole('checkbox', { name: /Drep s činkou/ }).first().check()
+  await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
+  await page.getByRole('button', { name: /^Detail cviku, Drep s činkou/ }).click()
+  await expect(page.getByText('Najvyššia váha')).toBeVisible()
+  await expect(page.getByText('80 kg').first()).toBeVisible()
+  await page.getByRole('tab', { name: 'História' }).click()
+  await expect(page.getByText('80×5')).toBeVisible()
+  await expectAccessible(page)
+})
+
+test('any exercise can be edited, hidden and brought back, the starter ones too', async ({ page }) => {
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('plank')
+  await page.getByRole('button', { name: 'Upraviť cvik Plank' }).first().click()
+  await page.getByLabel('Názov').fill('Plank na lakťoch')
+  await page.getByRole('button', { name: 'Uložiť', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Upraviť cvik Plank na lakťoch' })).toBeVisible()
+  // the picture still follows the renamed exercise
+  await expect(page.locator('img[src*="Plank"]').first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Upraviť cvik Plank na lakťoch' }).click()
+  await page.getByRole('button', { name: 'Skryť cvik' }).click()
+  await expect(page.getByRole('button', { name: 'Upraviť cvik Plank na lakťoch' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: /^Skryté cviky/ }).click()
+  await page.getByRole('button', { name: 'Obnoviť cvik Plank na lakťoch' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Upraviť cvik Plank na lakťoch' })).toBeVisible()
 })

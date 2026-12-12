@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Dumbbell, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Dumbbell, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
+import { baseName } from '../data/starterNames'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -10,10 +11,9 @@ import { allowExtraWeight } from '../data/exercises'
 import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkout, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
-import { exerciseImages } from '../data/exerciseImages'
 import { fmtSet, fmtSetTime, fmtVolume, parseSetTime } from '../lib/format'
 import { Button } from '../ui/Button'
-import { ActiveWorkoutBanner, BottomSheet, EmptyState, Toast } from '../ui/Chrome'
+import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { TextArea, useDraft } from '../ui/Inputs'
 import { WheelPicker } from '../ui/WheelPicker'
 import { ExerciseCard, formatClock, RpePicker, SetRow, SetTypePicker, useTick } from '../ui/Workout'
@@ -153,7 +153,6 @@ type Sheet =
   | { kind: 'exercise'; weId: string; name: string }
   | { kind: 'rest'; weId: string; name: string }
   | { kind: 'note'; weId: string; name: string }
-  | { kind: 'picture'; name: string; image: string }
   | { kind: 'reorder' }
   | { kind: 'superset'; weId: string; name: string }
   | { kind: 'discard' }
@@ -212,27 +211,43 @@ export function WorkoutScreen() {
 
   return (
     <main className="pt-2">
-      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-bg px-4 pb-3 pt-2">
+      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-border bg-bg px-4 pb-3 pt-2">
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            aria-label={t('Skryť tréning')}
+            title={t('Skryť tréning')}
+            className="flex size-11 shrink-0 items-center justify-center rounded-md bg-surface-2 text-text"
+          >
+            <ChevronDown className="size-6" aria-hidden />
+          </button>
           <div className="min-w-0 flex-1">
-            <ActiveWorkoutBanner client={client ? clientName(client) : ''} elapsed={formatClock((Date.now() - workout.started_at) / 1000)} />
+            <p className="truncate text-base font-semibold leading-5">{workout.title || t('Tréning')}</p>
+            <p className="truncate text-sm leading-5 text-muted">{client ? clientName(client) : ''}</p>
           </div>
           <Button onClick={() => navigate('/workout/finish')}>{t('Dokončiť')}</Button>
         </div>
-        {allSets.length > 0 && (
-          <dl className="tnum mt-3 flex gap-8 px-1 text-sm">
-            <div>
-              <dt className="text-muted">{t('Objem')}</dt>
-              <dd className="font-semibold">{fmtVolume(volumeOf(allSets), unit)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">{t('Série')}</dt>
-              <dd className="font-semibold">
-                {allSets.filter((x) => x.completed).length} / {allSets.length}
-              </dd>
-            </div>
-          </dl>
-        )}
+        <dl className="tnum mt-3 grid grid-cols-3 gap-2 text-sm">
+          <div>
+            <dt className="text-muted">{t('Trvanie')}</dt>
+            <dd className="text-lg font-semibold text-accent-text">
+              <span role="timer" aria-label={t('Uplynutý čas')}>
+                {formatClock((Date.now() - workout.started_at) / 1000)}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted">{t('Objem')}</dt>
+            <dd className="text-lg font-semibold">{fmtVolume(volumeOf(allSets), unit)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">{t('Série')}</dt>
+            <dd className="text-lg font-semibold">
+              {allSets.filter((x) => x.completed).length} / {allSets.length}
+            </dd>
+          </div>
+        </dl>
       </div>
 
       {exercises.length === 0 ? (
@@ -256,8 +271,8 @@ export function WorkoutScreen() {
               note={ae.we.notes || undefined}
               unit={unit}
               onAddSet={() => void addSet(ae.we.id)}
-              imageName={ae.exercise.name}
-              onPicture={() => setSheet({ kind: 'picture', name: exName(ae.exercise.name), image: ae.exercise.name })}
+              imageName={baseName(ae.exercise)}
+              onDetail={() => navigate('/exercises/' + ae.exercise.id + '?client=' + workout.client_id)}
               onNote={() => setSheet({ kind: 'note', weId: ae.we.id, name: exName(ae.exercise.name) })}
               superset={ae.we.superset_group != null ? t('Superset {letter}', { letter: String.fromCharCode(65 + Math.max(0, supersets.indexOf(ae.we.superset_group))) }) : undefined}
               rest={{ label: restLabel(ae.we.rest_seconds, defaultRest), time: ae.we.rest_seconds === 0 ? null : fmtSetTime(ae.we.rest_seconds ?? defaultRest), onClick: () => setSheet({ kind: 'rest', weId: ae.we.id, name: exName(ae.exercise.name) }) }}
@@ -356,16 +371,6 @@ export function WorkoutScreen() {
             </ul>
           )
         })()}
-      </BottomSheet>
-
-      <BottomSheet open={sheet?.kind === 'picture'} onClose={() => setSheet(null)} title={sheet?.kind === 'picture' ? sheet.name : ''}>
-        {sheet?.kind === 'picture' && (
-          <div className="grid grid-cols-2 gap-2">
-            {(exerciseImages(sheet.image) ?? []).map((src) => (
-              <img key={src} src={src} alt="" className="w-full rounded-md bg-white" />
-            ))}
-          </div>
-        )}
       </BottomSheet>
 
       <BottomSheet open={sheet?.kind === 'note'} onClose={() => setSheet(null)} title={sheet?.kind === 'note' ? sheet.name : ''}>

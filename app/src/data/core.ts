@@ -52,9 +52,10 @@ export async function initData(): Promise<{ selfId: string }> {
       await db.clients.add(self)
     }
     // Add any starter exercise that is missing, so a newer starter list also reaches existing data.
-    // Starter exercises cannot be hidden or renamed, so matching by name is safe.
-    const have = new Set((await db.exercises.toArray()).map((e) => e.name))
-    const missing = STARTER_EXERCISES.filter(([name]) => !have.has(name))
+    // A starter exercise can be renamed or hidden, so it counts as present by its name or by its id.
+    const rows = await db.exercises.toArray()
+    const have = new Set([...rows.map((e) => e.name), ...rows.map((e) => e.id)])
+    const missing = STARTER_EXERCISES.filter(([name]) => !have.has(name) && !have.has(starterId(name)))
     if (missing.length > 0) {
       const t = now()
       await db.exercises.bulkAdd(

@@ -17,7 +17,8 @@ import {
   saveRoutine,
 } from './routines'
 import type { RoutineDraft } from './routines'
-import { archiveExercise, createExercise, fieldsOf, updateExercise } from './exercises'
+import { archiveExercise, createExercise, fieldsOf, listArchivedExercises, restoreExercise, updateExercise } from './exercises'
+import { baseName } from './starterNames'
 import {
   addPayment,
   archiveClient,
@@ -460,13 +461,18 @@ describe('custom exercises', () => {
     await expect(createExercise({ ...valid, name: 'MOJ CVIK' })).rejects.toMatchObject({ code: 'duplicate' })
   })
 
-  it('edits name, muscle and equipment but never the type, and only for custom exercises', async () => {
+  it('edits name, muscle and equipment but never the type, for any exercise', async () => {
     const id = await createExercise(valid)
     await updateExercise(id, { name: 'Iný názov', muscle_primary: 'Chrbát', equipment: 'Kladka' })
     expect(await db.exercises.get(id)).toMatchObject({ name: 'Iný názov', muscle_primary: 'Chrbát', equipment: 'Kladka', type: 'weight_reps' })
     await updateExercise(id, { name: 'Iný názov', muscle_primary: 'Chrbát', equipment: 'Kladka' }) // same name as itself is fine
     const starter = await exercise('Tlak na rovnej')
-    await expect(updateExercise(starter.id, { name: 'X', muscle_primary: 'Prsia', equipment: 'Činka' })).rejects.toMatchObject({ code: 'not_custom' })
+    await updateExercise(starter.id, { name: 'Moje obľúbené tlaky', muscle_primary: 'Prsia', equipment: 'Činka' })
+    expect(await db.exercises.get(starter.id)).toMatchObject({ name: 'Moje obľúbené tlaky', type: starter.type })
+    expect(baseName((await db.exercises.get(starter.id))!)).toBe(starter.name)
+    await initData() // a renamed starter is not added again
+    expect((await db.exercises.toArray()).filter((e) => e.id === starter.id)).toHaveLength(1)
+    await expect(updateExercise('nope', { name: 'X', muscle_primary: 'Prsia', equipment: 'Činka' })).rejects.toMatchObject({ code: 'not_found' })
   })
 
   it('hides an archived exercise from the library but keeps it in finished workouts', async () => {
@@ -480,7 +486,19 @@ describe('custom exercises', () => {
     await archiveExercise(id)
     expect((await listExercises({ query: 'moj cvik' })).length).toBe(0)
     expect((await listWorkouts(selfId))[0].exercises[0].exercise.name).toBe('Moj cvik')
-    await expect(archiveExercise((await exercise('Tlak na rovnej')).id)).rejects.toMatchObject({ code: 'not_custom' })
+  })
+
+  it('hides a starter exercise and brings it back, unless its name was taken', async () => {
+    const starter = await exercise('Tlak na rovnej')
+    await archiveExercise(starter.id)
+    expect((await listExercises({ query: 'tlak na rovnej' })).some((e) => e.id === starter.id)).toBe(false)
+    await initData() // stays hidden, is not added again
+    expect((await listArchivedExercises()).map((e) => e.id)).toContain(starter.id)
+    await restoreExercise(starter.id)
+    expect((await listExercises({ query: 'tlak na rovnej' })).some((e) => e.id === starter.id)).toBe(true)
+    await archiveExercise(starter.id)
+    await createExercise({ ...valid, name: starter.name })
+    await expect(restoreExercise(starter.id)).rejects.toMatchObject({ code: 'duplicate' })
   })
 
   it('knows which values each type records', () => {

@@ -6,7 +6,6 @@ import { NumberInput } from './Inputs'
 import type { Draft } from './Inputs'
 import { fmtSetTime } from '../lib/format'
 import { decimalMark, t } from '../i18n'
-import { exerciseImages } from '../data/exerciseImages'
 import { MuscleIcon } from './MuscleIcon'
 
 export function Badge({
@@ -137,6 +136,7 @@ export function SetRow({
   // Swipe to the left: the row slides aside and a delete button shows under it. Vertical scrolling is left alone.
   const [offset, setOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
+  const [popped, setPopped] = useState(false)
   const drag = useRef<{ x: number; y: number; from: number; active: boolean } | null>(null)
   const open = offset <= -SWIPE_OPEN / 2
   const justDragged = useRef(false) // the click the browser sends after a drag must not close the row again
@@ -199,7 +199,7 @@ export function SetRow({
           setOffset(0)
         }
       }}
-      style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'none' : 'transform 0.18s ease-out', touchAction: onRemove ? 'pan-y' : undefined }}
+      style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'background-color 0.3s' : 'transform 0.18s ease-out, background-color 0.3s', touchAction: onRemove ? 'pan-y' : undefined }}
       className={[
         'grid min-h-[52px] items-center gap-2 rounded-md px-2',
         gridCols(usesWeight, !!time),
@@ -275,13 +275,17 @@ export function SetRow({
         role="checkbox"
         aria-checked={done}
         aria-label={t('Hotovo, ') + label}
-        onClick={onToggle}
+        onClick={() => {
+          setPopped(true)
+          onToggle()
+        }}
         className={[
-          'flex size-11 items-center justify-center rounded-md transition',
+          'flex size-11 items-center justify-center rounded-md transition active:scale-90',
+          done && popped ? 'flash-ok' : '',
           done ? 'bg-success text-on-success' : 'bg-surface-2 text-muted',
         ].join(' ')}
       >
-        <Check className="size-5" aria-hidden />
+        <Check key={String(done)} className={['size-5', done && popped ? 'pop-in' : ''].join(' ')} aria-hidden />
       </button>
       {(pr || rpe != null) && (
         <span className="col-span-full -mt-1 mb-1 flex gap-1 pl-9">
@@ -308,7 +312,7 @@ export function ExerciseCard({
   onNote,
   superset,
   imageName,
-  onPicture,
+  onDetail,
 }: {
   name: string
   muscle?: string
@@ -325,26 +329,31 @@ export function ExerciseCard({
   onNote?: () => void
   /** The name of the superset this exercise is in, for example "Superset A". */
   superset?: string
-  /** The stored name of the exercise, to look up its picture, and what a tap on the picture does. */
+  /** The stored name of the exercise, to look up its picture, and what a tap on the picture or the name does. */
   imageName?: string
-  onPicture?: () => void
+  onDetail?: () => void
 }) {
   return (
     <section className={['rounded-lg bg-surface p-4 shadow-card', superset ? 'border-l-4 border-accent' : ''].join(' ')}>
       <header className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-3">
-          {muscle && (onPicture && exerciseImages(imageName) ? (
-            <button type="button" onClick={onPicture} aria-label={t('Ukázať cvik, ') + name} className="shrink-0 rounded-md">
-              <MuscleIcon muscle={muscle} name={imageName} className="size-11" />
+        {(() => {
+          const body = (
+            <>
+              {muscle && <MuscleIcon muscle={muscle} name={imageName} className="size-11" />}
+              <div className="min-w-0">
+                <h3 className="break-words text-lg font-semibold leading-6">{name}</h3>
+                {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">{superset}</p>}
+              </div>
+            </>
+          )
+          return onDetail ? (
+            <button type="button" onClick={onDetail} aria-label={t('Detail cviku, ') + name} className="flex min-w-0 items-center gap-3 text-left">
+              {body}
             </button>
           ) : (
-            <MuscleIcon muscle={muscle} name={imageName} className="size-11" />
-          ))}
-          <div className="min-w-0">
-            <h3 className="break-words text-lg font-semibold leading-6">{name}</h3>
-            {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">{superset}</p>}
-          </div>
-        </div>
+            <div className="flex min-w-0 items-center gap-3">{body}</div>
+          )
+        })()}
         <button
           type="button"
           onClick={onMenu}

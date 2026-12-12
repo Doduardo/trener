@@ -10,6 +10,7 @@ import { ClientDetail } from './screens/ClientDetail'
 import { ClientReport } from './screens/ClientReport'
 import { PlanEditor } from './screens/PlanEditor'
 import { Clients } from './screens/Clients'
+import { ExerciseDetail } from './screens/ExerciseDetail'
 import { ExercisePicker } from './screens/ExercisePicker'
 import { Finish } from './screens/Finish'
 import { History } from './screens/History'
@@ -74,6 +75,7 @@ function Main() {
           <Route path="workout" element={<WorkoutScreen />} />
           <Route path="workout/finish" element={<Finish />} />
           <Route path="exercises" element={<ExercisePicker />} />
+          <Route path="exercises/:id" element={<ExerciseDetail />} />
           <Route path="training" element={<Training />} />
           <Route path="routines" element={<Navigate to="/training" replace />} />
           <Route path="routines/manage" element={<Routines />} />

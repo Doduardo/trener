@@ -80,10 +80,10 @@ export async function createExercise(input: ExerciseInput): Promise<string> {
   return id
 }
 
-/** The type is fixed once created: changing it would make old sets mean something else. */
+/** The type is fixed once created: changing it would make old sets mean something else. Any exercise can be edited, the starter ones too. */
 export async function updateExercise(id: string, input: Omit<ExerciseInput, 'type'>): Promise<void> {
   const e = await db.exercises.get(id)
-  if (!e || !e.is_custom) throw new ExerciseError('not_custom', 'Only your own exercises can be edited')
+  if (!e) throw new ExerciseError('not_found', 'No such exercise')
   const v = await checked({ ...input, type: e.type }, id)
   await db.exercises.update(id, { name: v.name, muscle_primary: v.muscle_primary, equipment: v.equipment, updated_at: now() })
 }
@@ -98,9 +98,23 @@ export async function allowExtraWeight(id: string): Promise<void> {
   await db.exercises.update(id, { type: 'weighted_bodyweight', updated_at: now() })
 }
 
-/** Hides a custom exercise from the library. Workouts that used it keep showing it. */
+/** Hides an exercise from the library. Workouts that used it keep showing it, and it can be brought back. */
 export async function archiveExercise(id: string): Promise<void> {
   const e = await db.exercises.get(id)
-  if (!e || !e.is_custom) throw new ExerciseError('not_custom', 'Only your own exercises can be hidden')
+  if (!e) throw new ExerciseError('not_found', 'No such exercise')
   await db.exercises.update(id, { archived: true, updated_at: now() })
+}
+
+/** Hidden exercises, by name, so they can be brought back. */
+export async function listArchivedExercises(): Promise<Exercise[]> {
+  return (await db.exercises.toArray()).filter((e) => e.archived).sort((a, b) => a.name.localeCompare(b.name, 'sk'))
+}
+
+/** Brings a hidden exercise back, unless another one has taken its name meanwhile. */
+export async function restoreExercise(id: string): Promise<void> {
+  const e = await db.exercises.get(id)
+  if (!e) throw new ExerciseError('not_found', 'No such exercise')
+  const same = (await db.exercises.toArray()).find((x) => !x.archived && x.id !== id && fold(x.name) === fold(e.name))
+  if (same) throw new ExerciseError('duplicate', 'An exercise with this name already exists')
+  await db.exercises.update(id, { archived: false, updated_at: now() })
 }

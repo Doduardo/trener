@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { baseName } from '../data/starterNames'
 import { ChevronLeft, Pencil, Play } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { listClients } from '../data/clients'
@@ -43,7 +44,7 @@ export function RoutineView() {
     if (!r) return null
     const exercises = await loadExercises(r.exercises.map((e) => e.exercise_id))
     const client = (await listClients(true)).find((c) => c.id === r.client_id)
-    return { routine: r, names: new Map(exercises.map((e) => [e.id, exName(e.name)])), muscles: new Map(exercises.map((e) => [e.id, e.muscle_primary])), rawNames: new Map(exercises.map((e) => [e.id, e.name])), client }
+    return { routine: r, names: new Map(exercises.map((e) => [e.id, exName(e.name)])), muscles: new Map(exercises.map((e) => [e.id, e.muscle_primary])), rawNames: new Map(exercises.map((e) => [e.id, baseName(e)])), client }
   }, [id])
 
   const back = (

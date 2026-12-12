@@ -55,7 +55,7 @@ test('Molten Orange can be chosen in the settings, works with dark and light, st
   await expectAccessible(page)
 
   await page.getByRole('radio', { name: 'Svetlý' }).click()
-  expect(await bg()).toBe('rgb(245, 245, 247)')
+  await expect.poll(bg).toBe('rgb(245, 245, 247)')
   await page.waitForTimeout(300)
   for (const path of ['/#/profile/settings', '/#/', '/#/history', '/#/clients', '/#/profile']) {
     await page.goto(path)

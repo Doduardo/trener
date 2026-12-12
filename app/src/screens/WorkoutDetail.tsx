@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { baseName } from '../data/starterNames'
 import { ChevronLeft, ClipboardList, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -169,7 +170,7 @@ export function WorkoutDetail() {
           return (
             <article key={we.id} className="rounded-lg bg-surface p-3 shadow-card">
               <div className="flex items-center gap-3">
-                <MuscleIcon muscle={exercise.muscle_primary} name={exercise.name} className="size-10" />
+                <MuscleIcon muscle={exercise.muscle_primary} name={baseName(exercise)} className="size-10" />
                 <h2 className="min-w-0 break-words text-base font-semibold">{exName(exercise.name)}</h2>
               </div>
               {we.notes && <p className="whitespace-pre-wrap break-words text-sm text-muted">{we.notes}</p>}

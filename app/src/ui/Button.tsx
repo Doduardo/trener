@@ -39,7 +39,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-md font-semibold',
-        'transition-colors duration-150 active:brightness-95 disabled:opacity-50 disabled:pointer-events-none',
+        'transition duration-150 active:scale-[0.97] active:brightness-95 disabled:opacity-50 disabled:pointer-events-none',
         variants[variant],
         sizes[size],
         className,

@@ -78,14 +78,16 @@ export function Layout() {
           <ActiveWorkoutBanner client={client ? clientName(client) : ''} elapsed={formatClock((Date.now() - active.workout.started_at) / 1000)} />
         </Link>
       )}
-      <Outlet />
+      <div key={pathname} className="page-enter">
+        <Outlet />
+      </div>
       </div>
       <SideSummary />
      </div>
 
       {restShown && active && (
         <div
-          className="no-print fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4 lg:max-w-[680px]"
+          className="no-print rise-in fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4 lg:max-w-[680px]"
           style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}
         >
           <RestTimerBar endsAt={endsAt} onAdd={(s) => void adjustRest(active.workout.id, s)} onSkip={() => void skipRest(active.workout.id)} />

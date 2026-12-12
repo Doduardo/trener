@@ -97,7 +97,7 @@ function nextBucket(ms: number, bucket: 'week' | 'month'): number {
   return bucket === 'week' ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime() : new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime()
 }
 
-function point(workout: Workout, sets: WorkoutSet[]): SessionPoint {
+export function point(workout: Workout, sets: WorkoutSet[]): SessionPoint {
   let topWeight: number | null = null
   let topReps: number | null = null
   let bestDuration: number | null = null

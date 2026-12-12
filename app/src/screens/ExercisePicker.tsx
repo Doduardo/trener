@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Pencil, Plus, SearchX } from 'lucide-react'
+import { Check, EyeOff, Pencil, Plus, SearchX } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { listExercises } from '../data/core'
-import { archiveExercise, createExercise, fieldsOf, updateExercise } from '../data/exercises'
+import { archiveExercise, createExercise, fieldsOf, listArchivedExercises, restoreExercise, updateExercise } from '../data/exercises'
 import type { Exercise } from '../data/types'
 import { MUSCLES } from '../data/seed'
+import { baseName } from '../data/starterNames'
 import { addExercises, replaceExercise } from '../data/workouts'
 import { useActiveWorkout } from '../hooks'
 import { plural } from '../lib/format'
@@ -42,7 +43,10 @@ export function ExerciseBrowser({
   const [selected, setSelected] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState<{ mode: 'new'; name: string } | { mode: 'edit'; exercise: Exercise } | null>(null)
+  const [hiddenOpen, setHiddenOpen] = useState(false)
   const list = useLiveQuery(() => listExercises({ query, muscle }), [query, muscle])
+  const hidden = useLiveQuery(() => listArchivedExercises(), [])
+  const [restoreError, setRestoreError] = useState('')
 
   const toggle = (id: string) =>
     setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : single ? [id] : [...cur, id]))
@@ -119,7 +123,7 @@ export function ExerciseBrowser({
             const on = selected.includes(e.id)
             const body = (
               <>
-                <MuscleIcon muscle={e.muscle_primary} name={e.name} />
+                <MuscleIcon muscle={e.muscle_primary} name={baseName(e)} />
                 <span className="min-w-0 flex-1 text-left">
                   <span className="block break-words text-base font-medium">{exName(e.name)}</span>
                   <span className="block text-sm text-muted">
@@ -156,20 +160,24 @@ export function ExerciseBrowser({
                 ) : (
                   <div className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md bg-surface px-3 py-2">{body}</div>
                 )}
-                {e.is_custom && (
-                  <button
-                    type="button"
-                    aria-label={t('Upraviť cvik ') + exName(e.name)}
-                    onClick={() => setForm({ mode: 'edit', exercise: e })}
-                    className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted"
-                  >
-                    <Pencil className="size-4" aria-hidden />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  aria-label={t('Upraviť cvik ') + exName(e.name)}
+                  onClick={() => setForm({ mode: 'edit', exercise: e })}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted"
+                >
+                  <Pencil className="size-4" aria-hidden />
+                </button>
               </li>
             )
           })}
         </ul>
+      )}
+
+      {hidden && hidden.length > 0 && (
+        <Button variant="ghost" className="mt-3 w-full" onClick={() => { setRestoreError(''); setHiddenOpen(true) }}>
+          <EyeOff className="size-4" aria-hidden />{' '}{t('Skryté cviky')} ({hidden.length})
+        </Button>
       )}
 
       {picking && selected.length > 0 && (
@@ -182,6 +190,31 @@ export function ExerciseBrowser({
           </Button>
         </div>
       )}
+      <BottomSheet open={hiddenOpen} onClose={() => setHiddenOpen(false)} title={t('Skryté cviky')}>
+        {restoreError && <p role="alert" className="mb-2 text-sm text-danger-text">{restoreError}</p>}
+        {hidden && hidden.length === 0 && <p className="text-sm text-muted">{t('Žiadne skryté cviky.')}</p>}
+        <ul className="flex flex-col gap-1">
+          {hidden?.map((e) => (
+            <li key={e.id} className="flex items-center gap-2 rounded-md bg-surface-2 px-3 py-2">
+              <span className="min-w-0 flex-1 break-words">{exName(e.name)}</span>
+              <Button
+                variant="secondary"
+                aria-label={t('Obnoviť cvik ') + exName(e.name)}
+                onClick={async () => {
+                  try {
+                    setRestoreError('')
+                    await restoreExercise(e.id)
+                  } catch {
+                    setRestoreError(t('Cvik s týmto názvom už existuje. Najprv premenuj ten druhý.'))
+                  }
+                }}
+              >
+                {t('Obnoviť')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </BottomSheet>
       <BottomSheet open={form != null} onClose={() => setForm(null)} title={form?.mode === 'edit' ? t('Upraviť cvik') : t('Vlastný cvik')}>
         {form?.mode === 'new' && (
           <ExerciseForm
