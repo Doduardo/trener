@@ -12,7 +12,8 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       icon: 'pwa-192x192.png',
       badge: 'pwa-64x64.png',
-      tag: 'rest-over',
+      tag: data.tag || 'rest-over',
+      data: { url: typeof data.url === 'string' && data.url.startsWith('#/') ? data.url : '' },
       renotify: true,
     }),
   )
@@ -22,8 +23,14 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      for (const c of list) if ('focus' in c) return c.focus()
-      return self.clients.openWindow('./')
+      const url = (event.notification.data && event.notification.data.url) || ''
+      for (const c of list) {
+        if ('focus' in c) {
+          if (url && 'navigate' in c) return c.navigate(new URL('./' + url, self.registration.scope).href).then((w) => (w || c).focus())
+          return c.focus()
+        }
+      }
+      return self.clients.openWindow('./' + url)
     }),
   )
 })

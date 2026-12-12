@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
+import { useApproval } from '../sync/approval'
 
 export type Tab = 'home' | 'workout' | 'history' | 'clients' | 'profile'
 
@@ -22,6 +23,7 @@ export function useTabs() {
 
 export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab) => void }) {
   const shown = useTabs()
+  const waiting = useApproval().pending
   return (
     <nav
       aria-label={t('Hlavná navigácia')}
@@ -42,6 +44,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
                   on ? 'font-semibold text-accent-text' : 'font-medium text-muted hover:text-text focus-visible:text-accent-text',
                 ].join(' ')}
               >
+                <span className="relative">
                 <Icon
                   className="tab-icon size-6 transition-transform group-active:scale-90"
                   strokeWidth={on ? 2 : 1.75}
@@ -49,6 +52,10 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
                   fillOpacity={on ? 0.2 : 0}
                   aria-hidden
                 />
+                {id === 'profile' && waiting > 0 && (
+                  <span className="absolute -right-1 -top-0.5 size-2.5 rounded-pill bg-danger ring-2 ring-bg" role="img" aria-label={t('Čaká na schválenie: {n}', { n: waiting })} />
+                )}
+                </span>
                 {t(label)}
               </button>
             </li>

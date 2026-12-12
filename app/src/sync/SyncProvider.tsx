@@ -10,6 +10,9 @@ import { RoleChoice } from '../screens/RoleChoice'
 import { Login } from '../screens/Login'
 import { NewPassword } from '../screens/NewPassword'
 import { ChooseSide, Splash } from '../screens/ChooseSide'
+import { Pending } from '../screens/Pending'
+import { cachedAccess, fetchAccess, rememberAccess, resetApproval } from './approval'
+import type { Access } from './approval'
 import { bootstrap, getSyncStatus, syncOnce, wipeData } from './engine'
 import type { BootstrapResult } from './engine'
 import { completeOAuthRedirect, returningFromOAuth, setRecovering, storedUser, supabase, useRecovering, supabaseRemote, supabaseSharedRemote, syncConfigured, SyncError } from './supabase'
@@ -95,22 +98,57 @@ function Gate({ children }: { children: ReactNode }) {
   )
 }
 
-type Phase = 'checking' | 'failed' | BootstrapResult
+type Phase = 'checking' | 'failed' | 'blocked' | BootstrapResult
 
 function Account({ user, children }: { user: AppUser; children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>('checking')
   const [failure, setFailure] = useState('')
+  const [access, setAccess] = useState<Exclude<Access, 'approved'>>('pending')
   const ranFor = useRef<string | null>(null)
 
   const check = useCallback(async () => {
     setPhase('checking')
     try {
+      // A new account waits for the admin. What was heard last is trusted, so the app opens with no signal,
+      // and the server is asked again in the background.
+      if (cachedAccess(user.id) !== 'approved') {
+        const a = await fetchAccess(user.id)
+        rememberAccess(user.id, a)
+        if (a !== 'approved') {
+          setAccess(a)
+          setPhase('blocked')
+          return
+        }
+      } else {
+        void fetchAccess(user.id).then(
+          (a) => {
+            rememberAccess(user.id, a)
+            if (a !== 'approved') {
+              setAccess(a)
+              setPhase('blocked')
+            }
+          },
+          () => undefined,
+        )
+      }
       setPhase(await bootstrap(db, supabaseRemote(), user.id))
     } catch (e) {
       setFailure(e instanceof SyncError && e.offline ? t('Pri prvom prihlásení na tomto zariadení treba internet.') : whyFailed(e))
       setPhase('failed')
     }
   }, [user.id])
+
+  // from the waiting screen: look again without flashing the loading screen
+  const recheck = useCallback(async () => {
+    try {
+      const a = await fetchAccess(user.id)
+      rememberAccess(user.id, a)
+      if (a === 'approved') void check()
+      else setAccess(a)
+    } catch {
+      /* no signal: the next look will do */
+    }
+  }, [check, user.id])
 
   useEffect(() => {
     if (ranFor.current === user.id) return // StrictMode runs effects twice
@@ -121,6 +159,8 @@ function Account({ user, children }: { user: AppUser; children: ReactNode }) {
   if (phase === 'checking') return <Splash text={t('Pripájam sa k účtu…')} />
   if (phase === 'failed')
     return <Splash text={failure} retry={() => void check()} signOut={() => void supabase().auth.signOut({ scope: 'local' })} />
+  if (phase === 'blocked')
+    return <Pending access={access} email={user.email} recheck={() => void recheck()} signOut={() => { resetApproval(); void supabase().auth.signOut({ scope: 'local' }) }} />
   if (phase === 'conflict' || phase === 'foreign') return <ChooseSide kind={phase} userId={user.id} email={user.email} onDone={() => setPhase('ready')} />
   return <Syncing user={user}>{children}</Syncing>
 }

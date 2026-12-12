@@ -5,6 +5,7 @@ import { useActiveWorkout, useCurrentClient } from './hooks'
 import { playBeep, useWakeLock, vibrate } from './lib/device'
 import { cancelRestPush, scheduleRestPush } from './lib/restPush'
 import { ActiveWorkoutBanner, TabBar } from './ui/Chrome'
+import { resetApproval, startApprovalPolling } from './sync/approval'
 import { SideNav, SideSummary } from './ui/SidePanel'
 import type { Tab } from './ui/Chrome'
 import { formatClock, RestTimerBar, useTick } from './ui/Workout'
@@ -34,6 +35,11 @@ export function Layout() {
   }
   const kind = seen.current.kind
   const navigate = useNavigate()
+  // the admin hears about accounts waiting for approval (a dot on Profil, a line in the profile)
+  useEffect(() => {
+    resetApproval()
+    return startApprovalPolling()
+  }, [])
   const active = useActiveWorkout()
   const client = useCurrentClient()
   const inWorkout = active != null

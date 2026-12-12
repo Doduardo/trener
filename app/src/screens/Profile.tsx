@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, HardDriveDownload, SlidersHorizontal, Upload } from 'lucide-react'
+import { ChevronRight, HardDriveDownload, SlidersHorizontal, Upload, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -10,6 +10,8 @@ import { dayOfDate, weekdayOfDay } from '../data/plans'
 import { useRestSeconds, useUnit } from '../hooks'
 import { fmtAgo, fmtSetTime } from '../lib/format'
 import { useSync } from '../sync/SyncProvider'
+import { useApproval } from '../sync/approval'
+import { plural } from '../lib/format'
 import { useIsCoach } from '../lib/role'
 import { AccountSection } from '../ui/Account'
 import { CoachNumbers, Stat } from '../ui/CoachNumbers'
@@ -93,6 +95,7 @@ export function Profile() {
   const backup = useLiveQuery(() => getBackupStatus(), [])
   const synced = useSync() != null
   const coach = useIsCoach()
+  const ap = useApproval()
   return (
     <main className="pt-4">
       <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Profil')}</h1>
@@ -108,6 +111,15 @@ export function Profile() {
           hint={backup == null ? ' ' : backup.lastBackupAt == null ? t('Zatiaľ nezálohované') : t('Naposledy {when}', { when: fmtAgo(backup.lastBackupAt) })}
           warn={!synced && backup != null && backup.lastBackupAt == null}
         />
+        {ap.admin && (
+          <Row
+            to="/profile/approval"
+            icon={<UserCheck className="size-5" />}
+            title={t('Schvaľovanie registrácií')}
+            hint={ap.pending > 0 ? ap.pending + ' ' + plural(ap.pending, 'čaká na schválenie', 'čakajú na schválenie', 'čaká na schválenie') : ap.requireApproval ? t('Nikto nečaká') : t('Schvaľovanie je vypnuté')}
+            warn={ap.pending > 0}
+          />
+        )}
         <Row to="/profile/import" icon={<Upload className="size-5" />} title={t('Import')} hint={coach ? t('Tréningy z CSV, viac klientov naraz') : t('Tréningy z CSV')} />
       </ul>
 

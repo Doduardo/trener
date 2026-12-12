@@ -16,7 +16,7 @@ import { Finish } from './screens/Finish'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Profile } from './screens/Profile'
-import { ProfileBackup, ProfileImport, ProfileSettings } from './screens/ProfilePages'
+import { ProfileBackup, ProfileApproval, ProfileImport, ProfileSettings } from './screens/ProfilePages'
 import { RoutineEditor } from './screens/RoutineEditor'
 import { RoutineView } from './screens/RoutineView'
 import { Routines } from './screens/Routines'
@@ -94,6 +94,7 @@ function Main() {
           <Route path="profile/settings" element={<ProfileSettings />} />
           <Route path="profile/backup" element={<ProfileBackup />} />
           <Route path="profile/import" element={<ProfileImport />} />
+          <Route path="profile/approval" element={<ProfileApproval />} />
           <Route path="design" element={<DesignPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

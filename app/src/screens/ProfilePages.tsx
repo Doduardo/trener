@@ -21,6 +21,9 @@ import { setPalette, setTheme, usePalette, useTheme, type Palette } from '../lib
 import { setRole, useIsCoach, useRole } from '../lib/role'
 import type { Role } from '../lib/role'
 import type { Theme } from '../lib/theme'
+import { decideAccount, refreshApproval, setRequireApproval, useApproval } from '../sync/approval'
+import type { AccountRow } from '../sync/approval'
+import { fmtAgo } from '../lib/format'
 
 function RestField({ seconds, onSaved }: { seconds: number; onSaved: () => void }) {
   const [text, setText] = useState<string | null>(null)
@@ -288,6 +291,117 @@ export function ProfileImport() {
         <WorkoutImportSection />
         {coach && <BulkClientsSection />}
       </div>
+    </SubPage>
+  )
+}
+
+function AccountLine({ a, children }: { a: AccountRow; children: ReactNode }) {
+  return (
+    <li className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
+      <div className="min-w-0">
+        <p className="break-all font-semibold">{a.email || t('Bez e-mailu')}</p>
+        <p className="text-sm text-muted">{t('Registrácia {when}', { when: fmtAgo(Date.parse(a.created_at)) })}</p>
+      </div>
+      <div className="flex gap-2">{children}</div>
+    </li>
+  )
+}
+
+/** For the main admin: who waits for approval, who has access, and whether approval is needed at all. */
+export function ProfileApproval() {
+  const ap = useApproval()
+  const [busy, setBusy] = useState<string | null>(null)
+  const [problem, setProblem] = useState(false)
+  // the switch moves at once; the server's answer confirms it (or it jumps back)
+  const [wish, setWish] = useState<boolean | null>(null)
+  useEffect(() => {
+    void refreshApproval()
+  }, [])
+  if (ap.admin === false) {
+    return (
+      <SubPage title={t('Schvaľovanie registrácií')}>
+        <p className="rounded-lg bg-surface p-4 text-muted shadow-card">{t('Túto stránku vidí len hlavný administrátor.')}</p>
+      </SubPage>
+    )
+  }
+  const pending = ap.accounts.filter((a) => a.status === 'pending')
+  const approved = ap.accounts.filter((a) => a.status === 'approved')
+  const rejected = ap.accounts.filter((a) => a.status === 'rejected')
+  async function act(id: string, job: () => Promise<boolean>) {
+    setBusy(id)
+    setProblem(false)
+    setProblem(!(await job()))
+    setBusy(null)
+  }
+  return (
+    <SubPage title={t('Schvaľovanie registrácií')}>
+      <section className="mb-6 rounded-lg bg-surface p-3 shadow-card">
+        <label className="flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5 accent-[var(--accent)]"
+            checked={wish ?? ap.requireApproval}
+            disabled={ap.admin == null}
+            onChange={(e) => {
+              setWish(e.target.checked)
+              void act('require', () => setRequireApproval(e.target.checked)).then(() => setWish(null))
+            }}
+          />
+          <span className="font-medium">{t('Vyžadovať schválenie nových účtov')}</span>
+        </label>
+        <p className="mt-1 text-sm text-muted">
+          {(wish ?? ap.requireApproval)
+            ? t('Nový účet sa po registrácii nedostane do appky, kým ho neschváliš. Už existujúce účty to nemení.')
+            : t('Každý, kto sa zaregistruje, sa dostane do appky hneď.')}
+        </p>
+        <p className="mt-2 text-sm text-muted">
+          {t('Aby ti upozornenie prišlo aj so zatvorenou appkou, zapni ho v ')}
+          <Link to="/profile/settings" className="text-accent-text underline">{t('Nastaveniach')}</Link>
+          {t(' (Upozornenie po prestávke) a nastav v Supabase odosielanie podľa návodu v README.')}
+        </p>
+      </section>
+
+      {problem && <p role="alert" className="mb-3 text-sm text-danger-text">{t('Nepodarilo sa. Skontroluj pripojenie a skús to znova.')}</p>}
+
+      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Čakajú na schválenie')} ({pending.length})</h2>
+      {pending.length === 0 ? (
+        <p className="mb-6 rounded-lg bg-surface p-4 text-muted shadow-card">{ap.admin == null ? t('Načítavam…') : t('Nikto nečaká.')}</p>
+      ) : (
+        <ul className="mb-6 flex flex-col gap-2">
+          {pending.map((a) => (
+            <AccountLine key={a.user_id} a={a}>
+              <Button className="flex-1" loading={busy === a.user_id} aria-label={t('Schváliť ') + a.email} onClick={() => void act(a.user_id, () => decideAccount(a.user_id, 'approved'))}>{t('Schváliť')}</Button>
+              <Button variant="secondary" className="flex-1" disabled={busy === a.user_id} aria-label={t('Zamietnuť ') + a.email} onClick={() => void act(a.user_id, () => decideAccount(a.user_id, 'rejected'))}>{t('Zamietnuť')}</Button>
+            </AccountLine>
+          ))}
+        </ul>
+      )}
+
+      {approved.length > 0 && (
+        <>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Majú prístup')} ({approved.length})</h2>
+          <ul className="mb-6 flex flex-col gap-2">
+            {approved.map((a) => (
+              <AccountLine key={a.user_id} a={a}>
+                <Button variant="ghost" className="!text-danger-text" loading={busy === a.user_id} aria-label={t('Odobrať prístup ') + a.email} onClick={() => void act(a.user_id, () => decideAccount(a.user_id, 'rejected'))}>{t('Odobrať prístup')}</Button>
+              </AccountLine>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {rejected.length > 0 && (
+        <>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Zamietnuté')} ({rejected.length})</h2>
+          <ul className="mb-6 flex flex-col gap-2">
+            {rejected.map((a) => (
+              <AccountLine key={a.user_id} a={a}>
+                <Button variant="secondary" loading={busy === a.user_id} aria-label={t('Schváliť ') + a.email} onClick={() => void act(a.user_id, () => decideAccount(a.user_id, 'approved'))}>{t('Schváliť')}</Button>
+              </AccountLine>
+            ))}
+          </ul>
+        </>
+      )}
     </SubPage>
   )
 }

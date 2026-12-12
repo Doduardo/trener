@@ -91,6 +91,26 @@ One-time setup: run `supabase/0002_shared_exercises.sql` in the Supabase SQL edi
 the shared list is simply empty. Because sign-ups are off, the people who can see and add to the shared list are the
 accounts the owner made.
 
+### Approving new accounts
+
+By default anyone who signs up gets in. With this step a new account (e-mail or Google) waits until the main admin approves it.
+
+1. Supabase SQL editor: run `supabase/0004_signup_approval.sql`. Every account that exists at that moment stays approved.
+   From then on the data tables accept only approved accounts, so the waiting account gets nothing from the server even
+   if someone tampers with the app.
+2. Make yourself the admin: a separate query, with your own e-mail:
+   `insert into public.admins (user_id) select id from auth.users where email = 'tvoj@email.sk';`
+3. In the app: Profil, Schvaľovanie registrácií. A red dot on the Profil tab shows that someone waits. There you approve,
+   decline, take access away again, or switch the whole thing off ("Vyžadovať schválenie nových účtov").
+4. Optional, a notification on your phone when someone signs up (needs the rest notification from the section below
+   to be turned on in the app's settings and its VAPID secrets):
+   - Edge Functions, deploy `new-signup` from `supabase/functions/new-signup/index.ts` with "Verify JWT" **off**.
+   - Edge Functions, Secrets: add `WEBHOOK_SECRET` (a long random text you make up) next to the VAPID ones.
+   - Database, Webhooks, Create: table `account_status`, event Insert, type Supabase Edge Functions, function `new-signup`,
+     and an HTTP header `x-webhook-secret` with the same text.
+
+Until step 1 is done the app behaves as before: nobody waits and the approval page does not show.
+
 ### Notification when the rest is over (locked phone)
 
 While the app is open it beeps and vibrates when the rest ends. With the phone locked, only a push notification can reach

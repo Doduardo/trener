@@ -17,7 +17,7 @@ interface Row {
 }
 
 function newServer() {
-  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '', role: 'coach' as string | undefined, googleRole: 'coach' as string | undefined, signup: 'open' as 'open' | 'confirm' | 'off', signups: [] as Record<string, unknown>[], password: PASSWORD, resets: [] as string[], verifies: [] as Record<string, unknown>[], shared: [] as Record<string, string>[], subs: [] as Record<string, string>[], alarms: [] as Record<string, string>[], pushCalls: [] as Record<string, string>[] }
+  return { rows: [] as Row[], down: false, clock: Date.parse('2031-01-01T00:00:00Z'), logins: 0, googleRefuses: false, googleSeen: '', role: 'coach' as string | undefined, googleRole: 'coach' as string | undefined, signup: 'open' as 'open' | 'confirm' | 'off', signups: [] as Record<string, unknown>[], password: PASSWORD, resets: [] as string[], verifies: [] as Record<string, unknown>[], shared: [] as Record<string, string>[], subs: [] as Record<string, string>[], alarms: [] as Record<string, string>[], pushCalls: [] as Record<string, string>[], access: 'approved' as 'approved' | 'pending' | 'rejected', admin: false, requireApproval: true, accounts: [] as { user_id: string; email: string; status: string; created_at: string; decided_at: string | null }[] }
 }
 
 async function attach(page: Page, server: ReturnType<typeof newServer>) {
@@ -78,6 +78,19 @@ async function attach(page: Page, server: ReturnType<typeof newServer>) {
       if (body.password === server.password) return json(422, { code: 'same_password', error_code: 'same_password', msg: 'New password should be different from the old password.' })
       server.password = body.password ?? server.password
       return json(200, { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'tester@example.com', app_metadata: {}, user_metadata: {}, created_at: '2031-01-01T00:00:00Z' })
+    }
+    if (url.pathname === '/rest/v1/account_status') return json(200, [{ status: server.access }])
+    if (url.pathname === '/rest/v1/admins') return json(200, server.admin ? [{ user_id: '11111111-1111-4111-8111-111111111111' }] : [])
+    if (url.pathname === '/rest/v1/rpc/admin_overview') return json(200, { require_approval: server.requireApproval, accounts: server.accounts })
+    if (url.pathname === '/rest/v1/rpc/admin_decide') {
+      const b = req.postDataJSON() as { p_user: string; p_status: string }
+      const a = server.accounts.find((x) => x.user_id === b.p_user)
+      if (a) a.status = b.p_status
+      return route.fulfill({ status: 204, headers: cors })
+    }
+    if (url.pathname === '/rest/v1/rpc/admin_require_approval') {
+      server.requireApproval = (req.postDataJSON() as { p_on: boolean }).p_on
+      return route.fulfill({ status: 204, headers: cors })
     }
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors })
     if (url.pathname === '/rest/v1/push_subscriptions' && req.method() === 'POST') {
@@ -525,4 +538,71 @@ test('forgotten password: a code from the e-mail, then a new password, then the 
   await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
   expect(server.password).toBe('uplne-nove-heslo-9')
   problems.length = 0 // the browser logs the two refused requests (wrong code, same password) itself
+})
+
+test.describe('approval of new accounts', () => {
+  test('a new account waits for the admin; when approved, the app opens by itself', async ({ page }) => {
+    const server = newServer()
+    server.access = 'pending'
+    await attach(page, server)
+    await page.goto('/')
+    await signIn(page)
+    await expect(page.getByRole('heading', { name: 'Čaká sa na schválenie' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toHaveCount(0)
+    await expectAccessible(page)
+    server.access = 'approved'
+    await page.getByRole('button', { name: 'Skontrolovať teraz' }).click()
+    await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+    // an approved account opens later with no signal too, because the phone remembers
+    expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('forge-access-')))).toBe(true)
+  })
+
+  test('a declined account is told so and cannot get in', async ({ page }) => {
+    const server = newServer()
+    server.access = 'rejected'
+    await attach(page, server)
+    await page.goto('/')
+    await signIn(page)
+    await expect(page.getByRole('heading', { name: 'Registrácia zamietnutá' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Skontrolovať teraz' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Odhlásiť sa' }).click()
+    await expect(page.getByText('Prihlás sa do svojho účtu.')).toBeVisible()
+  })
+
+  test('the admin sees who waits, approves one, declines one, and can switch approval off', async ({ page }) => {
+    const server = newServer()
+    server.admin = true
+    server.accounts = [
+      { user_id: 'a1', email: 'nova@example.com', status: 'pending', created_at: '2031-01-01T00:00:00Z', decided_at: null },
+      { user_id: 'a2', email: 'druha@example.com', status: 'pending', created_at: '2031-01-01T00:00:00Z', decided_at: null },
+      { user_id: 'a3', email: 'stara@example.com', status: 'approved', created_at: '2030-01-01T00:00:00Z', decided_at: null },
+    ]
+    await attach(page, server)
+    await page.goto('/')
+    await signIn(page)
+    await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+    // a dot on Profil says that someone waits
+    await expect(page.getByRole('img', { name: 'Čaká na schválenie: 2' })).toBeVisible()
+    await page.getByRole('button', { name: 'Profil' }).click()
+    await page.getByRole('link', { name: /Schvaľovanie registrácií/ }).click()
+    await expect(page.getByText('nova@example.com')).toBeVisible()
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Schváliť nova@example.com' }).click()
+    await expect.poll(() => server.accounts.find((a) => a.user_id === 'a1')?.status).toBe('approved')
+    await page.getByRole('button', { name: 'Zamietnuť druha@example.com' }).click()
+    await expect.poll(() => server.accounts.find((a) => a.user_id === 'a2')?.status).toBe('rejected')
+    await expect(page.getByText('Nikto nečaká.')).toBeVisible()
+    await expect(page.getByRole('img', { name: /Čaká na schválenie/ })).toHaveCount(0)
+    await page.getByRole('checkbox', { name: 'Vyžadovať schválenie nových účtov' }).uncheck()
+    await expect.poll(() => server.requireApproval).toBe(false)
+  })
+
+  test('an ordinary account has no approval page', async ({ page }) => {
+    await attach(page, newServer())
+    await page.goto('/')
+    await signIn(page)
+    await page.goto('/#/profile')
+    await expect(page.getByRole('heading', { name: 'Profil', level: 1 })).toBeVisible()
+    await expect(page.getByRole('link', { name: /Schvaľovanie registrácií/ })).toHaveCount(0)
+  })
 })
