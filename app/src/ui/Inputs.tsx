@@ -13,7 +13,7 @@ const fieldBase = 'w-full rounded-md border bg-surface px-3 text-base text-text 
 function Note({ id, error, text }: { id: string; error?: string; text?: string }) {
   if (!text) return null
   return (
-    <p id={id} className={['mt-1 flex items-center gap-1 text-sm', error ? 'text-danger' : 'text-muted'].join(' ')}>
+    <p id={id} className={['mt-1 flex items-center gap-1 text-sm', error ? 'text-danger-text' : 'text-muted'].join(' ')}>
       {error && <AlertCircle className="size-4 shrink-0" aria-hidden />}
       {text}
     </p>

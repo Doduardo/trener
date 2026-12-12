@@ -72,7 +72,7 @@ export function ExerciseForm({
       )}
       {lockType && <p className="-mt-2 text-sm text-muted">{t('Typ sa po vytvorení nedá zmeniť, aby sa nepomiešali staré série.')}</p>}
       {error.form && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-text">
           {error.form}
         </p>
       )}
@@ -81,7 +81,7 @@ export function ExerciseForm({
       </Button>
       {onHide && (
         <>
-          <Button type="button" variant="ghost" className="!text-danger" onClick={() => void onHide()}>{t('Skryť cvik')}</Button>
+          <Button type="button" variant="ghost" className="!text-danger-text" onClick={() => void onHide()}>{t('Skryť cvik')}</Button>
           <p className="-mt-2 text-sm text-muted">{t('Cvik zmizne z knižnice. V tréningoch, kde si ho použil, zostane.')}</p>
         </>
       )}

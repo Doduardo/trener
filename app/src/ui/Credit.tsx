@@ -13,7 +13,7 @@ function toneOf(c: Credit): Tone {
 const toneClass: Record<Tone, string> = {
   ok: 'bg-success-soft text-success',
   low: 'bg-warning-soft text-warning',
-  owes: 'bg-danger-soft text-danger',
+  owes: 'bg-danger-soft text-danger-text',
   none: 'bg-surface-2 text-text',
 }
 
@@ -44,7 +44,7 @@ export function CreditBadge({ credit }: { credit: Credit }) {
   if (tone === 'none') return null
   const text =
     credit.balanceCents < 0 ? t('Dlh {amount}', { amount: fmtMoney(-credit.balanceCents) }) : credit.remainingSessions === 0 ? t('Bez kreditu') : fmtSessions(credit.remainingSessions ?? 0)
-  return <span className={['tnum shrink-0 rounded-pill px-3 py-1 text-sm font-semibold', toneClass[tone]].join(' ')}>{text}</span>
+  return <span className={['tnum shrink-0 rounded-sm px-3 py-1 text-sm font-semibold', toneClass[tone]].join(' ')}>{text}</span>
 }
 
 /** The credit on one line, for screens where it should not take room: the balance and what it covers. */

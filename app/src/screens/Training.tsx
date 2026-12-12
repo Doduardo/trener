@@ -50,7 +50,7 @@ export function Training() {
       <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Tréning')}</h1>
 
       {active ? (
-        <section className="rounded-lg bg-accent-soft p-4 text-accent" aria-label={t('Prebiehajúci tréning')}>
+        <section className="rounded-lg bg-accent-soft p-4 text-accent-text" aria-label={t('Prebiehajúci tréning')}>
           <p className="text-lg font-semibold">{t('Tréning prebieha')}</p>
           <p className="tnum mb-3 text-sm">
             {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length} {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
@@ -64,7 +64,7 @@ export function Training() {
       )}
 
       {(starter.error || note) && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={() => (starter.clearError(), setNote(null))}>
+        <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger-text" onClick={() => (starter.clearError(), setNote(null))}>
           {starter.error ?? note}
         </p>
       )}
@@ -74,8 +74,8 @@ export function Training() {
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 id="routines-title" className="text-lg font-bold">{t('Rutiny')}</h2>
             <div className="flex items-center gap-2">
-              <Link to="/routines/manage" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">{t('Spravovať')}</Link>
-              <button type="button" onClick={() => ask('routine')} className="inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-surface-2 px-4 text-sm font-semibold">
+              <Link to="/routines/manage" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Spravovať')}</Link>
+              <button type="button" onClick={() => ask('routine')} className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-sm font-semibold">
                 <ClipboardList className="size-4" aria-hidden />{' '}{t('Nová rutina')}</button>
             </div>
           </div>

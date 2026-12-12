@@ -68,7 +68,7 @@ export function ChooseSide({ kind, userId, email, onDone }: { kind: 'conflict' |
         <h1 className="text-xl font-bold">{t('Dáta iného účtu')}</h1>
         <p>{t('Toto zariadenie obsahuje dáta, ktoré patria inému účtu ({p0}). S účtom {email} sa nedajú zmiešať.', { p0: summary || '…', email })}</p>
         <p className="text-muted">{t('Dáta v tomto zariadení zmažem a načítam dáta tohto účtu zo servera. Zmazanie sa nedá vrátiť.')}</p>
-        {error && <p role="alert" className="text-danger">{error}</p>}
+        {error && <p role="alert" className="text-danger-text">{error}</p>}
         <Button variant="danger" loading={busy} onClick={() => void go('server')}>{t('Zmazať dáta v zariadení a pokračovať')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => void supabase().auth.signOut({ scope: 'local' })}>{t('Odhlásiť sa')}</Button>
       </main>
@@ -89,7 +89,7 @@ export function ChooseSide({ kind, userId, email, onDone }: { kind: 'conflict' |
         ]}
       />
       <p className="text-sm text-muted">{t('Druhá strana sa zmaže a nedá sa vrátiť. Ak váhaš, najprv v pôvodnom zariadení urob zálohu.')}</p>
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {error && <p role="alert" className="text-danger-text">{error}</p>}
       <Button variant="danger" loading={busy} onClick={() => void go(side)}>{t('Pokračovať')}</Button>
       <Button variant="secondary" disabled={busy} onClick={() => void supabase().auth.signOut({ scope: 'local' })}>{t('Odhlásiť sa')}</Button>
     </main>

@@ -83,7 +83,7 @@ export function Finish() {
         </p>
       )}
       {done.length === 0 && (
-        <p role="alert" className="mb-4 rounded-md bg-danger-soft p-3 text-sm text-danger">{t('Zatiaľ nie je odškrtnutá žiadna séria, takže nie je čo uložiť.')}</p>
+        <p role="alert" className="mb-4 rounded-md bg-danger-soft p-3 text-sm text-danger-text">{t('Zatiaľ nie je odškrtnutá žiadna séria, takže nie je čo uložiť.')}</p>
       )}
 
       {credit && credit.priceCents > 0 && done.length > 0 && (() => {
@@ -107,7 +107,7 @@ export function Finish() {
       </div>
 
       {error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <p role="alert" className="mt-3 text-sm text-danger-text">
           {error}
         </p>
       )}

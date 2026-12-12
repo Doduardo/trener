@@ -18,11 +18,18 @@ body {
   --text: #17171a;
   --text-muted: #5a5a62;
   --accent: #3a7a00;
+  --accent-text: #3a7a00;
   --accent-soft: #e4f5cc;
   --success: #126b36;
   --danger: #b42318;
   background: #ffffff;
   color: #17171a;
+}
+
+:root[data-palette='orange'] .paper {
+  --accent: #b83d00;
+  --accent-text: #b83d00;
+  --accent-soft: #ffe9dd;
 }
 
 @media print {

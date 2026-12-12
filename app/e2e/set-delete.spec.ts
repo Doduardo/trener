@@ -216,6 +216,7 @@ test('exercise menu: reorder, replace, superset, note; and the name list follows
   await page.getByRole('button', { name: 'Poznámka' }).first().click()
   await page.getByRole('dialog').getByLabel('Poznámka k cviku').fill('úchop na šírku ramien')
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('úchop na šírku ramien')).toBeVisible()
 
   // replace: Plank becomes Kliky, the set stays, the name changes

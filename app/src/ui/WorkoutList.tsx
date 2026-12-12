@@ -12,7 +12,7 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
   const shown = exercises.slice(0, 4)
   return (
     <Link to={'/history/' + workout.id} className="block rounded-lg bg-surface p-4 shadow-card">
-      {clientName && <p className="mb-0.5 text-sm font-semibold text-accent">{clientName}</p>}
+      {clientName && <p className="mb-0.5 text-sm font-semibold text-accent-text">{clientName}</p>}
       <h3 className="break-words text-base font-semibold">{workout.title || t('Tréning')}</h3>
       <p className="tnum text-sm text-muted">
         {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} ·{' '}
@@ -53,7 +53,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
     <div className="rounded-lg bg-surface shadow-card">
       <div className="flex items-stretch">
         <Link to={'/history/' + workout.id} className="block min-w-0 flex-1 p-3">
-          {clientName && <p className="truncate text-xs font-semibold text-accent">{clientName}</p>}
+          {clientName && <p className="truncate text-xs font-semibold text-accent-text">{clientName}</p>}
           <h3 className="truncate text-base font-semibold">{workout.title || t('Tréning')}</h3>
           <p className="tnum truncate text-sm text-muted">
             {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} · {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}

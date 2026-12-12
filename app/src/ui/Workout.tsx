@@ -18,12 +18,12 @@ export function Badge({
   const tones = {
     neutral: 'bg-surface-2 text-text',
     pr: 'bg-pr-soft text-pr',
-    accent: 'bg-accent-soft text-accent',
+    accent: 'bg-accent-soft text-accent-text',
     success: 'bg-success-soft text-success',
     muted: 'bg-surface-2 text-muted',
   }
   return (
-    <span className={['inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-xs font-semibold', tones[tone]].join(' ')}>
+    <span className={['inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold', tones[tone]].join(' ')}>
       {children}
     </span>
   )
@@ -213,7 +213,7 @@ export function SetRow({
       >
         {letter || position}
       </button>
-      <span className="tnum truncate text-center text-sm text-muted" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
+      <span className="tnum truncate text-center text-sm text-faint" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
         {previous ?? '-'}
       </span>
       {usesWeight && !time && (
@@ -232,7 +232,7 @@ export function SetRow({
           aria-label={(running ? t('Pozastaviť časomieru, ') : t('Spustiť časomieru, ')) + label}
           className={[
             'flex size-11 items-center justify-center rounded-md',
-            running ? 'border-2 border-accent text-accent' : 'bg-surface-2 text-text',
+            running ? 'border-2 border-accent text-accent-text' : 'bg-surface-2 text-text',
           ].join(' ')}
         >
           {running ? <Pause className="size-4 fill-current" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}
@@ -245,7 +245,7 @@ export function SetRow({
           <span
             role="timer"
             aria-label={t('Časomiera, ') + label}
-            className="tnum flex h-11 w-full items-center justify-center rounded-sm bg-surface-2 text-num font-semibold text-accent outline-2 outline-accent"
+            className="tnum flex h-11 w-full items-center justify-center rounded-sm bg-surface-2 text-num font-semibold text-accent-text outline-2 outline-accent"
           >
             {fmtSetTime((Date.now() - timer!.startedAt!) / 1000)}
           </span>
@@ -330,7 +330,7 @@ export function ExerciseCard({
           {muscle && <MuscleIcon muscle={muscle} className="size-11" />}
           <div className="min-w-0">
             <h3 className="break-words text-lg font-semibold leading-6">{name}</h3>
-            {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent">{superset}</p>}
+            {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">{superset}</p>}
           </div>
         </div>
         <button
@@ -359,7 +359,7 @@ export function ExerciseCard({
         </div>
       )}
       {note && <p className="mb-3 text-sm text-muted">{note}</p>}
-      <div className={['mb-2 grid gap-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
+      <div className={['mb-2 grid gap-2 px-2 text-xs font-semibold uppercase tracking-wide text-faint', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>
         <span className="text-center">{t('Minule')}</span>
         {usesWeight && !timed && <span className="text-center">{unit}</span>}
@@ -419,7 +419,7 @@ export function RestTimerBar({
   const left = (endsAt - Date.now()) / 1000
   const over = left <= 0
   return (
-    <div role="timer" aria-label={t('Časovač oddychu')} className="flex min-h-14 items-center gap-1 rounded-lg bg-accent-soft pl-4 pr-1 text-accent shadow-pop">
+    <div role="timer" aria-label={t('Časovač oddychu')} className="flex min-h-14 items-center gap-1 rounded-lg bg-accent-soft pl-4 pr-1 text-accent-text shadow-pop">
       <span className="tnum text-xl font-bold">{over ? t('Oddych skončil') : formatClock(Math.ceil(left))}</span>
       <span className="flex-1" />
       <Button variant="ghost" size="icon" aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>

@@ -17,7 +17,7 @@ import { disableRestPush, enableRestPush, restPushState, testRestPush } from '..
 import type { PushState } from '../lib/restPush'
 import { Button } from '../ui/Button'
 import { Toast } from '../ui/Chrome'
-import { setTheme, useTheme } from '../lib/theme'
+import { setPalette, setTheme, usePalette, useTheme, type Palette } from '../lib/theme'
 import { setRole, useIsCoach, useRole } from '../lib/role'
 import type { Role } from '../lib/role'
 import type { Theme } from '../lib/theme'
@@ -86,7 +86,7 @@ function GymField({ setting, label, helper, autoComplete, onSaved }: { setting: 
 function SubPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="pt-2">
-      <Link to="/profile" className="inline-flex min-h-11 items-center gap-1 text-accent">
+      <Link to="/profile" className="inline-flex min-h-11 items-center gap-1 text-accent-text">
         <ChevronLeft className="size-4" aria-hidden />{' '}{t('Profil')}</Link>
       <h1 className="mb-4 text-[28px] font-bold leading-9">{title}</h1>
       {children}
@@ -148,6 +148,7 @@ export function ProfileSettings() {
   const rest = useRestSeconds()
   const lang = useLang()
   const theme = useTheme()
+  const palette = usePalette()
   const role = useRole()
   // Everything here is saved the moment it changes; this says so, so nobody hunts for a Save button.
   const [savedAt, setSavedAt] = useState(0)
@@ -176,6 +177,25 @@ export function ProfileSettings() {
               { value: 'system', label: t('Podľa telefónu'), short: <Smartphone className="size-5" aria-hidden /> },
             ]}
           />
+        </div>
+      </section>
+
+      <section className="mb-6" aria-labelledby="palette-title">
+        <h2 id="palette-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Farebná schéma')}</h2>
+        <div className="rounded-lg bg-surface p-3 shadow-card">
+          <SegmentedControl<Palette>
+            label={t('Farebná schéma')}
+            value={palette}
+            onChange={(v) => {
+              setPalette(v)
+              saved()
+            }}
+            options={[
+              { value: 'lime', label: t('Limetka') },
+              { value: 'orange', label: t('Oranžová') },
+            ]}
+          />
+          <p className="mt-2 text-sm text-muted">{t('Oranžová (Molten Orange) má grafitové plochy a oranžový akcent. Funguje v tmavom aj svetlom vzhľade.')}</p>
         </div>
       </section>
 

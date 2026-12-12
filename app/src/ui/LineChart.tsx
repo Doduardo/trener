@@ -28,12 +28,15 @@ export function LineChart({ points, unit, summary }: { points: Point[]; unit: st
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} className="w-full">
         {[lo, (lo + hi) / 2, hi].map((v) => (
           <g key={v}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth="1" />
+            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 4" />
             <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize="10" fill="var(--text-muted)" className="tnum">
               {Math.round(v * 10) / 10}
             </text>
           </g>
         ))}
+        {points.length > 1 && (
+          <path d={path + ' L' + x(points.length - 1).toFixed(1) + ' ' + y(lo).toFixed(1) + ' L' + x(0).toFixed(1) + ' ' + y(lo).toFixed(1) + ' Z'} fill="var(--accent)" fillOpacity="0.1" />
+        )}
         {points.length > 1 && <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
         {points.map((p, i) => (
           <g key={i}>
@@ -48,7 +51,7 @@ export function LineChart({ points, unit, summary }: { points: Point[]; unit: st
         )}
       </svg>
       <details className="no-print mt-1 text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 text-accent">{t('Zobraziť tabuľku')}</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-accent-text">{t('Zobraziť tabuľku')}</summary>
         <table className="tnum w-full text-left">
           <tbody>
             {points.map((p, i) => (

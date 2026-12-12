@@ -93,7 +93,7 @@ export function History() {
               aria-pressed={view === v}
               aria-label={label}
               onClick={() => setView(v)}
-              className={['flex size-10 items-center justify-center rounded-md', view === v ? 'bg-surface text-accent shadow-card' : 'text-muted'].join(' ')}
+              className={['flex size-10 items-center justify-center rounded-md', view === v ? 'bg-surface text-accent-text shadow-card' : 'text-muted'].join(' ')}
             >
               <Icon className="size-5" aria-hidden />
             </button>
@@ -110,7 +110,7 @@ export function History() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"
-          className="h-11 w-full rounded-pill border border-border-input bg-surface pl-10 pr-4 text-base"
+          className="h-11 w-full rounded-sm border border-border-input bg-surface pl-10 pr-4 text-base"
         />
       </div>
 
@@ -124,7 +124,7 @@ export function History() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => choose(o.id)}
-                className={['min-h-10 shrink-0 rounded-pill px-4 text-sm font-semibold', on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
+                className={['min-h-10 shrink-0 rounded-md px-4 text-sm font-semibold', on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
               >
                 {o.name}
               </button>

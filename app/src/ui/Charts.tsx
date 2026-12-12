@@ -41,7 +41,7 @@ export function LineChart({ points, format, formatDate, label }: LineProps) {
       )}
       {points.length > 1 && <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
       {points.map((p) => (
-        <circle key={p.at + ':' + p.value} cx={x(p.at)} cy={y(p.value)} r="3.5" fill="var(--accent)" stroke="#fff" strokeWidth="1" />
+        <circle key={p.at + ':' + p.value} cx={x(p.at)} cy={y(p.value)} r="3.5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="1.5" />
       ))}
       <text x={PAD.l} y={H - 5} textAnchor="start" fontSize="10" fill="var(--text-muted)">
         {formatDate(t0)}

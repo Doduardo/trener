@@ -89,7 +89,7 @@ export function Clients() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
-            className="h-11 w-full rounded-pill border border-border-input bg-surface pl-10 pr-4 text-base"
+            className="h-11 w-full rounded-sm border border-border-input bg-surface pl-10 pr-4 text-base"
           />
         </div>
       )}
@@ -102,7 +102,7 @@ export function Clients() {
               type="button"
               aria-pressed={sort === s.value}
               onClick={() => chooseSort(s.value)}
-              className={['min-h-10 shrink-0 rounded-pill px-4 text-sm font-semibold', sort === s.value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
+              className={['min-h-10 shrink-0 rounded-md px-4 text-sm font-semibold', sort === s.value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
             >
               {t(s.label)}
             </button>
@@ -130,7 +130,7 @@ export function Clients() {
                   <span className="min-w-0 truncate text-base font-semibold">{client.name}</span>
                   <CreditBadge credit={credit} />
                 </span>
-                <span className={['block truncate text-sm', next ? 'font-medium text-accent' : 'text-muted'].join(' ')}>
+                <span className={['block truncate text-sm', next ? 'font-medium text-accent-text' : 'text-muted'].join(' ')}>
                   {next ? dayLabel(next.day, today) + (next.time ? ' ' + next.time : '') + ' · ' + next.routine_name : t('Nič naplánované')}
                 </span>
                 <span className="block text-sm text-muted">
@@ -141,7 +141,7 @@ export function Clients() {
                 {reasons.length > 0 && (
                   <span className="flex flex-wrap gap-1.5">
                     {reasons.map((r) => (
-                      <span key={r.kind} className={['rounded-pill px-2.5 py-0.5 text-xs font-medium', reasonTone(r)].join(' ')}>
+                      <span key={r.kind} className={['rounded-sm px-2.5 py-0.5 text-xs font-medium', reasonTone(r)].join(' ')}>
                         {reasonText(r)}
                       </span>
                     ))}
@@ -152,7 +152,7 @@ export function Clients() {
                 type="button"
                 aria-label={t('Naplánovať: ') + client.name}
                 onClick={() => setScheduleFor(client.id)}
-                className="flex w-14 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"
+                className="flex w-14 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text"
               >
                 <CalendarPlus className="size-5" aria-hidden />
               </button>

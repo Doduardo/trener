@@ -79,7 +79,7 @@ function EditForm({ d, onDone, isSelf }: { d: Detail; onDone: () => void; isSelf
       )}
       <TextArea label={t('Poznámka')} value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       )}
@@ -206,7 +206,7 @@ export function WorkoutDetail() {
       </section>
 
       {msg && (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <p role="alert" className="mt-3 text-sm text-danger-text">
           {msg}
         </p>
       )}

@@ -89,7 +89,7 @@ export function ExerciseBrowser({
               aria-pressed={on}
               onClick={() => setMuscle(on ? null : m)}
               className={[
-                'min-h-11 shrink-0 rounded-pill px-4 text-sm font-medium',
+                'min-h-11 shrink-0 rounded-md px-4 text-sm font-medium',
                 on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
               ].join(' ')}
             >

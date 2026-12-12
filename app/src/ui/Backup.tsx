@@ -208,7 +208,7 @@ export function BackupSection() {
           <Field label={t('Heslo (nepovinné)')} type="password" autoComplete="off" value={pass} onChange={(e) => setPass(e.target.value)} helper={t('So heslom je súbor zašifrovaný. Bez hesla sa ho nedá otvoriť, preto si ho zapamätaj.')} />
           {pass && <Field label={t('Heslo ešte raz')} type="password" autoComplete="off" value={pass2} onChange={(e) => setPass2(e.target.value)} />}
           {exportError && (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="text-sm text-danger-text">
               {exportError}
             </p>
           )}
@@ -278,7 +278,7 @@ export function BackupSection() {
                 </form>
               )}
               {restoreError && (
-                <p role="alert" className="text-sm text-danger">
+                <p role="alert" className="text-sm text-danger-text">
                   {restoreError}
                 </p>
               )}
@@ -315,7 +315,7 @@ export function BackupSection() {
                   </table>
                   {mode === 'merge' && preview.skippedActive > 0 && <p className="text-sm text-muted">{t('Tréning, ktorý bol v zálohe rozpracovaný, sa neprenesie.')}</p>}
                   {mode === 'replace' && (
-                    <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger">
+                    <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger-text">
                       <AlertTriangle className="mr-1 inline size-4 align-text-bottom" aria-hidden />{t('Terajšie údaje v telefóne sa nenávratne zmažú a nahradia sa zálohou. Ak si nie si istý, najprv ulož novú zálohu.')}</p>
                   )}
                   <Button variant={mode === 'replace' ? 'danger' : 'primary'} size="lg" loading={restoring} onClick={() => void restore()}>

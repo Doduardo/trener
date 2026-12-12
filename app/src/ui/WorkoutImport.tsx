@@ -124,7 +124,7 @@ export function WorkoutImportSection() {
       </Button>
 
       {error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <p role="alert" className="mt-3 text-sm text-danger-text">
           {error}
         </p>
       )}
@@ -133,7 +133,7 @@ export function WorkoutImportSection() {
         <div role="status" className="mt-3 rounded-md bg-accent-soft p-3 text-sm">
           <p className="font-medium">{t('Hotovo: {workouts} {plural} pre klienta {name}.', { workouts: done.result.workouts, plural: plural(done.result.workouts, 'tréning', 'tréningy', 'tréningov'), name: done.name })}</p>
           <p className="text-muted">{t('{sets} sérií, {newExercises} nových cvikov{routines}.', { sets: done.result.sets, newExercises: done.result.newExercises, routines: done.result.routines > 0 ? ', ' + done.result.routines + ' ' + plural(done.result.routines, 'rutina', 'rutiny', 'rutín') : '' })}</p>
-          {coach && <Link to={'/clients/' + done.result.clientId} className="mt-1 inline-block font-medium text-accent underline">{t('Otvoriť klienta')}</Link>}
+          {coach && <Link to={'/clients/' + done.result.clientId} className="mt-1 inline-block font-medium text-accent-text underline">{t('Otvoriť klienta')}</Link>}
         </div>
       )}
 

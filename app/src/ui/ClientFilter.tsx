@@ -58,7 +58,7 @@ export function ClientFilter({ clients, value, onChange, label }: { clients: Cli
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.id)}
-            className={['min-h-10 shrink-0 rounded-pill px-4 text-sm font-semibold', on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
+            className={['min-h-10 shrink-0 rounded-md px-4 text-sm font-semibold', on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
           >
             {o.name}
           </button>

@@ -40,7 +40,7 @@ export function ClientRoutines({ clientId }: { clientId: string | null }) {
         <li key={r.routine.id}>
           <Link to={'/routines/' + r.routine.id} className="flex min-h-16 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
             <span className="min-w-0 flex-1">
-              {clientId == null && <span className="block truncate text-sm font-semibold text-accent">{client.is_self ? client.name + t(' (tvoj tréning)') : client.name}</span>}
+              {clientId == null && <span className="block truncate text-sm font-semibold text-accent-text">{client.is_self ? client.name + t(' (tvoj tréning)') : client.name}</span>}
               <span className="block break-words text-lg font-bold">{r.routine.name}</span>
               <span className="block text-base text-muted">
                 {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}

@@ -121,7 +121,7 @@ function CopyForm({ routineId, fromClient, onDone }: { routineId: string; fromCl
         ))}
       </fieldset>
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       )}
@@ -185,7 +185,7 @@ export function Routines() {
     <main className="pt-4">
       <header className="mb-4 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <Link to="/training" className="inline-flex min-h-11 items-center gap-1 text-accent">
+          <Link to="/training" className="inline-flex min-h-11 items-center gap-1 text-accent-text">
             <ChevronLeft className="size-4" aria-hidden />{' '}{t('Tréning')}</Link>
           <h1 className="text-xl font-bold">{t('Priečinky a správa rutín')}</h1>
         </div>

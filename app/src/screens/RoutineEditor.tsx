@@ -276,7 +276,7 @@ export function RoutineEditor() {
                     setItems((xs) => xs.filter((y) => y.key !== x.key))
                     touch()
                   }}
-                  className="flex size-11 items-center justify-center rounded-md text-danger"
+                  className="flex size-11 items-center justify-center rounded-md text-danger-text"
                 >
                   <Trash2 className="size-5" aria-hidden />
                 </button>
@@ -300,7 +300,7 @@ export function RoutineEditor() {
                         type="button"
                         aria-label={t('Séria {n}, typ: {type}. Ťuknutím zmeníš typ.', { n: n + 1, type: t(typeName[s.type]) })}
                         onClick={() => patchSet(x.key, s.key, { type: SET_TYPES[(SET_TYPES.indexOf(s.type) + 1) % SET_TYPES.length] })}
-                        className={['tnum h-11 rounded-sm text-base font-semibold', s.type === 'normal' ? 'bg-surface-2' : 'bg-accent-soft text-accent'].join(' ')}
+                        className={['tnum h-11 rounded-sm text-base font-semibold', s.type === 'normal' ? 'bg-surface-2' : 'bg-accent-soft text-accent-text'].join(' ')}
                       >
                         {shown}
                       </button>
@@ -385,7 +385,7 @@ export function RoutineEditor() {
           )
         })}
         {errors.list && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-danger-text">
             {errors.list}
           </p>
         )}

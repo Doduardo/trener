@@ -81,7 +81,7 @@ export function ClientForm({
       />
       <TextArea label={t('Súkromné poznámky')} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} helper={t('Vidíš ich len ty.')} />
       {errors.form && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-text">
           {errors.form}
         </p>
       )}

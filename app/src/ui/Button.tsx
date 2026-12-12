@@ -5,9 +5,9 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type Size = 'md' | 'lg' | 'icon'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-on-accent',
+  primary: 'bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-hover',
   secondary: 'bg-surface-2 text-text',
-  ghost: 'bg-transparent text-accent',
+  ghost: 'bg-transparent text-accent-text',
   danger: 'bg-danger text-on-danger',
 }
 const sizes: Record<Size, string> = {
@@ -39,7 +39,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-md font-semibold',
-        'transition active:brightness-90 disabled:opacity-50 disabled:pointer-events-none',
+        'transition-colors duration-150 active:brightness-95 disabled:opacity-50 disabled:pointer-events-none',
         variants[variant],
         sizes[size],
         className,

@@ -58,7 +58,7 @@ export function AccountSection() {
       <h2 id="account-title" className="sr-only">{t('Účet a synchronizácia')}</h2>
       <div className="rounded-lg bg-surface p-4 shadow-card">
         <div className="mb-3 flex items-center gap-3">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-accent-soft font-heading text-xl font-bold uppercase text-accent">
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-accent-soft font-heading text-xl font-bold uppercase text-accent-text">
             {(sync.email ?? '?').charAt(0)}
           </span>
           <div className="min-w-0">
@@ -68,7 +68,7 @@ export function AccountSection() {
         </div>
         <p
           role="status"
-          className={['mb-3 flex items-start gap-2 rounded-md bg-surface-2 px-3 py-2 text-sm', sync.error ? 'text-danger' : 'text-muted'].join(' ')}
+          className={['mb-3 flex items-start gap-2 rounded-md bg-surface-2 px-3 py-2 text-sm', sync.error ? 'text-danger-text' : 'text-muted'].join(' ')}
         >
           {sync.offline ? <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Cloud className="mt-0.5 size-4 shrink-0" aria-hidden />}
           <span>{text}</span>
@@ -87,7 +87,7 @@ export function AccountSection() {
           </span>
         </label>
         {refused && (
-          <p role="alert" className="mb-3 text-sm text-danger">{t('Niečo sa ešte neodoslalo (asi chýba internet), preto sa dáta nezmazali ani sa nikto neodhlásil. Skús to, keď budeš online.')}</p>
+          <p role="alert" className="mb-3 text-sm text-danger-text">{t('Niečo sa ešte neodoslalo (asi chýba internet), preto sa dáta nezmazali ani sa nikto neodhlásil. Skús to, keď budeš online.')}</p>
         )}
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" disabled={busy} onClick={() => setSheet(false)}>{t('Zrušiť')}</Button>

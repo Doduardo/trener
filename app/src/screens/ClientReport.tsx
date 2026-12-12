@@ -76,7 +76,7 @@ function Progress({ p, unit }: { p: ExerciseProgress; unit: Unit }) {
       {n > 1 ? (
         <p className="tnum mt-1 text-sm">
           {metricText(p, p.first, unit)} → <strong>{metricText(p, p.last, unit)}</strong>{' '}
-          <span className={p.change > 0 ? 'text-success' : p.change < 0 ? 'text-danger' : 'text-muted'}>
+          <span className={p.change > 0 ? 'text-success' : p.change < 0 ? 'text-danger-text' : 'text-muted'}>
             ({delta}
             {p.changePct != null && ', ' + pct(p.changePct)})
             {p.changePct == null && ')'}
@@ -216,7 +216,7 @@ export function ClientReport() {
   return (
     <main className="pt-2">
       <div className="no-print">
-        <Link to={'/clients/' + id} className="inline-flex min-h-11 items-center gap-1 text-accent">
+        <Link to={'/clients/' + id} className="inline-flex min-h-11 items-center gap-1 text-accent-text">
           <ChevronLeft className="size-4" aria-hidden /> {client.is_self ? t('Môj profil') : client.name}
         </Link>
         <h1 className="mb-3 text-xl font-bold">{t('Report')}</h1>
@@ -241,7 +241,7 @@ export function ClientReport() {
             </div>
           )}
           {customInvalid && (
-            <p role="alert" className="text-sm text-danger">{t('Zadaj obe dátumy, „Od“ nesmie byť neskôr ako „Do“.')}</p>
+            <p role="alert" className="text-sm text-danger-text">{t('Zadaj obe dátumy, „Od“ nesmie byť neskôr ako „Do“.')}</p>
           )}
           <fieldset>
             <legend className="mb-1 text-sm font-medium">{t('Čo zahrnúť')}</legend>
@@ -256,7 +256,7 @@ export function ClientReport() {
             ))}
           </fieldset>
           {nothingChosen && (
-            <p role="alert" className="text-sm text-danger">{t('Vyber aspoň jednu časť.')}</p>
+            <p role="alert" className="text-sm text-danger-text">{t('Vyber aspoň jednu časť.')}</p>
           )}
           <Button size="lg" disabled={!report || report.empty || nothingChosen || customInvalid} onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden />{' '}{t('Tlačiť alebo uložiť ako PDF')}</Button>

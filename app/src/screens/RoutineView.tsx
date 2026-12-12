@@ -50,7 +50,7 @@ export function RoutineView() {
     <button
       type="button"
       onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/'))}
-      className="inline-flex min-h-11 items-center gap-1 text-accent"
+      className="inline-flex min-h-11 items-center gap-1 text-accent-text"
     >
       <ChevronLeft className="size-4" aria-hidden />{' '}{t('Späť')}</button>
   )
@@ -78,7 +78,7 @@ export function RoutineView() {
       {routine.notes && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-surface p-3 text-sm shadow-card">{routine.notes}</p>}
 
       {starter.error && (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={starter.clearError}>
+        <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger-text" onClick={starter.clearError}>
           {starter.error}
         </p>
       )}

@@ -101,7 +101,7 @@ function SetLine({
 function MenuRow({ icon, danger, onClick, children }: { icon?: ReactNode; danger?: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <li className="border-b border-border last:border-b-0">
-      <button type="button" onClick={onClick} className={['flex min-h-14 w-full items-center gap-4 px-4 text-left text-base font-medium', danger ? 'text-danger' : 'text-text'].join(' ')}>
+      <button type="button" onClick={onClick} className={['flex min-h-14 w-full items-center gap-4 px-4 text-left text-base font-medium', danger ? 'text-danger-text' : 'text-text'].join(' ')}>
         {icon}
         {children}
       </button>
@@ -283,7 +283,7 @@ export function WorkoutScreen() {
         </div>
       )}
 
-      <Button variant="ghost" className="mt-6 w-full !text-danger" onClick={() => setSheet({ kind: 'discard' })}>
+      <Button variant="ghost" className="mt-6 w-full !text-danger-text" onClick={() => setSheet({ kind: 'discard' })}>
         <Trash2 className="size-4" aria-hidden />{' '}{t('Zahodiť tréning')}</Button>
 
       <Toast message={toast} />

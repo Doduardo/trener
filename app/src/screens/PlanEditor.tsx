@@ -229,7 +229,7 @@ export function PlanEditor() {
                             <span className="text-sm text-muted">{t('voľno')}</span>
                           ) : (
                             list.map((i) => (
-                              <span key={i.routine_id} className="max-w-full truncate rounded-sm bg-accent-soft px-2 py-0.5 text-sm font-medium text-accent">
+                              <span key={i.routine_id} className="max-w-full truncate rounded-sm bg-accent-soft px-2 py-0.5 text-sm font-medium text-accent-text">
                                 {routineName.get(i.routine_id) ?? '?'}
                               </span>
                             ))
@@ -247,7 +247,7 @@ export function PlanEditor() {
       </ol>
 
       {errors.save && (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <p role="alert" className="mt-3 text-sm text-danger-text">
           {errors.save}
         </p>
       )}
@@ -261,7 +261,7 @@ export function PlanEditor() {
         <div className="mt-8 flex flex-col items-start gap-1">
           <Button variant="secondary" onClick={() => (dirty ? setMessage(t('Najprv ulož zmeny plánu.')) : setSheet('copy'))}>
             <Copy className="size-4" aria-hidden />{' '}{t('Kopírovať klientom…')}</Button>
-          <Button variant="ghost" className="text-danger" onClick={() => setSheet('delete')}>
+          <Button variant="ghost" className="text-danger-text" onClick={() => setSheet('delete')}>
             <Trash2 className="size-4" aria-hidden />{' '}{t('Zmazať plán')}</Button>
         </div>
       )}
@@ -363,7 +363,7 @@ function CopyPlanForm({ planId, fromClient, onDone }: { planId: string; fromClie
       </fieldset>
       <Field label={t('Začiatok plánu (nepovinné)')} type="date" value={start} onChange={(e) => setStart(e.target.value)} helper={t('Bez dátumu ho klient dostane nenaplánovaný.')} />
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       )}

@@ -39,7 +39,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
                 onClick={() => onChange(id)}
                 className={[
                   'group relative flex h-full w-full flex-col items-center justify-center gap-1 text-xs outline-none transition-colors',
-                  on ? 'font-bold text-accent' : 'font-medium text-muted hover:text-text focus-visible:text-accent',
+                  on ? 'font-bold text-accent-text' : 'font-medium text-muted hover:text-text focus-visible:text-accent-text',
                 ].join(' ')}
               >
                 {/* A lime line on the top edge: full for the open tab and for keyboard focus, half-way as a hover hint. */}
@@ -50,7 +50,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
                     on ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50 group-focus-visible:scale-x-100',
                   ].join(' ')}
                 />
-                <Icon className="size-6 transition-transform group-active:scale-90" strokeWidth={on ? 2.5 : 2} aria-hidden />
+                <Icon className="size-6 transition-transform group-active:scale-90" strokeWidth={on ? 2 : 1.75} aria-hidden />
                 {t(label)}
               </button>
             </li>
@@ -80,7 +80,7 @@ export function ClientSwitcher({
       aria-haspopup="dialog"
       disabled={locked}
       onClick={onOpen}
-      className="flex min-h-11 items-center gap-1.5 rounded-pill bg-surface-2 px-4 text-base font-semibold disabled:opacity-70"
+      className="flex min-h-11 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-base font-semibold disabled:opacity-70"
     >
       {locked && <Lock className="size-4 text-muted" aria-hidden />}
       {name}
@@ -93,7 +93,7 @@ export function ClientSwitcher({
 /** Always names the client, so a set can never be logged for the wrong person. */
 export function ActiveWorkoutBanner({ client, elapsed }: { client: string; elapsed: string }) {
   return (
-    <div className="flex min-h-11 items-center justify-between gap-2 rounded-md bg-accent-soft px-3 text-sm font-semibold text-accent">
+    <div className="flex min-h-11 items-center justify-between gap-2 rounded-md bg-accent-soft px-3 text-sm font-semibold text-accent-text">
       <span className="min-w-0 truncate">{t('Tréning: {client}', { client })}</span>
       <span className="tnum" role="timer" aria-label={t('Uplynutý čas')}>
         {elapsed}
@@ -162,7 +162,7 @@ export function BottomSheet({
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
-      className="m-0 mt-auto mb-0 w-full max-w-none rounded-t-[24px] bg-surface p-4 text-text shadow-pop backdrop:bg-black/50"
+      className="m-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet bg-surface p-4 text-text shadow-pop backdrop:bg-black/50"
       style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}
     >
       <div className="mx-auto max-w-[560px]">

@@ -172,7 +172,7 @@ export function Login({ problem }: { problem?: string | null } = {}) {
           <p className="mt-6 text-sm text-muted">
             <button
               type="button"
-              className="font-semibold text-accent underline"
+              className="font-semibold text-accent-text underline"
               onClick={() => {
                 setMode('in')
                 setAsked(false)
@@ -200,7 +200,7 @@ export function Login({ problem }: { problem?: string | null } = {}) {
                 {mode === 'in' && (
               <button
                 type="button"
-                className="-mt-2 self-start text-sm font-semibold text-accent underline"
+                className="-mt-2 self-start text-sm font-semibold text-accent-text underline"
                 onClick={() => {
                   setMode('reset')
                   setError(undefined)
@@ -219,7 +219,7 @@ export function Login({ problem }: { problem?: string | null } = {}) {
           </div>
           <Button type="button" variant="secondary" size="lg" loading={googleBusy} onClick={() => void google()}>{t('Pokračovať cez Google')}</Button>
           {googleError && (
-            <p role="alert" className="mt-3 text-sm text-danger">
+            <p role="alert" className="mt-3 text-sm text-danger-text">
               {googleError}
             </p>
           )}
@@ -227,7 +227,7 @@ export function Login({ problem }: { problem?: string | null } = {}) {
             {mode === 'in' ? t('Ešte nemáš účet?') : t('Už máš účet?')}{' '}
             <button
               type="button"
-              className="font-semibold text-accent underline"
+              className="font-semibold text-accent-text underline"
               onClick={() => {
                 setMode(mode === 'in' ? 'up' : 'in')
                 setError(undefined)

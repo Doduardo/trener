@@ -38,7 +38,7 @@ export function BulkClientsSection() {
         <p className="mt-2 text-sm text-muted">{t('Pridá sa {length} {plural}.', { length: names.length, plural: plural(names.length, 'meno', 'mená', 'mien') })}</p>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-sm text-danger">
+        <p role="alert" className="mt-2 text-sm text-danger-text">
           {error}
         </p>
       )}

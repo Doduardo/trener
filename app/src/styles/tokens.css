@@ -1,8 +1,10 @@
-/* Forge palette (premium fitness-tech, industrial minimalism): background #0B0B0C, card #16181C,
-   elevated #1E2126, accent #a3e635, text #F7F7F4, secondary #A0A7AF, muted #6B737C, border #272B30.
-   Dark is the brand look and the default. `data-theme="light"` on <html> gives the light variant
-   (lime is too pale for text on white, so light uses a darker green). Lime is for the main button,
-   the active tab, progress and finished work only. No gradients, glows or heavy shadows. */
+/* Forge design system, "Molten Orange". Premium fitness-tech, industrial minimalism.
+   Dark is the brand look and the default; `data-theme="light"` on <html> gives the light variant.
+   Graphite surfaces carry the screen; orange is for the main action, the active item, progress and
+   records only. Green is success, red is an error or a delete, never orange. Brand font roles:
+   Orbitron for the FORGE word only, Space Grotesk for headings and figures, Inter for the rest.
+   No gradients, glows, glass or heavy shadows.
+   Text on orange is dark (#101114). Orange small text on light uses --accent-text, a darker orange. */
 
 :root {
   color-scheme: dark;
@@ -14,10 +16,15 @@
   --border-input: #6b737c;
   --text: #f7f7f4;
   --text-muted: #a0a7af;
+  --text-faint: #9aa1aa;
   --accent: #a3e635;
+  --accent-hover: #94d82c;
+  --accent-2: #bef264;
+  --accent-text: #a3e635;
   --on-accent: #1a2e05;
   --accent-soft: #232e0b;
   --danger: #f87171;
+  --danger-text: #f87171;
   --on-danger: #2a0a07;
   --danger-soft: #3f1b1b;
   --success: #22c55e;
@@ -25,10 +32,12 @@
   --success-soft: #103a20;
   --warning: #fbbf24;
   --warning-soft: #3d2c05;
+  --info: #60a5fa;
+  --info-soft: #12263f;
   --pr: #fcd34d;
   --pr-soft: #3d2e06;
 
-  --rpe-6: #4ade80;
+  --rpe-6: #34d399;
   --rpe-7: #a3e635;
   --rpe-8: #fbbf24;
   --rpe-9: #fb923c;
@@ -42,13 +51,14 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-sheet: 24px;
   --radius-pill: 999px;
 
   /* a thin border instead of a shadow */
   --shadow-card: 0 0 0 1px var(--border);
   --shadow-pop: 0 4px 16px rgba(0, 0, 0, .4);
 
-  --motion-fast: 120ms;
+  --motion-fast: 150ms;
   --motion-base: 200ms;
   --ease: cubic-bezier(.2, .8, .2, 1);
 
@@ -80,10 +90,15 @@
   --border-input: #7b8493;
   --text: #0b0d12;
   --text-muted: #566070;
+  --text-faint: #5a6472;
   --accent: #4d7c0f;
+  --accent-hover: #3f6a0c;
+  --accent-2: #65a30d;
+  --accent-text: #4d7c0f;
   --on-accent: #ffffff;
   --accent-soft: #ecfccb;
   --danger: #b42318;
+  --danger-text: #b42318;
   --on-danger: #ffffff;
   --danger-soft: #fde8e6;
   --success: #126b36;
@@ -91,6 +106,8 @@
   --success-soft: #dcf5e3;
   --warning: #8a5200;
   --warning-soft: #fdf0d2;
+  --info: #2563eb;
+  --info-soft: #eaf1ff;
   --pr: #8a4b08;
   --pr-soft: #fdebc8;
   --rpe-6: #15803d;
@@ -98,6 +115,76 @@
   --rpe-8: #a16207;
   --rpe-9: #c2410c;
   --rpe-10: #b91c1c;
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-pop: 0 4px 16px rgba(11, 13, 18, .16);
+}
+
+/* Palette "Molten Orange" (Nastavenia, Farebná schéma): graphite surfaces, orange for the main action,
+   the active item, progress and records. Smaller radii (cards 12, buttons 10, inputs 8). Chosen on top of
+   dark or light; the base blocks above are the "lime" palette. */
+:root[data-palette='orange'] {
+  --bg: #101114;
+  --surface: #1d1f23;
+  --surface-2: #26292e;
+  --border: #30343b;
+  --border-input: #6f7683;   /* a field edge needs 3:1 on the surface; the card border is too faint */
+  --text: #f5f5f5;
+  --text-muted: #b5bac3;
+  --text-faint: #969ba5;
+  --accent: #ff5700;
+  --accent-hover: #e64e00;
+  --accent-2: #ff854d;
+  --accent-text: #ff5700;
+  --on-accent: #101114;
+  --accent-soft: #35190a;
+  --danger: #f87171;
+  --danger-text: #f87171;
+  --on-danger: #101114;
+  --danger-soft: #3f1b1b;
+  --success: #34d399;
+  --on-success: #101114;
+  --success-soft: #0f3327;
+  --warning: #fbbf24;
+  --warning-soft: #3d2c05;
+  --info: #60a5fa;
+  --info-soft: #12263f;
+  --pr: #ff854d;
+  --pr-soft: #3a1a0a;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-sheet: 16px;
+}
+
+:root[data-palette='orange'][data-theme='light'] {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #ebedf0;
+  --border: #dde0e5;
+  --border-input: #7b8493;
+  --text: #101114;
+  --text-muted: #525862;
+  --text-faint: #666d77;
+  --accent: #ff5700;
+  --accent-hover: #e64e00;
+  --accent-2: #ff854d;
+  --accent-text: #b83d00;    /* orange as small text on white needs this darker one */
+  --on-accent: #101114;
+  --accent-soft: #ffe9dd;
+  --danger: #dc2626;
+  --danger-text: #b91c1c;
+  --on-danger: #ffffff;
+  --danger-soft: #fef2f2;
+  --success: #15803d;
+  --on-success: #ffffff;
+  --success-soft: #ecfdf3;
+  --warning: #b45309;
+  --warning-soft: #fff7e6;
+  --info: #2563eb;
+  --info-soft: #eaf1ff;
+  --pr: #b83d00;
+  --pr-soft: #ffe9dd;
   --shadow-card: 0 0 0 1px var(--border);
   --shadow-pop: 0 4px 16px rgba(11, 13, 18, .16);
 }
@@ -137,9 +224,9 @@ h1, h2, h3 { font-family: var(--font-heading); }
 /* Report pages are always printed light, on A4, with no app chrome. */
 @page { size: A4; margin: 14mm; }
 @media print {
-  :root, :root[data-theme='dark'] {
+  :root, :root[data-theme='dark'], :root[data-palette='orange'], :root[data-palette='orange'][data-theme='light'] {
     --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f0ec; --border: #cfcfc8;
-    --text: #000000; --text-muted: #444444; --accent: #4d7c0f;
+    --text: #000000; --text-muted: #444444; --text-faint: #555555; --accent: #3a7a00; --accent-text: #3a7a00; --accent-soft: #e4f5cc;
     --rpe-6: #15803d; --rpe-7: #4d7c0f; --rpe-8: #a16207; --rpe-9: #c2410c; --rpe-10: #b91c1c;
     color-scheme: light;
   }

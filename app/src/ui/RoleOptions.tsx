@@ -25,7 +25,7 @@ export function RoleOptions({ value, onChange, label }: { value: Role | null; on
               on ? 'bg-accent-soft shadow-[0_0_0_2px_var(--accent)]' : 'bg-surface shadow-card hover:bg-surface-2',
             ].join(' ')}
           >
-            <Icon className={['mt-0.5 size-5 shrink-0', on ? 'text-accent' : 'text-muted'].join(' ')} aria-hidden />
+            <Icon className={['mt-0.5 size-5 shrink-0', on ? 'text-accent-text' : 'text-muted'].join(' ')} aria-hidden />
             <span>
               <span className="block text-base font-semibold">{t(title)}</span>
               <span className="block text-sm text-muted">{t(text)}</span>

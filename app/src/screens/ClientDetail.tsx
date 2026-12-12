@@ -200,10 +200,10 @@ function EraseForm({ id, name, onCancel, onErased }: { id: string; name: string;
               })
             : '',
         })}</p>
-      <p className="text-sm text-muted">{t('Ak ho chceš len skryť, použi Archivovať.')} {t('Pred zmazaním si môžeš uložiť zálohu v')}{' '}<Link to="/profile" className="text-accent underline">{t('Profile')}</Link>.</p>
+      <p className="text-sm text-muted">{t('Ak ho chceš len skryť, použi Archivovať.')} {t('Pred zmazaním si môžeš uložiť zálohu v')}{' '}<Link to="/profile" className="text-accent-text underline">{t('Profile')}</Link>.</p>
       <Field label={t('Na potvrdenie napíš meno: ') + name} value={typed} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       )}
@@ -309,7 +309,7 @@ export function ClientDetail() {
   return (
     <main className="pt-2">
       <div className="flex items-center justify-between gap-2">
-        <Link to="/clients" className="inline-flex min-h-11 items-center gap-1 text-accent">
+        <Link to="/clients" className="inline-flex min-h-11 items-center gap-1 text-accent-text">
           <ChevronLeft className="size-4" aria-hidden />{' '}{t('Klienti')}</Link>
         <div className="flex shrink-0 gap-2">
           <Link to={'/clients/' + id + '/report'} className={iconLink} aria-label={t('Report a tlač do PDF')}>
@@ -365,7 +365,7 @@ export function ClientDetail() {
               <h2 id="next-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Ďalší tréning')}</h2>
               {next === undefined ? null : next ? (
                 <Link to={'/routines/' + next.routine_id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface p-3 shadow-card">
-                  <span className="w-20 shrink-0 text-sm font-semibold text-accent">
+                  <span className="w-20 shrink-0 text-sm font-semibold text-accent-text">
                     {dayLabel(next.day, dayOfDate(new Date()))}
                     {next.time && <span className="block text-sm font-normal text-muted">{next.time}</span>}
                   </span>
@@ -380,8 +380,8 @@ export function ClientDetail() {
             <section className="mb-6" aria-labelledby="running-title">
               <h2 id="running-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Aktuálny plán')}</h2>
               <Link to={'/plans/' + running.plan.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-accent-soft p-3">
-                <span className="min-w-0 truncate font-semibold text-accent">{running.plan.name}</span>
-                <span className="shrink-0 text-sm text-accent">{planLabel(running.status, running.week, running.plan.weeks)}</span>
+                <span className="min-w-0 truncate font-semibold text-accent-text">{running.plan.name}</span>
+                <span className="shrink-0 text-sm text-accent-text">{planLabel(running.status, running.week, running.plan.weeks)}</span>
               </Link>
             </section>
           )}
@@ -411,7 +411,7 @@ export function ClientDetail() {
             <div className="mb-2 flex items-center justify-between gap-3">
               <h2 id="sched-title" className="text-sm font-semibold uppercase tracking-wide text-muted">{t('Naplánované tréningy')}</h2>
               {!client.archived && (
-                <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent">
+                <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-text">
                   <CalendarPlus className="size-4" aria-hidden />{' '}{t('Naplánovať tréning')}</button>
               )}
             </div>
@@ -426,7 +426,7 @@ export function ClientDetail() {
                       className="flex min-h-14 w-full items-center gap-3 rounded-lg bg-surface p-3 text-left shadow-card"
                       onClick={() => setScheduling({ editing: { planId: x.plan_id, clientId: id, routineId: x.routine_id, date: new Date(x.day * 86_400_000).toISOString().slice(0, 10), time: x.time ?? '' } })}
                     >
-                      <span className="w-24 shrink-0 text-sm font-semibold text-accent">
+                      <span className="w-24 shrink-0 text-sm font-semibold text-accent-text">
                         {weekdayShort()[weekdayOfDay(x.day) - 1]} {fmtDayMonth(x.day)}
                         {x.time && <span className="block text-sm font-normal text-muted">{x.time}</span>}
                       </span>
@@ -464,14 +464,14 @@ export function ClientDetail() {
               <h2 id="plans-title" className="text-sm font-semibold uppercase tracking-wide text-muted">{t('Plány')}</h2>
               {!client.archived && (
                 <div className="flex items-center gap-3">
-                  <button type="button" onClick={() => void makePlanFromHistory()} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">{t('Plán z histórie')}</button>
-                  <Link to={'/clients/' + id + '/plans/new'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
+                  <button type="button" onClick={() => void makePlanFromHistory()} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-text">{t('Plán z histórie')}</button>
+                  <Link to={'/clients/' + id + '/plans/new'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent-text">
                     <Plus className="size-4" aria-hidden />{' '}{t('Nový plán')}</Link>
                 </div>
               )}
             </div>
             {planNote && (
-              <p role="alert" className="mb-2 text-sm text-danger">
+              <p role="alert" className="mb-2 text-sm text-danger-text">
                 {planNote}
               </p>
             )}
@@ -488,7 +488,7 @@ export function ClientDetail() {
                           {p.plan.weeks} {plural(p.plan.weeks, 'týždeň', 'týždne', 'týždňov')} · {p.sessions} {plural(p.sessions, 'tréning', 'tréningy', 'tréningov')}
                         </span>
                       </span>
-                      <span className={['shrink-0 text-sm', p.status === 'running' ? 'font-semibold text-accent' : 'text-muted'].join(' ')}>{planLabel(p.status, p.week, p.plan.weeks)}</span>
+                      <span className={['shrink-0 text-sm', p.status === 'running' ? 'font-semibold text-accent-text' : 'text-muted'].join(' ')}>{planLabel(p.status, p.week, p.plan.weeks)}</span>
                     </Link>
                   </li>
                 ))}

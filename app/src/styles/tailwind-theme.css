@@ -14,10 +14,15 @@
   --color-border-input: var(--border-input);
   --color-text: var(--text);
   --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-2: var(--accent-2);
+  --color-accent-text: var(--accent-text);
   --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
   --color-on-danger: var(--on-danger);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
@@ -25,6 +30,8 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --color-pr: var(--pr);
   --color-pr-soft: var(--pr-soft);
 
@@ -42,9 +49,10 @@
   --text-num: 20px;    --text-num--line-height: 24px;
   --text-timer: 48px;  --text-timer--line-height: 52px;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-sheet: var(--radius-sheet);
   --radius-pill: 999px;
 
   --shadow-card: var(--shadow-card);

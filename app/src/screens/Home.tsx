@@ -42,7 +42,7 @@ export function Home() {
       <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Prehľad')}</h1>
 
       {active && (
-        <section className="mb-6 rounded-lg bg-accent-soft p-4 text-accent" aria-label={t('Prebiehajúci tréning')}>
+        <section className="mb-6 rounded-lg bg-accent-soft p-4 text-accent-text" aria-label={t('Prebiehajúci tréning')}>
           <p className="text-lg font-semibold">{t('Tréning prebieha')}</p>
           <p className="tnum mb-3 text-sm">
             {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length} {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
@@ -53,7 +53,7 @@ export function Home() {
       )}
 
       {starter.error && (
-        <p role="alert" className="mb-3 rounded-md bg-danger-soft p-3 text-sm text-danger" onClick={starter.clearError}>
+        <p role="alert" className="mb-3 rounded-md bg-danger-soft p-3 text-sm text-danger-text" onClick={starter.clearError}>
           {starter.error}
         </p>
       )}
@@ -62,7 +62,7 @@ export function Home() {
         <section aria-labelledby="plan-title">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 id="plan-title" className="text-lg font-bold">{t('Dnes')}</h2>
-            <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-surface-2 px-4 text-sm font-semibold">
+            <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-sm font-semibold">
               <CalendarPlus className="size-4" aria-hidden />{' '}{t('Naplánovať')}</button>
           </div>
           {today.length > 0 ? (
@@ -71,14 +71,14 @@ export function Home() {
                 <li key={c.id + sn.plan_id + sn.routine_id}>
                   <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-lg bg-accent-soft p-3 text-left">
                     <span className="min-w-0">
-                      {coach && <span className="block truncate text-sm font-semibold text-accent">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>}
+                      {coach && <span className="block truncate text-sm font-semibold text-accent-text">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>}
                       <span className="block break-words text-base font-semibold">{sn.routine_name}</span>
                       <span className="block text-sm text-muted">
                         {sn.single ? (sn.time ? sn.time + ' · ' : '') + t('Naplánovaný tréning') : sn.plan_name + t(', týždeň ') + sn.week}
                         {sn.done && t(' · hotovo')}
                       </span>
                     </span>
-                    {sn.done ? <Check className="size-5 shrink-0 text-accent" aria-label={t('Dnes už odtrénované')} /> : <ChevronRight className="size-5 shrink-0 text-accent" aria-hidden />}
+                    {sn.done ? <Check className="size-5 shrink-0 text-accent-text" aria-label={t('Dnes už odtrénované')} /> : <ChevronRight className="size-5 shrink-0 text-accent-text" aria-hidden />}
                   </Link>
                 </li>
               ))}
@@ -95,7 +95,7 @@ export function Home() {
                   const label = sn.day - todayDay === 1 ? t('Zajtra') : weekdayShort()[weekdayOfDay(sn.day) - 1] + ' ' + fmtDayMonth(sn.day)
                   const body = (
                     <>
-                      <span className="w-20 shrink-0 text-sm font-semibold text-accent">
+                      <span className="w-20 shrink-0 text-sm font-semibold text-accent-text">
                         {label}
                         {sn.time && <span className="block text-sm font-normal text-muted">{sn.time}</span>}
                       </span>
@@ -141,7 +141,7 @@ export function Home() {
                   <span className="block truncate text-base font-semibold">{client.name}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
                     {reasons.map((r) => (
-                      <span key={r.kind} className={['rounded-pill px-3 py-1 text-sm font-medium', reasonTone(r)].join(' ')}>
+                      <span key={r.kind} className={['rounded-sm px-3 py-1 text-sm font-medium', reasonTone(r)].join(' ')}>
                         {reasonText(r)}
                       </span>
                     ))}
@@ -158,7 +158,7 @@ export function Home() {
         <section className="mt-8" aria-labelledby="latest-title">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 id="latest-title" className="text-lg font-bold">{t('Posledné tréningy')}</h2>
-            <Link to="/history" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">{t('Celá história')}</Link>
+            <Link to="/history" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Celá história')}</Link>
           </div>
           <ul className="flex flex-col gap-2">
             {latest.map((it) => {
@@ -167,7 +167,7 @@ export function Home() {
               return (
                 <li key={w.id} className="flex items-center gap-2 rounded-lg bg-surface p-3 shadow-card">
                   <Link to={'/history/' + w.id} className="min-w-0 flex-1">
-                    {mine && <p className="truncate text-sm font-semibold text-accent">{mine}</p>}
+                    {mine && <p className="truncate text-sm font-semibold text-accent-text">{mine}</p>}
                     <p className="truncate text-base font-semibold">{w.title || t('Tréning')}</p>
                     <p className="tnum text-sm text-muted">
                       {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}

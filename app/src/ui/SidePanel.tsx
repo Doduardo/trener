@@ -35,11 +35,11 @@ export function SideNav({ current, onChange }: { current: Tab; onChange: (t: Tab
                   onClick={() => onChange(id)}
                   className={[
                     'group relative flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent',
-                    on ? 'bg-surface-2 font-semibold text-accent' : 'font-medium text-muted hover:bg-surface-2 hover:text-text',
+                    on ? 'bg-surface-2 font-semibold text-accent-text' : 'font-medium text-muted hover:bg-surface-2 hover:text-text',
                   ].join(' ')}
                 >
                   <span aria-hidden className={['absolute left-0 h-5 w-0.5 rounded-pill bg-accent transition-opacity', on ? 'opacity-100' : 'opacity-0'].join(' ')} />
-                  <Icon className="size-5" strokeWidth={on ? 2.5 : 2} aria-hidden />
+                  <Icon className="size-5" strokeWidth={on ? 2 : 1.75} aria-hidden />
                   {t(label)}
                 </button>
               </li>
@@ -87,7 +87,7 @@ export function SideSummary() {
       {numbers?.latest && (
         <div className="mt-4 rounded-lg bg-surface p-4 shadow-card">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Posledná aktivita')}</p>
-          <Link to={`/history/${numbers.latest.workout.id}`} className="mt-1 block rounded-md hover:text-accent">
+          <Link to={`/history/${numbers.latest.workout.id}`} className="mt-1 block rounded-md hover:text-accent-text">
             <span className="block font-semibold">{numbers.latest.workout.title || t('Tréning')}</span>
             <span className="block text-sm text-muted">{fmtDate(numbers.latest.workout.started_at)}</span>
           </Link>

@@ -64,7 +64,7 @@ export function MonthCalendar({
           if (day == null) return <span key={'x' + i} />
           const n = counts.get(day) ?? 0
           const label = dayFmt.format(day * 86_400_000)
-          const base = ['relative flex h-11 flex-col items-center justify-center rounded-md text-sm', day === today ? 'font-bold ring-1 ring-accent' : '', selected === day ? 'bg-accent text-on-accent' : n > 0 ? 'bg-accent-soft text-accent' : 'text-text'].join(' ')
+          const base = ['relative flex h-11 flex-col items-center justify-center rounded-md text-sm', day === today ? 'font-bold ring-1 ring-accent' : '', selected === day ? 'bg-accent text-on-accent' : n > 0 ? 'bg-accent-soft text-accent-text' : 'text-text'].join(' ')
           const content = (
             <>
               <span aria-hidden>{new Date(day * 86_400_000).getUTCDate()}</span>

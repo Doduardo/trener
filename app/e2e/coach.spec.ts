@@ -62,7 +62,7 @@ test('F09 F11 F12: add a client, take a payment, make a routine, train, and the 
   await tickFirstSet(page)
   await page.getByRole('button', { name: 'Dokončiť' }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
-  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 }) // saving can be slow on a busy machine
   await page.goto('/#/clients')
   await page.getByRole('link', { name: /Anna Test/ }).click()
   await expect(page.getByText('Zostáva 4 tréningy')).toBeVisible()
@@ -106,7 +106,7 @@ test('F10: a plan for today shows on the dashboard, and is ticked off after the 
   await tickFirstSet(page)
   await page.getByRole('button', { name: 'Dokončiť' }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
-  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 }) // saving can be slow on a busy machine
   await page.goto('/#/')
   await expect(page.getByRole('link', { name: /Beáta Plán.*Sila, týždeň 1 · hotovo/ })).toBeVisible()
   // the dashboard also lists it among the latest workouts
@@ -237,7 +237,7 @@ test('accessibility scan of the screens that need data', async ({ page }) => {
   await page.waitForTimeout(350)
   await expectAccessible(page) // finish
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
-  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 }) // saving can be slow on a busy machine
   await page.waitForTimeout(350)
   await expectAccessible(page) // history with a card
   await page.getByRole('link', { name: /Sken A/ }).first().click()

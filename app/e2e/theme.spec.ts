@@ -39,3 +39,35 @@ test('"match phone" follows the phone setting', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect.poll(() => theme(page)).toBe('dark')
 })
+
+test('Molten Orange can be chosen in the settings, works with dark and light, sticks, and passes the scan', async ({ page }) => {
+  const palette = () => page.evaluate(() => document.documentElement.dataset.palette ?? 'lime')
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  await page.goto('/#/profile/settings')
+  await expect(page.getByRole('radio', { name: 'Limetka' })).toBeChecked()
+  await page.getByRole('radio', { name: 'Oranžová' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Uložené' })).toBeVisible()
+  expect(await palette()).toBe('orange')
+  expect(await bg()).toBe('rgb(16, 17, 20)')
+  const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())
+  expect(accent).toBe('#ff5700')
+  await page.waitForTimeout(300)
+  await expectAccessible(page)
+
+  await page.getByRole('radio', { name: 'Svetlý' }).click()
+  expect(await bg()).toBe('rgb(245, 245, 247)')
+  await page.waitForTimeout(300)
+  for (const path of ['/#/profile/settings', '/#/', '/#/history', '/#/clients', '/#/profile']) {
+    await page.goto(path)
+    await page.waitForTimeout(350)
+    await expectAccessible(page)
+  }
+
+  await page.reload()
+  expect(await palette()).toBe('orange')
+  await page.goto('/#/profile/settings')
+  await page.getByRole('radio', { name: 'Limetka' }).click()
+  expect(await palette()).toBe('lime')
+  await page.getByRole('radio', { name: 'Tmavý' }).click()
+  expect(await bg()).toBe('rgb(11, 11, 12)')
+})

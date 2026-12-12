@@ -7,7 +7,7 @@ export function Stat({ label, value, accent }: { label: string; value: string; a
   return (
     <div className="bg-surface p-3">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className={['tnum text-2xl font-bold', accent ? 'text-accent' : ''].join(' ')}>{value}</dd>
+      <dd className={['tnum text-2xl font-bold', accent ? 'text-accent-text' : ''].join(' ')}>{value}</dd>
     </div>
   )
 }

@@ -36,7 +36,7 @@ export function ClientPicker() {
                 }}
                 className={[
                   'flex min-h-14 w-full items-center justify-between gap-3 rounded-lg p-3 text-left',
-                  c.id === client?.id ? 'bg-accent-soft text-accent' : 'bg-surface-2',
+                  c.id === client?.id ? 'bg-accent-soft text-accent-text' : 'bg-surface-2',
                 ].join(' ')}
               >
                 <span className="min-w-0 truncate text-base font-semibold">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>

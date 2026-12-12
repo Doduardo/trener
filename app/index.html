@@ -14,9 +14,13 @@
       // Dark is the default; apply a saved light or "system" choice before the first paint, so there is no flash.
       try {
         var th = localStorage.getItem('seria-theme')
-        if (th === 'light' || (th === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
-          document.documentElement.dataset.theme = 'light'
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f2f4f7')
+        var orange = localStorage.getItem('seria-palette') === 'orange'
+        var light = th === 'light' || (th === 'system' && matchMedia('(prefers-color-scheme: light)').matches)
+        if (orange) document.documentElement.dataset.palette = 'orange'
+        if (light) document.documentElement.dataset.theme = 'light'
+        if (light || orange) {
+          var bar = orange ? (light ? '#f5f5f7' : '#101114') : light ? '#f2f4f7' : '#0b0b0c'
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', bar)
         }
       } catch (e) {}
     </script>

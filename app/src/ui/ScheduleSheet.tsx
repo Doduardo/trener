@@ -148,7 +148,7 @@ function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?:
             href={calendarUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-pill bg-surface-2 px-4 text-base font-semibold"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-surface-2 px-4 text-base font-semibold"
           >
             <CalendarPlus className="size-5" aria-hidden />{' '}{t('Pridať do Google Kalendára')}</a>
           <p className="mt-1 text-sm text-muted">

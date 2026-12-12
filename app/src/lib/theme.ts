@@ -23,14 +23,32 @@ const prefersLight = (): boolean => typeof matchMedia === 'function' && matchMed
 /** The palette actually shown. */
 export const resolvedTheme = (): 'dark' | 'light' => (current === 'system' ? (prefersLight() ? 'light' : 'dark') : current)
 
-const BAR = { dark: '#0b0b0c', light: '#f2f4f7' }
+/** The colour set: lime is the original, orange is "Molten Orange". It comes on top of dark or light. */
+export type Palette = 'lime' | 'orange'
+const PALETTE_KEY = 'seria-palette'
+function readPalette(): Palette {
+  try {
+    if (localStorage.getItem(PALETTE_KEY) === 'orange') return 'orange'
+  } catch {
+    // storage blocked: the default
+  }
+  return 'lime'
+}
+let palette: Palette = typeof localStorage === 'undefined' ? 'lime' : readPalette()
+
+const BAR = {
+  lime: { dark: '#0b0b0c', light: '#f2f4f7' },
+  orange: { dark: '#101114', light: '#f5f5f7' },
+}
 
 /** Put the choice on <html> (the tokens read data-theme) and colour the phone's status bar to match. */
 export function applyTheme(): void {
   if (typeof document === 'undefined') return
   const shown = resolvedTheme()
   document.documentElement.dataset.theme = shown
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[shown])
+  if (palette === 'orange') document.documentElement.dataset.palette = 'orange'
+  else delete document.documentElement.dataset.palette
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[palette][shown])
 }
 
 export function setTheme(next: Theme): void {
@@ -38,6 +56,18 @@ export function setTheme(next: Theme): void {
   current = next
   try {
     localStorage.setItem(KEY, next)
+  } catch {
+    // the choice lasts until the page closes
+  }
+  applyTheme()
+  listeners.forEach((f) => f())
+}
+
+export function setPalette(next: Palette): void {
+  if (next === palette) return
+  palette = next
+  try {
+    localStorage.setItem(PALETTE_KEY, next)
   } catch {
     // the choice lasts until the page closes
   }
@@ -61,3 +91,5 @@ const subscribe = (f: () => void) => {
 }
 
 export const useTheme = (): Theme => useSyncExternalStore(subscribe, () => current, () => current)
+
+export const usePalette = (): Palette => useSyncExternalStore(subscribe, () => palette, () => palette)
