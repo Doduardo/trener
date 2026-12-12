@@ -198,6 +198,8 @@ html {
 }
 /* numbers in sets, timers and tables line up */
 /* running text with numbers (dates, counts): the body font, figures aligned */
+/* The name of a workout, routine or plan wherever it is listed: always the same face and size. */
+.item-title { font-family: var(--font-heading); font-size: 22px; line-height: 26px; font-weight: 700; letter-spacing: 0.01em; text-transform: uppercase; }
 .nums { font-variant-numeric: tabular-nums; }
 .tnum { font-family: var(--font-heading); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
 h1, h2, h3 { font-family: var(--font-heading); letter-spacing: 0.01em; }

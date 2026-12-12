@@ -73,7 +73,7 @@ export function Home() {
                   <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 border-l-2 border-accent py-3 pl-3 text-left">
                     <span className="min-w-0">
                       {coach && <span className="block truncate text-sm font-semibold text-accent-text">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>}
-                      <span className="block break-words text-base font-semibold">{sn.routine_name}</span>
+                      <span className="item-title block break-words">{sn.routine_name}</span>
                       <span className="block text-sm text-muted">
                         {sn.single ? (sn.time ? sn.time + ' · ' : '') + t('Naplánovaný tréning') : sn.plan_name + t(', týždeň ') + sn.week}
                         {sn.done && t(' · hotovo')}
@@ -101,7 +101,7 @@ export function Home() {
                         {sn.time && <span className="block text-sm font-normal text-muted">{sn.time}</span>}
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-base font-semibold">{sn.routine_name}</span>
+                        <span className="item-title block truncate">{sn.routine_name}</span>
                         {coach && <span className="block truncate text-sm text-muted">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>}
                       </span>
                     </>
@@ -169,7 +169,7 @@ export function Home() {
                 <li key={w.id} className="flex items-center gap-2 py-3">
                   <Link to={'/history/' + w.id} className="min-w-0 flex-1">
                     <p className="nums flex items-baseline gap-2 truncate">{numbers.get(w.id) != null && <span className="meta tnum text-accent-text">{fmtNo(numbers.get(w.id)!)}</span>}{mine && <span className="truncate text-base font-bold text-accent-text">{mine}</span>}</p>
-                    <p className="truncate font-heading text-[22px] font-bold uppercase leading-6">{w.title || t('Tréning')}</p>
+                    <p className="item-title truncate">{w.title || t('Tréning')}</p>
                     <p className="nums text-[15px] text-muted">
                       {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
                     </p>

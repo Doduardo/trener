@@ -345,7 +345,7 @@ export function ExerciseCard({
               {muscle && <MuscleIcon muscle={muscle} name={imageName} className="size-10" />}
               <div className="min-w-0">
                 {index != null && <p className="meta tnum">{String(index).padStart(2, '0')} · {muscleLabel(muscle ?? '')}</p>}
-                <h3 className="break-words text-[26px] font-bold uppercase leading-7">{name}</h3>
+                <h3 className="break-words text-[24px] font-bold uppercase leading-7">{name}</h3>
                 {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">{superset}</p>}
               </div>
             </>

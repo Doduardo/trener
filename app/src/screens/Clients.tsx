@@ -128,19 +128,20 @@ export function Clients() {
       )}
 
       {others.length >= 3 && (
-        <div role="group" aria-label={t('Zoradiť klientov')} className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
-          {SORTS.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              aria-pressed={sort === s.value}
-              onClick={() => chooseSort(s.value)}
-              className={['min-h-10 shrink-0 rounded-md px-4 text-sm font-semibold', sort === s.value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
-            >
-              {t(s.label)}
-            </button>
-          ))}
-        </div>
+        <label className="mb-3 flex items-center gap-3">
+          <span className="meta shrink-0">{t('Zoradiť')}</span>
+          <select
+            value={sort}
+            onChange={(e) => chooseSort(e.target.value as Sort)}
+            className="h-11 min-w-0 flex-1 rounded-sm border border-border-input bg-surface px-3 text-base font-semibold text-text"
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {t(s.label)}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
 
       {rows === undefined && <p className="text-muted">{t('Načítavam…')}</p>}

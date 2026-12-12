@@ -369,7 +369,7 @@ export function ClientDetail() {
                     {dayLabel(next.day, dayOfDate(new Date()))}
                     {next.time && <span className="block text-sm font-normal text-muted">{next.time}</span>}
                   </span>
-                  <span className="min-w-0 truncate text-base font-semibold">{next.routine_name}</span>
+                  <span className="item-title min-w-0 truncate">{next.routine_name}</span>
                 </Link>
               ) : (
                 <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Nič naplánované.')}</p>
@@ -430,7 +430,7 @@ export function ClientDetail() {
                         {weekdayShort()[weekdayOfDay(x.day) - 1]} {fmtDayMonth(x.day)}
                         {x.time && <span className="block text-sm font-normal text-muted">{x.time}</span>}
                       </span>
-                      <span className="min-w-0 truncate text-base font-semibold">{x.routine_name}</span>
+                      <span className="item-title min-w-0 truncate">{x.routine_name}</span>
                     </button>
                   </li>
                 ))}
@@ -447,7 +447,7 @@ export function ClientDetail() {
                 {routines?.routines.map((r) => (
                   <li key={r.routine.id}>
                     <Link to={'/routines/' + r.routine.id} className="block min-h-14 py-3">
-                      <span className="block break-words font-semibold">{r.routine.name}</span>
+                      <span className="item-title block break-words">{r.routine.name}</span>
                       <span className="block text-sm text-muted">
                         {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
                         {r.exerciseNames.length > 0 && ' · ' + r.exerciseNames.slice(0, 3).map(exName).join(', ') + (r.exerciseCount > 3 ? ', …' : '')}
@@ -483,7 +483,7 @@ export function ClientDetail() {
                   <li key={p.plan.id}>
                     <Link to={'/plans/' + p.plan.id} className="flex min-h-14 items-center justify-between gap-3 py-3">
                       <span className="min-w-0">
-                        <span className="block truncate text-base font-semibold">{p.plan.name}</span>
+                        <span className="item-title block truncate">{p.plan.name}</span>
                         <span className="block text-sm text-muted">
                           {p.plan.weeks} {plural(p.plan.weeks, 'týždeň', 'týždne', 'týždňov')} · {p.sessions} {plural(p.sessions, 'tréning', 'tréningy', 'tréningov')}
                         </span>

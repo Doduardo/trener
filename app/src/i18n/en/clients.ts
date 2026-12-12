@@ -130,6 +130,7 @@ const part: Part = {
     Pridať: 'Add',
     'Hľadať klienta': 'Search clients',
     'Zoradiť klientov': 'Sort clients',
+    'Zoradiť': 'Sort by',
     'Zatiaľ nemáš žiadneho klienta. Pridaj prvého, nastav mu cenu tréningu a zapisuj mu platby.': 'You have no clients yet. Add the first one, set the workout price and record their payments.',
     'Pridať klienta': 'Add client',
     'Nikto sa nezhoduje s „{query}".': 'Nobody matches “{query}”.',

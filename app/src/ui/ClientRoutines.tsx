@@ -41,7 +41,7 @@ export function ClientRoutines({ clientId }: { clientId: string | null }) {
           <Link to={'/routines/' + r.routine.id} className="flex min-h-16 items-center gap-3 py-3">
             <span className="min-w-0 flex-1">
               {clientId == null && <span className="meta block truncate !text-accent-text">{client.is_self ? client.name + t(' (tvoj tréning)') : client.name}</span>}
-              <span className="block break-words text-[26px] font-bold uppercase leading-7">{r.routine.name}</span>
+              <span className="item-title block break-words">{r.routine.name}</span>
               <span className="block text-sm text-muted">
                 {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
                 {r.exerciseCount > 0 && ' · ' + preview(r)}

@@ -63,7 +63,7 @@ test('the client list shows the next session and can be ordered; the client page
   await page.getByRole('button', { name: 'Pridať klientov' }).click()
 
   await page.goto('/#/clients')
-  await expect(page.getByRole('group', { name: 'Zoradiť klientov' })).toBeVisible()
+  await expect(page.getByLabel('Zoradiť')).toBeVisible()
   await page.getByRole('button', { name: 'Naplánovať: Zora Prvá' }).click()
   const sheet = page.getByRole('dialog')
   await sheet.getByLabel('Dátum').fill(await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString('sv-SE') }))
@@ -78,8 +78,7 @@ test('the client list shows the next session and can be ordered; the client page
   // by default the client with something coming up leads; alphabetical puts Adam first
   const first = () => page.getByRole('list').first().getByRole('link').first()
   await expect(first()).toContainText('Zora Prvá')
-  await page.getByRole('button', { name: 'Abecedne' }).click()
-  await expect(page.getByRole('button', { name: 'Abecedne' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByLabel('Zoradiť').selectOption({ label: 'Abecedne' })
   await expect(first()).toContainText('Adam Druhý')
   await expectAccessible(page)
 

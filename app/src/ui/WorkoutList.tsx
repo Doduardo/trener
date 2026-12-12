@@ -14,7 +14,7 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
   return (
     <Link to={'/history/' + workout.id} className="block rounded-lg bg-surface px-4 py-3">
       {clientName && <p className="mb-0.5 text-base font-bold text-accent-text">{clientName}</p>}
-      <h3 className="break-words text-[24px] font-bold uppercase leading-7">{workout.title || t('Tréning')}</h3>
+      <h3 className="item-title break-words">{workout.title || t('Tréning')}</h3>
       <p className="nums text-[15px] text-muted">
         {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} ·{' '}
         {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
@@ -59,7 +59,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
             {no != null && <span className="meta tnum text-accent-text">{fmtNo(no)}</span>}
             {clientName && <span className="truncate text-base font-bold text-accent-text">{clientName}</span>}
           </p>
-          <h3 className="truncate text-[24px] font-bold uppercase leading-7">{workout.title || t('Tréning')}</h3>
+          <h3 className="item-title truncate">{workout.title || t('Tréning')}</h3>
           <p className="nums truncate text-[15px] text-muted">
             {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} · {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
           </p>
