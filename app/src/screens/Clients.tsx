@@ -8,7 +8,7 @@ import { byAttention } from '../data/overview'
 import type { BoardRow } from '../data/overview'
 import { dayOfDate } from '../data/plans'
 import { useClientBoard } from '../hooks'
-import { fmtAgo, fmtDate, fmtTime, plural, weekdayShort } from '../lib/format'
+import { fmtAgo, fmtDate, fmtTime, plural, weekdayLong } from '../lib/format'
 import { dayLabel, reasonText, reasonTone } from '../lib/when'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
@@ -42,12 +42,12 @@ const sorters: Record<Sort, (a: BoardRow, b: BoardRow) => number> = {
   recent: (a, b) => (b.activity.lastAt ?? 0) - (a.activity.lastAt ?? 0) || a.client.name.localeCompare(b.client.name, 'sk'),
 }
 
-/** The right-hand time of a row, like the phone's call list: the time today, "yesterday", the weekday this week, else the date. */
+/** When they last trained, in words: today with the time, yesterday, the weekday this week, else the date. */
 function lastLabel(ms: number, today: number): string {
   const day = dayOfDate(new Date(ms))
-  if (day === today) return fmtTime(ms)
+  if (day === today) return t('Dnes') + ' ' + fmtTime(ms)
   if (day === today - 1) return t('Včera')
-  if (today - day < 7) return weekdayShort()[(new Date(ms).getDay() + 6) % 7]
+  if (today - day < 7) return weekdayLong()[(new Date(ms).getDay() + 6) % 7]
   return fmtDate(ms).replace(/^\S+\s/, '')
 }
 
@@ -161,13 +161,14 @@ export function Clients() {
               <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col justify-center gap-0.5 py-3">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className={['min-w-0 break-words text-lg font-semibold leading-6', reasons.length > 0 ? 'text-danger-text' : ''].join(' ')}>{client.name}</span>
-                  <span className="nums shrink-0 text-sm text-muted">{activity.lastAt == null ? '' : lastLabel(activity.lastAt, today)}</span>
-                </span>
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className={['min-w-0 truncate text-sm', next ? 'font-medium text-accent-text' : 'text-muted'].join(' ')}>
-                    {next ? dayLabel(next.day, today) + (next.time ? ' ' + next.time : '') + ' · ' + next.routine_name : activity.lastAt == null ? t('Zatiaľ bez tréningu') : activity.last7 + ' ' + plural(activity.last7, 'tréning', 'tréningy', 'tréningov') + t(' za 7 dní')}
-                  </span>
                   <CreditBadge credit={credit} />
+                </span>
+                <span className={['nums min-w-0 truncate text-sm', next ? 'font-medium text-accent-text' : 'text-muted'].join(' ')}>
+                  {next
+                    ? dayLabel(next.day, today) + (next.time ? ' ' + next.time : '') + ' · ' + next.routine_name
+                    : activity.lastAt == null
+                      ? t('Zatiaľ bez tréningu')
+                      : lastLabel(activity.lastAt, today) + ' · ' + activity.last7 + ' ' + plural(activity.last7, 'tréning', 'tréningy', 'tréningov') + t(' za 7 dní')}
                 </span>
                 {reasons.length > 0 && (
                   <span className="flex flex-wrap gap-1.5 pt-1">
