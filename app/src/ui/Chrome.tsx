@@ -147,9 +147,34 @@ export function BottomSheet({
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (open && !d.open) d.showModal()
-    if (!open && d.open) d.close()
+    if (open) {
+      d.classList.remove('closing')
+      d.style.transform = ''
+      if (!d.open) d.showModal()
+      return
+    }
+    if (!d.open) return
+    // slide down first, then close; with reduced motion there is nothing to wait for
+    d.classList.add('closing')
+    const done = () => {
+      d.classList.remove('closing')
+      d.style.transform = ''
+      if (!openNow.current && d.open) d.close()
+    }
+    if (getComputedStyle(d).animationName === 'none') return done()
+    const end = (e: Event) => {
+      if (e.target === d) done()
+    }
+    d.addEventListener('animationend', end)
+    return () => d.removeEventListener('animationend', end)
   }, [open])
+  // Pull the sheet down by its handle to close it
+  const drag = useRef<{ y: number; id: number } | null>(null)
+  const pull = (dy: number) => {
+    const d = ref.current
+    if (d) d.style.setProperty('--drag', dy > 0 ? 'translateY(' + dy + 'px)' : 'none')
+    if (d) d.style.transform = dy > 0 ? 'translateY(' + dy + 'px)' : ''
+  }
   return (
     <dialog
       ref={ref}
@@ -164,7 +189,30 @@ export function BottomSheet({
       style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}
     >
       <div className="mx-auto max-w-[560px]">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-pill bg-border" aria-hidden />
+        <div
+          className="-mt-4 mb-1 flex h-8 cursor-grab touch-none items-center justify-center pt-4"
+          aria-hidden
+          onPointerDown={(e) => {
+            drag.current = { y: e.clientY, id: e.pointerId }
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            if (drag.current) pull(e.clientY - drag.current.y)
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current
+            drag.current = null
+            if (!d) return
+            if (e.clientY - d.y > 90) onClose()
+            else pull(0)
+          }}
+          onPointerCancel={() => {
+            drag.current = null
+            pull(0)
+          }}
+        >
+          <div className="h-1 w-10 rounded-pill bg-border" />
+        </div>
         <h2 id={titleId} className="mb-3 text-lg font-semibold">
           {title}
         </h2>

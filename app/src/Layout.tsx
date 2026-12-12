@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { adjustRest, skipRest } from './data/workouts'
 import { useActiveWorkout, useCurrentClient } from './hooks'
 import { playBeep, useWakeLock, vibrate } from './lib/device'
@@ -13,6 +13,8 @@ import { clientName } from './i18n/clientName'
 
 const paths: Record<Tab, string> = { home: '/', workout: '/training', history: '/history', clients: '/clients', profile: '/profile' }
 
+const TAB_ROOTS = new Set(['/', '/training', '/history', '/clients', '/profile'])
+
 function tabOf(pathname: string): Tab {
   if (pathname.startsWith('/history')) return 'history'
   if (pathname.startsWith('/clients') || pathname.startsWith('/plans')) return 'clients'
@@ -23,6 +25,14 @@ function tabOf(pathname: string): Tab {
 
 export function Layout() {
   const { pathname } = useLocation()
+  const navType = useNavigationType()
+  // how the new screen comes in: a tab switch fades, going deeper slides from the right, going back from the left
+  // decided once per screen, so a later redraw does not restart the animation
+  const seen = useRef({ path: pathname, kind: 'page-fade' })
+  if (seen.current.path !== pathname) {
+    seen.current = { path: pathname, kind: TAB_ROOTS.has(pathname) && navType !== 'POP' ? 'page-fade' : navType === 'POP' ? 'page-back' : 'page-push' }
+  }
+  const kind = seen.current.kind
   const navigate = useNavigate()
   const active = useActiveWorkout()
   const client = useCurrentClient()
@@ -78,7 +88,7 @@ export function Layout() {
           <ActiveWorkoutBanner client={client ? clientName(client) : ''} elapsed={formatClock((Date.now() - active.workout.started_at) / 1000)} />
         </Link>
       )}
-      <div key={pathname} className="page-enter">
+      <div key={pathname} className={kind}>
         <Outlet />
       </div>
       </div>
