@@ -211,7 +211,7 @@ export function WorkoutScreen() {
 
   return (
     <main className="pt-2">
-      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-border bg-bg px-4 pb-3 pt-2">
+      <div className="sticky top-[var(--safe-top)] z-10 -mx-4 mb-4 border-b border-border bg-bg px-4 pb-3 pt-2">
         <div className="flex items-center gap-2">
           <button
             type="button"

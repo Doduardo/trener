@@ -129,7 +129,7 @@ export function PlanEditor() {
 
   return (
     <main className="pt-4">
-      <header className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-1 bg-bg px-4 py-2">
+      <header className="sticky top-[var(--safe-top)] z-10 -mx-4 mb-4 flex items-center gap-1 bg-bg px-4 py-2">
         <Button variant="ghost" size="icon" aria-label={t('Späť')} onClick={back}>
           <ChevronLeft className="size-6" aria-hidden />
         </Button>

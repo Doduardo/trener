@@ -13,7 +13,7 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
   const shown = exercises.slice(0, 4)
   return (
     <Link to={'/history/' + workout.id} className="block border-b border-border py-3">
-      {clientName && <p className="mb-0.5 text-sm font-semibold">{clientName}</p>}
+      {clientName && <p className="mb-0.5 text-base font-bold text-accent-text">{clientName}</p>}
       <h3 className="break-words text-[24px] font-bold uppercase leading-7">{workout.title || t('Tréning')}</h3>
       <p className="nums text-[15px] text-muted">
         {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} ·{' '}
@@ -57,7 +57,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
         <Link to={'/history/' + workout.id} className="block min-w-0 flex-1 py-3">
           <p className="nums flex items-baseline gap-2 truncate">
             {no != null && <span className="meta tnum text-accent-text">{fmtNo(no)}</span>}
-            {clientName && <span className="truncate text-sm font-semibold">{clientName}</span>}
+            {clientName && <span className="truncate text-base font-bold text-accent-text">{clientName}</span>}
           </p>
           <h3 className="truncate text-[24px] font-bold uppercase leading-7">{workout.title || t('Tréning')}</h3>
           <p className="nums truncate text-[15px] text-muted">

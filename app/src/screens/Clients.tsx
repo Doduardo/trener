@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarPlus, Plus, Search, Users } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { createClient, foldName, listArchivedClients } from '../data/clients'
 import { byAttention } from '../data/overview'
@@ -13,6 +14,7 @@ import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { ClientForm } from '../ui/ClientForm'
 import { CreditBadge } from '../ui/Credit'
+import { TabPanel, Tabs } from '../ui/Tabs'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
@@ -48,10 +50,15 @@ export function Clients() {
   const [sort, setSort] = useState<Sort>(savedSort)
   const [scheduleFor, setScheduleFor] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [tab, setTab] = useState<'active' | 'archived'>('active')
   const [today] = useState(() => dayOfDate(new Date()))
   const rows = useClientBoard()
   const archived = useLiveQuery(() => listArchivedClients(), [])
 
+  // the tabs appear once someone is archived; without anyone archived there is only the active list
+  const hasArchived = (archived?.length ?? 0) > 0
+  const view = tab === 'archived' && hasArchived ? 'archived' : 'active'
+  const panel = (n: ReactNode) => (hasArchived ? <TabPanel id={view}>{n}</TabPanel> : n)
   const mine = rows?.find((r) => r.client.is_self)
   const others = rows?.filter((r) => !r.client.is_self) ?? []
   const needle = foldName(query)
@@ -80,6 +87,22 @@ export function Clients() {
         </Button>
       </header>
 
+      {hasArchived && (
+        <div>
+          <Tabs
+            label={t('Klienti')}
+            value={view}
+            onChange={setTab}
+            options={[
+              { value: 'active', label: t('Aktívni ({length})', { length: others.length + (mine ? 1 : 0) }) },
+              { value: 'archived', label: t('Archivovaní ({length})', { length: archived?.length ?? 0 }) },
+            ]}
+          />
+        </div>
+      )}
+
+      {view === 'active' && panel(
+        <>
       {others.length >= 6 && (
         <div className="relative mb-3">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
@@ -177,9 +200,11 @@ export function Clients() {
         </section>
       )}
 
-      {archived && archived.length > 0 && (
-        <section className="mt-8" aria-labelledby="arch-title">
-          <h2 id="arch-title" className="meta slash mb-2">{t('Archivovaní ({length})', { length: archived.length })}</h2>
+        </>,
+      )}
+
+      {view === 'archived' && archived && panel(
+        <section aria-label={t('Archivovaní ({length})', { length: archived.length })}>
           <ul className="flex flex-col divide-y divide-border border-y border-border">
             {archived.map((c) => (
               <li key={c.id}>

@@ -363,3 +363,35 @@ test('a payment dated in the past pays for the workouts done since, and the cred
   await expect(page.getByText('Platba pridaná.')).toBeVisible()
   await expect(page.getByText('Zostáva 3 tréningy').first()).toBeVisible() // 100 € = 4 sessions, one already trained
 })
+
+test('archived clients move to their own tab, and come back from it', async ({ page }) => {
+  await page.goto('/#/profile/import')
+  await page.getByLabel('Mená klientov').fill(['Ala Prvá', 'Boris Druhý'].join('\n'))
+  await page.getByRole('button', { name: 'Pridať klientov' }).click()
+  await page.goto('/#/clients')
+  // nobody archived: no tabs
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await page.getByRole('link', { name: /Ala Prvá/ }).first().click()
+  await page.getByRole('button', { name: 'Ďalšie možnosti' }).click()
+  await page.getByRole('button', { name: 'Archivovať klienta' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Archivovať', exact: true }).click()
+  await expect(page.getByRole('tab', { name: /^Aktívni/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('link', { name: /Boris Druhý/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Ala Prvá/ })).toHaveCount(0)
+  await page.getByRole('tab', { name: /^Archivovaní/ }).click()
+  await expect(page.getByRole('link', { name: /Ala Prvá/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Boris Druhý/ })).toHaveCount(0)
+  await expectAccessible(page)
+})
+
+test('sticky headers stay below the iPhone status bar', async ({ page }) => {
+  await page.goto('/#/routines/new')
+  await page.addStyleTag({ content: ':root { --safe-top: 47px !important }' })
+  const top = (sel: string) => page.evaluate((q) => getComputedStyle(document.querySelector(q)!).top, sel)
+  await expect(page.locator('main header.sticky')).toBeVisible()
+  expect(await top('main header.sticky')).toBe('47px')
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  expect(await top('main div.sticky')).toBe('47px')
+})

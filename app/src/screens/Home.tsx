@@ -168,7 +168,7 @@ export function Home() {
               return (
                 <li key={w.id} className="flex items-center gap-2 py-3">
                   <Link to={'/history/' + w.id} className="min-w-0 flex-1">
-                    <p className="nums flex items-baseline gap-2 truncate">{numbers.get(w.id) != null && <span className="meta tnum text-accent-text">{fmtNo(numbers.get(w.id)!)}</span>}{mine && <span className="truncate text-sm font-semibold">{mine}</span>}</p>
+                    <p className="nums flex items-baseline gap-2 truncate">{numbers.get(w.id) != null && <span className="meta tnum text-accent-text">{fmtNo(numbers.get(w.id)!)}</span>}{mine && <span className="truncate text-base font-bold text-accent-text">{mine}</span>}</p>
                     <p className="truncate font-heading text-[22px] font-bold uppercase leading-6">{w.title || t('Tréning')}</p>
                     <p className="nums text-[15px] text-muted">
                       {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}

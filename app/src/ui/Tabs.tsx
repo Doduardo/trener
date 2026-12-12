@@ -8,7 +8,7 @@ export interface TabOption<T extends string> {
 /** Sections of one screen as tabs across the full width. Pair each with a panel from `TabPanel`. */
 export function Tabs<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: TabOption<T>[]; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" aria-label={label} className="flex rounded-md bg-surface-2 p-1">
+    <div role="tablist" aria-label={label} className="flex border-b border-border">
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -29,7 +29,7 @@ export function Tabs<T extends string>({ label, value, options, onChange }: { la
               onChange(next.value)
               document.getElementById('tab-' + next.value)?.focus()
             }}
-            className={['min-h-10 flex-1 rounded-sm px-2 text-sm font-semibold transition', on ? 'bg-surface text-text shadow-card' : 'text-muted'].join(' ')}
+            className={['-mb-px min-h-11 flex-1 border-b-2 px-2 text-sm font-semibold transition', on ? 'border-accent text-text' : 'border-transparent text-muted'].join(' ')}
           >
             {o.label}
           </button>

@@ -9,10 +9,10 @@
 :root {
   color-scheme: dark;
 
-  --bg: #0b0b0c;
-  --surface: #16181c;
-  --surface-2: #1e2126;
-  --border: #272b30;
+  --bg: #16181d;
+  --surface: #1e2127;
+  --surface-2: #292d34;
+  --border: #333840;
   --border-input: #6b737c;
   --text: #f7f7f4;
   --text-muted: #a0a7af;
@@ -125,10 +125,10 @@
    the active item, progress and records. Smaller radii (cards 12, buttons 10, inputs 8). Chosen on top of
    dark or light; the base blocks above are the "lime" palette. */
 :root[data-palette='orange'] {
-  --bg: #101114;
-  --surface: #1d1f23;
-  --surface-2: #26292e;
-  --border: #30343b;
+  --bg: #16181d;
+  --surface: #1e2127;
+  --surface-2: #292d34;
+  --border: #333840;
   --border-input: #6f7683;   /* a field edge needs 3:1 on the surface; the card border is too faint */
   --text: #f5f5f5;
   --text-muted: #b5bac3;
@@ -206,12 +206,14 @@ h1 { text-transform: uppercase; }
 /* FORGE's own marks, small and used where they help */
 /* compact uppercase label for metadata */
 .meta { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); }
+/* the title of a section in a list screen: the same family, larger and in full text colour */
+.meta.slash { font-size: 17px; line-height: 22px; letter-spacing: 0.06em; font-weight: 700; color: var(--text); }
 /* a thin orange line over a heading */
 .rule-top { position: relative; padding-top: 12px; }
 .rule-top::before { content: ''; position: absolute; top: 0; left: 0; width: 28px; height: 2px; background: var(--accent); }
 /* the diagonal of the F: a small slanted bar before a section label */
 .slash { display: inline-flex; align-items: center; gap: 8px; }
-.slash::before { content: ''; width: 5px; height: 12px; background: var(--accent); transform: skewX(-24deg); }
+.slash::before { content: ''; width: 6px; height: 17px; background: var(--accent); transform: skewX(-24deg); }
 /* the cut corner of a main button; focus shows the whole outline */
 .cut { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
 .cut:focus-visible { clip-path: none; }
