@@ -29,13 +29,13 @@ export function ClientRoutines({ clientId }: { clientId: string | null }) {
   if (items === undefined) return null
   if (items.length === 0)
     return (
-      <p className="border-y border-border py-4 text-muted">
+      <p className="rounded-lg bg-surface px-4 py-4 text-muted">
         {clientId == null ? t('Zatiaľ žiadna rutina. Vytvor ju tlačidlom Nová rutina, alebo importuj tréningy v Profile.') : t('Tento klient zatiaľ nemá žiadnu rutinu.')}
       </p>
     )
 
   return (
-    <ul className="flex flex-col divide-y divide-border border-y border-border" aria-label={t('Všetky rutiny')}>
+    <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4" aria-label={t('Všetky rutiny')}>
       {items.map(({ client, r }) => (
         <li key={r.routine.id}>
           <Link to={'/routines/' + r.routine.id} className="flex min-h-16 items-center gap-3 py-3">

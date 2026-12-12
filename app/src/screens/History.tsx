@@ -146,7 +146,7 @@ export function History() {
           ))}
         </div>
       ) : items.length === 0 && (needle !== '' || view === 'calendar') ? (
-        <p className="border-y border-border py-4 text-muted">
+        <p className="rounded-lg bg-surface px-4 py-4 text-muted">
           {needle !== '' ? t('Nič sa nezhoduje s „{query}".', { query }) : picked != null ? t('V tento deň nebol žiadny tréning.') : t('V tomto mesiaci nebol žiadny tréning.')}
         </p>
       ) : items.length === 0 ? (

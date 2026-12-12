@@ -67,7 +67,7 @@ export function Home() {
               <CalendarPlus className="size-4" aria-hidden />{' '}{t('Naplánovať')}</button>
           </div>
           {today.length > 0 ? (
-            <ul className="flex flex-col divide-y divide-border border-y border-border">
+            <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
               {today.map(({ client: c, session: sn }) => (
                 <li key={c.id + sn.plan_id + sn.routine_id}>
                   <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 border-l-2 border-accent py-3 pl-3 text-left">
@@ -85,13 +85,13 @@ export function Home() {
               ))}
             </ul>
           ) : (
-            <p className="border-y border-border py-3 text-sm text-muted">{t('Dnes nie je nič naplánované.')}</p>
+            <p className="rounded-lg bg-surface px-4 py-3 text-sm text-muted">{t('Dnes nie je nič naplánované.')}</p>
           )}
 
           {upcoming && upcoming.length > 0 && (
             <div className="mt-5">
               <h3 className="meta mb-2">{t('Naplánované')}</h3>
-              <ul className="flex flex-col divide-y divide-border border-y border-border">
+              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
                 {upcoming.slice(0, 3).map(({ client: c, session: sn }) => {
                   const label = sn.day - todayDay === 1 ? t('Zajtra') : weekdayShort()[weekdayOfDay(sn.day) - 1] + ' ' + fmtDayMonth(sn.day)
                   const body = (
@@ -135,7 +135,7 @@ export function Home() {
       {overview && overview.attention.length > 0 && (
         <section className="mt-8" aria-labelledby="attention-title">
           <h2 id="attention-title" className="meta slash mb-3">{t('Dať pozor')}</h2>
-          <ul className="flex flex-col divide-y divide-border border-y border-border">
+          <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
             {overview.attention.slice(0, 4).map(({ client, reasons }) => (
               <li key={client.id}>
                 <Link to={'/clients/' + client.id} className="block py-3">
@@ -161,7 +161,7 @@ export function Home() {
             <h2 id="latest-title" className="meta slash">{t('Posledné tréningy')}</h2>
             <Link to="/history" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Celá história')}</Link>
           </div>
-          <ul className="flex flex-col divide-y divide-border border-y border-border">
+          <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
             {latest.map((it) => {
               const w = it.workout
               const mine = coach ? names?.get(w.client_id) : undefined

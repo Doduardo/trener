@@ -19,7 +19,7 @@ export function CoachNumbers() {
   return (
     <section className="mb-6" aria-labelledby="numbers-title">
       <h2 id="numbers-title" className="meta slash mb-3">{t('Čísla')}</h2>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-b border-border pb-5">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 rounded-lg bg-surface p-4">
         <Stat label={t('Tréningov za 7 dní')} value={String(overview.sessions7)} />
         <Stat label={t('Tréningov za 30 dní')} value={String(overview.sessions30)} />
         <Stat label={t('Prijaté za 30 dní')} value={fmtMoney(overview.paid30Cents)} accent />

@@ -153,7 +153,7 @@ export function Clients() {
         />
       )}
 
-      {rows && others.length > 0 && shown.length === 0 && <p className="border-y border-border py-4 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
+      {rows && others.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
       {shown.length > 0 && (
         <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
           {shown.map(({ client, credit, activity, next, reasons }) => (

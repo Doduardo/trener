@@ -30,7 +30,7 @@ export function BulkClientsSection() {
   }
 
   return (
-    <div className="border-t border-border pt-4">
+    <div className="rounded-lg bg-surface p-4">
       <h3 className="mb-1 text-base font-semibold">{t('Pridať viac klientov naraz')}</h3>
       <p className="mb-3 text-sm text-muted">{t('Vlož mená, každé na samostatný riadok. Klient, ktorý už v appke je, sa preskočí.')}</p>
       <TextArea label={t('Mená klientov')} rows={5} value={text} onChange={(e) => { setText(e.target.value); setDone(null) }} />

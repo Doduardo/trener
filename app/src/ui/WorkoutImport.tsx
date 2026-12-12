@@ -103,7 +103,7 @@ export function WorkoutImportSection() {
   const empty = plan != null && plan.add.length === 0
 
   return (
-    <div className="border-t border-border pt-4">
+    <div className="rounded-lg bg-surface p-4">
       <h3 className="mb-1 text-base font-semibold">{t('Import tréningov z CSV')}</h3>
       <p className="mb-3 text-sm text-muted">{t('Do appky vložíš odcvičené tréningy klienta zo súboru CSV, ktorý exportuje aplikácia Hevy. Jeden súbor patrí jednému klientovi. Nič sa neuloží, kým to nepotvrdíš.')}</p>
       <input

@@ -56,7 +56,7 @@ export function AccountSection() {
   return (
     <section className="mb-6" aria-labelledby="account-title">
       <h2 id="account-title" className="sr-only">{t('Účet a synchronizácia')}</h2>
-      <div className="border-t border-border pt-4">
+      <div className="rounded-lg bg-surface p-4">
         <div className="mb-3 flex items-center gap-3">
           <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-accent-soft font-heading text-xl font-bold uppercase text-accent-text">
             {(sync.email ?? '?').charAt(0)}

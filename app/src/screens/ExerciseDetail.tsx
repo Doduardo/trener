@@ -112,7 +112,7 @@ export function ExerciseDetail() {
                 <Record label={t('Tréningov')} value={String(sessions.length)} />
               </dl>
               <h2 className="meta slash mb-2">{t('Vývoj')}</h2>
-              <div className="border-t border-border pt-4">
+              <div className="rounded-lg bg-surface p-4">
                 <LineChart
                   points={chart}
                   format={(v) => (metric === 'weight' ? toDisplay(v, unit) : metric === 'duration' ? fmtSetTime(v) : String(v))}
@@ -132,7 +132,7 @@ export function ExerciseDetail() {
           ) : (
             <ol className="flex flex-col gap-3">
               {[...sessions].reverse().map((s) => (
-                <li key={s.workoutId} className="border-b border-border py-3">
+                <li key={s.workoutId} className="rounded-lg bg-surface px-4 py-3">
                   <p className="font-semibold">{fmtDate(s.at)}</p>
                   {s.title && <p className="text-sm text-muted">{s.title}</p>}
                   <ol className="tnum mt-2 flex flex-col gap-1 text-sm" aria-label={t('Série')}>

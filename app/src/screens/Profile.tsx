@@ -64,14 +64,14 @@ function MyTraining({ coach }: { coach: boolean }) {
     <section className="mb-6" aria-labelledby="mine-title">
       <h2 id="mine-title" className="meta slash mb-3">{t('Môj tréning')}</h2>
       {days.length > 0 && (
-        <dl className="mb-4 grid grid-cols-3 gap-4 border-b border-border pb-4">
+        <dl className="mb-4 grid grid-cols-3 gap-4 rounded-lg bg-surface p-4">
           <Stat label={t('Tento týždeň')} value={String(week)} />
           <Stat label={t('Tento mesiac')} value={String(month)} />
           <Stat label={t('Spolu')} value={String(days.length)} accent />
         </dl>
       )}
       {days.length === 0 ? (
-        <p className="border-y border-border py-4 text-muted">{coach ? t('Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.') : t('Tvoje tréningy sa tu ukážu v kalendári.')}</p>
+        <p className="rounded-lg bg-surface px-4 py-4 text-muted">{coach ? t('Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.') : t('Tvoje tréningy sa tu ukážu v kalendári.')}</p>
       ) : (
         <MonthCalendar
           year={shown.year}
@@ -102,7 +102,7 @@ export function Profile() {
 
       <AccountSection />
 
-      <ul className="mb-8 divide-y divide-border border-y border-border">
+      <ul className="mb-8 divide-y divide-border rounded-lg bg-surface px-4">
         <Row to="/profile/settings" icon={<SlidersHorizontal className="size-5" />} title={t('Nastavenia')} hint={unit + t(' · oddych ') + fmtSetTime(rest)} />
         <Row
           to="/profile/backup"

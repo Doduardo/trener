@@ -12,7 +12,7 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
   const { workout, exercises } = item
   const shown = exercises.slice(0, 4)
   return (
-    <Link to={'/history/' + workout.id} className="block border-b border-border py-3">
+    <Link to={'/history/' + workout.id} className="block rounded-lg bg-surface px-4 py-3">
       {clientName && <p className="mb-0.5 text-base font-bold text-accent-text">{clientName}</p>}
       <h3 className="break-words text-[24px] font-bold uppercase leading-7">{workout.title || t('Tréning')}</h3>
       <p className="nums text-[15px] text-muted">
@@ -52,7 +52,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
   const { workout, exercises } = item
   const no = useWorkoutNumbers().get(workout.id)
   return (
-    <div className="border-b border-border">
+    <div className="border-b border-border last:border-b-0">
       <div className="flex items-stretch">
         <Link to={'/history/' + workout.id} className="block min-w-0 flex-1 py-3">
           <p className="nums flex items-baseline gap-2 truncate">
@@ -126,10 +126,10 @@ export function WorkoutList({
     <>
       {groups.map((g) => (
         <section key={g.month} className="mb-6" aria-labelledby={'m-' + g.month}>
-          <Heading id={'m-' + g.month} className="meta slash mb-1">
+          <Heading id={'m-' + g.month} className="meta slash mb-2">
             {g.month}
           </Heading>
-          <div className="flex flex-col border-t border-border">
+          <div className="flex flex-col rounded-lg bg-surface px-4">
             {g.items.map((it) => (
               <Row key={it.workout.id} item={it} unit={unit} clientName={clientNames?.get(it.workout.client_id)} />
             ))}

@@ -130,7 +130,7 @@ function LedgerRow({ entry, onDelete }: { entry: LedgerEntry; onDelete: (id: str
   const note = entry.kind === 'payment' ? entry.note : ''
   const plus = entry.amountCents > 0
   return (
-    <li className="flex min-h-14 items-center gap-3 border-b border-border py-3">
+    <li className="flex min-h-14 items-center gap-3 py-3">
       <div className="min-w-0 flex-1">
         <p className="truncate text-base font-medium">{label}</p>
         <p className="truncate text-sm text-muted">
@@ -331,7 +331,7 @@ export function ClientDetail() {
       </header>
 
       {client.archived ? (
-        <div className="flex flex-col gap-2 border-y border-border py-3">
+        <div className="flex flex-col gap-2 rounded-lg bg-surface px-4 py-3">
           <p className="text-sm text-muted">{t('Klient je archivovaný. Obnov ho, ak s ním chceš znova trénovať.')}</p>
           <Button variant="secondary" onClick={() => void archiveClient(id, false)}>{t('Obnoviť klienta')}</Button>
         </div>
@@ -352,7 +352,7 @@ export function ClientDetail() {
           {client.notes && (
             <section className="mb-6" aria-labelledby="notes-title">
               <h2 id="notes-title" className="meta slash mb-1">{t('Poznámky')}</h2>
-              <p className="whitespace-pre-wrap border-b border-border py-3">{client.notes}</p>
+              <p className="whitespace-pre-wrap rounded-lg bg-surface px-4 py-3">{client.notes}</p>
             </section>
           )}
           {!client.is_self && showCredit && credit && (
@@ -364,7 +364,7 @@ export function ClientDetail() {
             <section className="mb-6" aria-labelledby="next-title">
               <h2 id="next-title" className="meta slash mb-2">{t('Ďalší tréning')}</h2>
               {next === undefined ? null : next ? (
-                <Link to={'/routines/' + next.routine_id} className="flex min-h-14 items-center gap-3 border-b border-border py-3">
+                <Link to={'/routines/' + next.routine_id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 py-3">
                   <span className="w-20 shrink-0 text-sm font-semibold text-accent-text">
                     {dayLabel(next.day, dayOfDate(new Date()))}
                     {next.time && <span className="block text-sm font-normal text-muted">{next.time}</span>}
@@ -372,7 +372,7 @@ export function ClientDetail() {
                   <span className="min-w-0 truncate text-base font-semibold">{next.routine_name}</span>
                 </Link>
               ) : (
-                <p className="border-y border-border py-4 text-muted">{t('Nič naplánované.')}</p>
+                <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Nič naplánované.')}</p>
               )}
             </section>
           )}
@@ -390,9 +390,9 @@ export function ClientDetail() {
             {recent === undefined ? (
               <div className="h-28 animate-pulse rounded-lg bg-surface-2" aria-busy="true" aria-label={t('Načítavam tréningy')} />
             ) : recent.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
+              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
             ) : (
-              <div className="flex flex-col">
+              <div className="flex flex-col gap-2">
                 {recent.slice(0, 3).map((it) => (
                   <WorkoutCard key={it.workout.id} item={it} unit={unit} />
                 ))}
@@ -416,14 +416,14 @@ export function ClientDetail() {
               )}
             </div>
             {scheduled && scheduled.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ nič naplánované. Vyber rutinu a deň, a tréning sa objaví na obrazovke Tréning v ten deň.')}</p>
+              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ nič naplánované. Vyber rutinu a deň, a tréning sa objaví na obrazovke Tréning v ten deň.')}</p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
                 {scheduled?.map((x) => (
                   <li key={x.plan_id}>
                     <button
                       type="button"
-                      className="flex min-h-14 w-full items-center gap-3 border-b border-border py-3 text-left"
+                      className="flex min-h-14 w-full items-center gap-3 py-3 text-left"
                       onClick={() => setScheduling({ editing: { planId: x.plan_id, clientId: id, routineId: x.routine_id, date: new Date(x.day * 86_400_000).toISOString().slice(0, 10), time: x.time ?? '' } })}
                     >
                       <span className="w-24 shrink-0 text-sm font-semibold text-accent-text">
@@ -441,12 +441,12 @@ export function ClientDetail() {
           <section aria-labelledby="routines-title">
             <h2 id="routines-title" className="meta slash mb-2">{t('Rutiny')}</h2>
             {routines && routines.routines.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadna rutina. Vzniknú pri importe tréningov alebo v záložke Rutiny.')}</p>
+              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadna rutina. Vzniknú pri importe tréningov alebo v záložke Rutiny.')}</p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
                 {routines?.routines.map((r) => (
                   <li key={r.routine.id}>
-                    <Link to={'/routines/' + r.routine.id} className="block min-h-14 border-b border-border py-3">
+                    <Link to={'/routines/' + r.routine.id} className="block min-h-14 py-3">
                       <span className="block break-words font-semibold">{r.routine.name}</span>
                       <span className="block text-sm text-muted">
                         {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
@@ -476,12 +476,12 @@ export function ClientDetail() {
               </p>
             )}
             {programs && programs.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.')}</p>
+              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.')}</p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
                 {programs?.map((p) => (
                   <li key={p.plan.id}>
-                    <Link to={'/plans/' + p.plan.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-border py-3">
+                    <Link to={'/plans/' + p.plan.id} className="flex min-h-14 items-center justify-between gap-3 py-3">
                       <span className="min-w-0">
                         <span className="block truncate text-base font-semibold">{p.plan.name}</span>
                         <span className="block text-sm text-muted">
@@ -503,7 +503,7 @@ export function ClientDetail() {
           {recent === undefined ? (
             <div className="h-28 animate-pulse rounded-lg bg-surface-2" aria-busy="true" aria-label={t('Načítavam históriu')} />
           ) : recent.length === 0 ? (
-            <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
+            <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
           ) : (
             <>
               <WorkoutList items={recent} unit={unit} headingLevel={2} />
@@ -523,9 +523,9 @@ export function ClientDetail() {
           <section className="mt-6" aria-labelledby="ledger-title">
             <h2 id="ledger-title" className="meta slash mb-2">{t('Platby a tréningy')}</h2>
             {ledger && ledger.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadna platba ani odpočítaný tréning.')}</p>
+              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadna platba ani odpočítaný tréning.')}</p>
             ) : (
-              <ul className="flex flex-col gap-2">{ledger?.map((e) => <LedgerRow key={e.kind + e.id} entry={e} onDelete={setToDelete} />)}</ul>
+              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">{ledger?.map((e) => <LedgerRow key={e.kind + e.id} entry={e} onDelete={setToDelete} />)}</ul>
             )}
           </section>
         </TabPanel>

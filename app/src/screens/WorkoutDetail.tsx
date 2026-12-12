@@ -163,7 +163,7 @@ export function WorkoutDetail() {
       </p>
       {w.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{w.notes}</p>}
 
-      <section aria-label={t('Cviky')} className="mt-4 flex flex-col">
+      <section aria-label={t('Cviky')} className="mt-4 flex flex-col rounded-lg bg-surface px-4">
         {d.exercises.map(({ we, exercise, sets }) => {
           const f = fieldsOf(exercise.type)
           let worked = 0

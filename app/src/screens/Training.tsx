@@ -84,7 +84,7 @@ export function Training() {
         </section>
       )}
 
-      <Link to="/exercises" className="mt-8 flex min-h-16 items-center gap-3 border-y border-border py-3">
+      <Link to="/exercises" className="mt-8 flex min-h-16 items-center gap-3 rounded-lg bg-surface px-4 py-3">
         <span className="flex size-6 shrink-0 items-center justify-center text-accent-text" aria-hidden>
           <Dumbbell className="size-5" />
         </span>

@@ -121,7 +121,7 @@ function RestPushField() {
   return (
     <section className="mt-6" aria-labelledby="push-title">
       <h2 id="push-title" className="meta slash mb-2">{t('Upozornenie po prestávke')}</h2>
-      <div className="border-t border-border pt-4">
+      <div className="rounded-lg bg-surface p-4">
         {state === 'needs-install' && <p className="text-sm">{t('Na iPhone najprv pridaj appku na plochu (Zdieľať, Pridať na plochu) a otvor ju odtiaľ. Potom sa tu dá upozornenie zapnúť.')}</p>}
         {state === 'denied' && <p className="text-sm">{t('Upozornenia sú v nastaveniach telefónu pre túto appku zakázané. Povoľ ich tam a vráť sa sem.')}</p>}
         {state === 'off' && (
@@ -166,7 +166,7 @@ export function ProfileSettings() {
       <p className="-mt-2 mb-4 text-sm text-muted">{t('Zmeny sa ukladajú hneď, tlačidlo Uložiť netreba.')}</p>
       <section className="mb-6" aria-labelledby="theme-title">
         <h2 id="theme-title" className="meta slash mb-2">{t('Vzhľad')}</h2>
-        <div className="border-t border-border pt-4">
+        <div className="rounded-lg bg-surface p-4">
           <SegmentedControl<Theme>
             label={t('Vzhľad aplikácie')}
             value={theme}
@@ -185,7 +185,7 @@ export function ProfileSettings() {
 
       <section className="mb-6" aria-labelledby="palette-title">
         <h2 id="palette-title" className="meta slash mb-2">{t('Farebná schéma')}</h2>
-        <div className="border-t border-border pt-4">
+        <div className="rounded-lg bg-surface p-4">
           <SegmentedControl<Palette>
             label={t('Farebná schéma')}
             value={palette}
@@ -204,7 +204,7 @@ export function ProfileSettings() {
 
       <section className="mb-6" aria-labelledby="role-title">
         <h2 id="role-title" className="meta slash mb-2">{t('Typ účtu')}</h2>
-        <div className="border-t border-border pt-4">
+        <div className="rounded-lg bg-surface p-4">
           <SegmentedControl<Role>
             label={t('Typ účtu')}
             value={role ?? 'coach'}
@@ -224,7 +224,7 @@ export function ProfileSettings() {
 
       <section className="mb-6" aria-labelledby="lang-title">
         <h2 id="lang-title" className="meta slash mb-2">{t('Jazyk')}</h2>
-        <div className="border-t border-border pt-4">
+        <div className="rounded-lg bg-surface p-4">
           <SegmentedControl<Lang>
             label={t('Jazyk aplikácie')}
             value={lang}
@@ -243,7 +243,7 @@ export function ProfileSettings() {
 
       <section className="mb-6" aria-labelledby="units-title">
         <h2 id="units-title" className="meta slash mb-2">{t('Jednotky')}</h2>
-        <div className="border-t border-border pt-4">
+        <div className="rounded-lg bg-surface p-4">
           <p className="mb-2 text-sm font-medium">{t('Váha')}</p>
           <SegmentedControl<Unit>
             label={t('Jednotka váhy')}
@@ -260,7 +260,7 @@ export function ProfileSettings() {
 
       <section aria-labelledby="rest-title">
         <h2 id="rest-title" className="meta slash mb-2">{t('Tréning')}</h2>
-        <div className="flex flex-col gap-4 border-t border-border pt-4">
+        <div className="flex flex-col gap-4 rounded-lg bg-surface p-4">
           <RestField seconds={rest} onSaved={saved} />
           <div className="flex flex-col gap-4">
             <CoachField onSaved={saved} />
@@ -297,7 +297,7 @@ export function ProfileImport() {
 
 function AccountLine({ a, children }: { a: AccountRow; children: ReactNode }) {
   return (
-    <li className="flex flex-col gap-2 border-b border-border py-3">
+    <li className="flex flex-col gap-2 py-3">
       <div className="min-w-0">
         <p className="break-all font-semibold">{a.email || t('Bez e-mailu')}</p>
         <p className="text-sm text-muted">{t('Registrácia {when}', { when: fmtAgo(Date.parse(a.created_at)) })}</p>
@@ -320,7 +320,7 @@ export function ProfileApproval() {
   if (ap.admin === false) {
     return (
       <SubPage title={t('Schvaľovanie registrácií')}>
-        <p className="border-y border-border py-4 text-muted">{t('Túto stránku vidí len hlavný administrátor.')}</p>
+        <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Túto stránku vidí len hlavný administrátor.')}</p>
       </SubPage>
     )
   }
@@ -335,7 +335,7 @@ export function ProfileApproval() {
   }
   return (
     <SubPage title={t('Schvaľovanie registrácií')}>
-      <section className="mb-6 border-t border-border pt-4">
+      <section className="mb-6 rounded-lg bg-surface p-4">
         <label className="flex min-h-11 items-center gap-3">
           <input
             type="checkbox"
@@ -365,9 +365,9 @@ export function ProfileApproval() {
 
       <h2 className="meta slash mb-2">{t('Čakajú na schválenie')} ({pending.length})</h2>
       {pending.length === 0 ? (
-        <p className="mb-6 border-y border-border py-4 text-muted">{ap.admin == null ? t('Načítavam…') : t('Nikto nečaká.')}</p>
+        <p className="mb-6 rounded-lg bg-surface px-4 py-4 text-muted">{ap.admin == null ? t('Načítavam…') : t('Nikto nečaká.')}</p>
       ) : (
-        <ul className="mb-6 flex flex-col gap-2">
+        <ul className="mb-6 flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
           {pending.map((a) => (
             <AccountLine key={a.user_id} a={a}>
               <Button className="flex-1" loading={busy === a.user_id} aria-label={t('Schváliť ') + a.email} onClick={() => void act(a.user_id, () => decideAccount(a.user_id, 'approved'))}>{t('Schváliť')}</Button>
@@ -380,7 +380,7 @@ export function ProfileApproval() {
       {approved.length > 0 && (
         <>
           <h2 className="meta slash mb-2">{t('Majú prístup')} ({approved.length})</h2>
-          <ul className="mb-6 flex flex-col gap-2">
+          <ul className="mb-6 flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
             {approved.map((a) => (
               <AccountLine key={a.user_id} a={a}>
                 {a.user_id === ap.me ? (
@@ -397,7 +397,7 @@ export function ProfileApproval() {
       {rejected.length > 0 && (
         <>
           <h2 className="meta slash mb-2">{t('Zamietnuté')} ({rejected.length})</h2>
-          <ul className="mb-6 flex flex-col gap-2">
+          <ul className="mb-6 flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
             {rejected.map((a) => (
               <AccountLine key={a.user_id} a={a}>
                 <Button variant="secondary" loading={busy === a.user_id} aria-label={t('Schváliť ') + a.email} onClick={() => void act(a.user_id, () => decideAccount(a.user_id, 'approved'))}>{t('Schváliť')}</Button>

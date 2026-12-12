@@ -194,13 +194,13 @@ export function PlanEditor() {
 
       <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-muted">{t('Týždne')}</h2>
       {routines.length === 0 && (
-        <p className="mb-3 border-y border-border py-3 text-sm text-muted">{t('{p0} Vytvor ju v časti Rutiny (v hornej lište prepni na tohto klienta) alebo skopíruj existujúcu.', { p0: client.is_self ? t('Zatiaľ nemáš žiadnu rutinu.') : t('{name} zatiaľ nemá žiadnu rutinu.', { name: client.name }) })}</p>
+        <p className="mb-3 rounded-lg bg-surface px-4 py-3 text-sm text-muted">{t('{p0} Vytvor ju v časti Rutiny (v hornej lište prepni na tohto klienta) alebo skopíruj existujúcu.', { p0: client.is_self ? t('Zatiaľ nemáš žiadnu rutinu.') : t('{name} zatiaľ nemá žiadnu rutinu.', { name: client.name }) })}</p>
       )}
       <ol className="flex flex-col gap-3">
         {Array.from({ length: weeks }, (_, w) => w + 1).map((week) => {
           const first = startDay == null ? null : dayOfItem({ start_date: start }, { week, weekday: 1 })
           return (
-            <li key={week} className="border-b border-border py-3">
+            <li key={week} className="rounded-lg bg-surface px-4 py-3">
               <div className="mb-1 flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-baseline gap-2">
                   <h3 className="font-semibold">{t('Týždeň {week}', { week })}</h3>
