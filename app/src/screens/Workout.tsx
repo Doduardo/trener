@@ -10,6 +10,7 @@ import { allowExtraWeight } from '../data/exercises'
 import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkout, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
+import { exerciseImages } from '../data/exerciseImages'
 import { fmtSet, fmtSetTime, fmtVolume, parseSetTime } from '../lib/format'
 import { Button } from '../ui/Button'
 import { ActiveWorkoutBanner, BottomSheet, EmptyState, Toast } from '../ui/Chrome'
@@ -152,6 +153,7 @@ type Sheet =
   | { kind: 'exercise'; weId: string; name: string }
   | { kind: 'rest'; weId: string; name: string }
   | { kind: 'note'; weId: string; name: string }
+  | { kind: 'picture'; name: string; image: string }
   | { kind: 'reorder' }
   | { kind: 'superset'; weId: string; name: string }
   | { kind: 'discard' }
@@ -254,6 +256,8 @@ export function WorkoutScreen() {
               note={ae.we.notes || undefined}
               unit={unit}
               onAddSet={() => void addSet(ae.we.id)}
+              imageName={ae.exercise.name}
+              onPicture={() => setSheet({ kind: 'picture', name: exName(ae.exercise.name), image: ae.exercise.name })}
               onNote={() => setSheet({ kind: 'note', weId: ae.we.id, name: exName(ae.exercise.name) })}
               superset={ae.we.superset_group != null ? t('Superset {letter}', { letter: String.fromCharCode(65 + Math.max(0, supersets.indexOf(ae.we.superset_group))) }) : undefined}
               rest={{ label: restLabel(ae.we.rest_seconds, defaultRest), time: ae.we.rest_seconds === 0 ? null : fmtSetTime(ae.we.rest_seconds ?? defaultRest), onClick: () => setSheet({ kind: 'rest', weId: ae.we.id, name: exName(ae.exercise.name) }) }}
@@ -352,6 +356,16 @@ export function WorkoutScreen() {
             </ul>
           )
         })()}
+      </BottomSheet>
+
+      <BottomSheet open={sheet?.kind === 'picture'} onClose={() => setSheet(null)} title={sheet?.kind === 'picture' ? sheet.name : ''}>
+        {sheet?.kind === 'picture' && (
+          <div className="grid grid-cols-2 gap-2">
+            {(exerciseImages(sheet.image) ?? []).map((src) => (
+              <img key={src} src={src} alt="" className="w-full rounded-md bg-white" />
+            ))}
+          </div>
+        )}
       </BottomSheet>
 
       <BottomSheet open={sheet?.kind === 'note'} onClose={() => setSheet(null)} title={sheet?.kind === 'note' ? sheet.name : ''}>

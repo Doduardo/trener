@@ -43,7 +43,7 @@ export function RoutineView() {
     if (!r) return null
     const exercises = await loadExercises(r.exercises.map((e) => e.exercise_id))
     const client = (await listClients(true)).find((c) => c.id === r.client_id)
-    return { routine: r, names: new Map(exercises.map((e) => [e.id, exName(e.name)])), muscles: new Map(exercises.map((e) => [e.id, e.muscle_primary])), client }
+    return { routine: r, names: new Map(exercises.map((e) => [e.id, exName(e.name)])), muscles: new Map(exercises.map((e) => [e.id, e.muscle_primary])), rawNames: new Map(exercises.map((e) => [e.id, e.name])), client }
   }, [id])
 
   const back = (
@@ -68,7 +68,7 @@ export function RoutineView() {
       </main>
     )
 
-  const { routine, names, muscles, client } = data
+  const { routine, names, muscles, rawNames, client } = data
   const sets = routine.exercises.reduce((n, e) => n + e.sets.length, 0)
   return (
     <main className="pt-2">
@@ -102,7 +102,7 @@ export function RoutineView() {
         {routine.exercises.map((e, i) => (
           <li key={i} className="rounded-lg bg-surface p-3 shadow-card">
             <div className="flex items-center gap-3">
-              <MuscleIcon muscle={muscles.get(e.exercise_id) ?? ''} className="size-10" />
+              <MuscleIcon muscle={muscles.get(e.exercise_id) ?? ''} name={rawNames.get(e.exercise_id)} className="size-10" />
               <h2 className="min-w-0 break-words text-base font-semibold">{names.get(e.exercise_id) ?? t('Cvik')}</h2>
             </div>
             {e.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{e.notes}</p>}

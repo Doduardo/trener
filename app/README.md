@@ -110,6 +110,10 @@ How it works: when a rest starts, the phone writes an alarm (the end time plus 3
 then and sends the notification only if the alarm is still there. Skipping or changing the rest removes or moves the alarm,
 and an app that is open at the end of the rest removes it too, so you are not told twice.
 
+## Exercise pictures
+
+The starter exercises have two pictures each (start and end of the movement) in `public/exercises/`, 79 exercises, about 1.5 MB scaled down. They come from the free [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which declares itself public domain (Unlicense); we rely on that declaration and did not check where the original photos came from. Exercises are matched by the starter name in `src/data/exerciseImages.ts`, so custom or renamed exercises show the muscle figure. The pictures are fetched when first shown and kept for offline use (runtime cache in `vite.config.ts`).
+
 ## Import of workouts from CSV
 
 Profile, section Import: one CSV file (the export of the Hevy app) belongs to one client. The screen shows a preview

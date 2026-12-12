@@ -227,3 +227,15 @@ test('exercise menu: reorder, replace, superset, note; and the name list follows
   await page.getByRole('button', { name: 'Nahradiť', exact: true }).click()
   await expect.poll(names).toEqual(['Kliky', 'Drep s činkou'])
 })
+
+test('an exercise with a picture shows it on its card, and a tap shows both frames; others keep the muscle figure', async ({ page }) => {
+  await startWith(page, /Drep s činkou/, 'drep s činkou')
+  const card = page.locator('section').filter({ hasText: 'Drep s činkou' }).first()
+  const thumb = card.locator('img[src*="Barbell_Squat-0.webp"]')
+  await expect(thumb).toBeVisible()
+  await expect.poll(() => thumb.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+  await card.getByRole('button', { name: /^Ukázať cvik/ }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.locator('img')).toHaveCount(2)
+  await expect.poll(() => sheet.locator('img').last().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+})

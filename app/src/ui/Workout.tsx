@@ -6,6 +6,7 @@ import { NumberInput } from './Inputs'
 import type { Draft } from './Inputs'
 import { fmtSetTime } from '../lib/format'
 import { decimalMark, t } from '../i18n'
+import { exerciseImages } from '../data/exerciseImages'
 import { MuscleIcon } from './MuscleIcon'
 
 export function Badge({
@@ -306,6 +307,8 @@ export function ExerciseCard({
   rest,
   onNote,
   superset,
+  imageName,
+  onPicture,
 }: {
   name: string
   muscle?: string
@@ -322,12 +325,21 @@ export function ExerciseCard({
   onNote?: () => void
   /** The name of the superset this exercise is in, for example "Superset A". */
   superset?: string
+  /** The stored name of the exercise, to look up its picture, and what a tap on the picture does. */
+  imageName?: string
+  onPicture?: () => void
 }) {
   return (
     <section className={['rounded-lg bg-surface p-4 shadow-card', superset ? 'border-l-4 border-accent' : ''].join(' ')}>
       <header className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
-          {muscle && <MuscleIcon muscle={muscle} className="size-11" />}
+          {muscle && (onPicture && exerciseImages(imageName) ? (
+            <button type="button" onClick={onPicture} aria-label={t('Ukázať cvik, ') + name} className="shrink-0 rounded-md">
+              <MuscleIcon muscle={muscle} name={imageName} className="size-11" />
+            </button>
+          ) : (
+            <MuscleIcon muscle={muscle} name={imageName} className="size-11" />
+          ))}
           <div className="min-w-0">
             <h3 className="break-words text-lg font-semibold leading-6">{name}</h3>
             {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">{superset}</p>}

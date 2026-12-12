@@ -62,8 +62,9 @@ export function ExerciseBrowser({
       <header className="mb-3 flex items-center justify-between">
         <h1 className="text-xl font-bold">{title}</h1>
         <div className="flex items-center gap-1">
-          <Button variant="secondary" onClick={() => setForm({ mode: 'new', name: '' })}>
-            <Plus className="size-4" aria-hidden />{' '}{t('Vlastný')}</Button>
+          <Button variant="secondary" size="icon" aria-label={t('Vlastný')} title={t('Vlastný')} onClick={() => setForm({ mode: 'new', name: '' })}>
+            <Plus className="size-5" aria-hidden />
+          </Button>
           {onCancel && (
             <Button variant="ghost" onClick={onCancel}>{t('Zrušiť')}</Button>
           )}
@@ -118,7 +119,7 @@ export function ExerciseBrowser({
             const on = selected.includes(e.id)
             const body = (
               <>
-                <MuscleIcon muscle={e.muscle_primary} />
+                <MuscleIcon muscle={e.muscle_primary} name={e.name} />
                 <span className="min-w-0 flex-1 text-left">
                   <span className="block break-words text-base font-medium">{exName(e.name)}</span>
                   <span className="block text-sm text-muted">

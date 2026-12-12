@@ -33,6 +33,7 @@ const part: Part = {
     'Svetlý': 'Light',
     'Podľa telefónu': 'Match phone',
     'Farebná schéma': 'Color scheme',
+    'Ukázať cvik, ': 'Show exercise, ',
     'Limetka': 'Lime',
     'Oranžová': 'Orange',
     'Oranžová (Molten Orange) má grafitové plochy a oranžový akcent. Funguje v tmavom aj svetlom vzhľade.': 'Orange (Molten Orange) has graphite surfaces and an orange accent. It works in both dark and light appearance.',

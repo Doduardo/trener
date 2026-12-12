@@ -2,7 +2,7 @@ import type { ExerciseType } from './types'
 
 // The starter exercise list is written fresh: a name, a main muscle and the
 // equipment. Nothing (no names list, text, image or video) is taken from any
-// other app.
+// other app. The pictures (see exerciseImages.ts) come from a public-domain dataset.
 
 export const MUSCLES = [
   'Prsia',

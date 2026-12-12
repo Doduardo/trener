@@ -261,7 +261,7 @@ export function RoutineEditor() {
           return (
             <article key={x.key} className="rounded-lg bg-surface p-3 shadow-card">
               <div className="mb-2 flex items-start gap-1">
-                <MuscleIcon muscle={x.exercise.muscle_primary} className="size-10" />
+                <MuscleIcon muscle={x.exercise.muscle_primary} name={x.exercise.name} className="size-10" />
                 <h3 className="min-w-0 flex-1 break-words py-2 text-base font-semibold">{exName(x.exercise.name)}</h3>
                 <button type="button" aria-label={t('Posunúť nahor: ') + exName(x.exercise.name)} disabled={i === 0} onClick={() => move(i, -1)} className="flex size-11 items-center justify-center rounded-md text-muted disabled:opacity-30">
                   <ArrowUp className="size-5" aria-hidden />
