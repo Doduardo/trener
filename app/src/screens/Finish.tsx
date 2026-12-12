@@ -11,7 +11,7 @@ import { t } from '../i18n'
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-surface p-3 shadow-card">
+    <div className="border-t border-border pt-4">
       <dt className="text-xs font-medium text-muted">{label}</dt>
       <dd className="tnum text-lg font-semibold">{value}</dd>
     </div>
@@ -90,8 +90,8 @@ export function Finish() {
         const after = credit.balanceCents - (charge ? credit.priceCents : 0)
         const left = Math.max(0, Math.floor(after / credit.priceCents))
         return (
-          <section aria-labelledby="charge-title" className="mb-4 rounded-lg bg-surface p-3 shadow-card">
-            <h2 id="charge-title" className="text-sm font-semibold uppercase tracking-wide text-muted">{t('Kredit klienta')}</h2>
+          <section aria-labelledby="charge-title" className="mb-4 border-t border-border pt-4">
+            <h2 id="charge-title" className="meta slash">{t('Kredit klienta')}</h2>
             <label className="mt-2 flex min-h-11 items-center gap-3">
               <input type="checkbox" checked={charge} onChange={(e) => setCharge(e.target.checked)} className="size-5 accent-[var(--accent)]" />
               <span>{t('Odpočítať tréning ({fmtMoney})', { fmtMoney: fmtMoney(credit.priceCents) })}</span>

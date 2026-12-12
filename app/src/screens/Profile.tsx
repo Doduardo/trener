@@ -71,7 +71,7 @@ function MyTraining({ coach }: { coach: boolean }) {
         </dl>
       )}
       {days.length === 0 ? (
-        <p className="rounded-lg bg-surface p-4 text-muted shadow-card">{coach ? t('Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.') : t('Tvoje tréningy sa tu ukážu v kalendári.')}</p>
+        <p className="border-y border-border py-4 text-muted">{coach ? t('Tvoje vlastné tréningy sa tu ukážu v kalendári. Klientov tréningy nájdeš v Histórii.') : t('Tvoje tréningy sa tu ukážu v kalendári.')}</p>
       ) : (
         <MonthCalendar
           year={shown.year}

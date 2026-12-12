@@ -65,8 +65,8 @@ export function SideSummary() {
   )
   return (
     <aside aria-label={t('Súhrn')} className="no-print sticky top-6 hidden w-[300px] shrink-0 self-start xl:block">
-      <div className="rounded-lg bg-surface p-4 shadow-card">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{coach ? t('Teraz otvorené') : t('Môj tréning')}</p>
+      <div className="border-t border-border pt-4">
+        <p className="meta slash">{coach ? t('Teraz otvorené') : t('Môj tréning')}</p>
         {coach && <p className="mt-1 text-lg font-semibold">{client ? clientName(client) : '…'}</p>}
         <dl className={['mt-4 grid gap-3 text-center', coach ? 'grid-cols-2' : 'grid-cols-1'].join(' ')}>
           <div className="rounded-md bg-surface-2 py-2">
@@ -85,8 +85,8 @@ export function SideSummary() {
         </Link>
       </div>
       {numbers?.latest && (
-        <div className="mt-4 rounded-lg bg-surface p-4 shadow-card">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Posledná aktivita')}</p>
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="meta slash">{t('Posledná aktivita')}</p>
           <Link to={`/history/${numbers.latest.workout.id}`} className="mt-1 block rounded-md hover:text-accent-text">
             <span className="block font-semibold">{numbers.latest.workout.title || t('Tréning')}</span>
             <span className="block text-sm text-muted">{fmtDate(numbers.latest.workout.started_at)}</span>

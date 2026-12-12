@@ -120,8 +120,8 @@ function RestPushField() {
 
   return (
     <section className="mt-6" aria-labelledby="push-title">
-      <h2 id="push-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Upozornenie po prestávke')}</h2>
-      <div className="rounded-lg bg-surface p-3 shadow-card">
+      <h2 id="push-title" className="meta slash mb-2">{t('Upozornenie po prestávke')}</h2>
+      <div className="border-t border-border pt-4">
         {state === 'needs-install' && <p className="text-sm">{t('Na iPhone najprv pridaj appku na plochu (Zdieľať, Pridať na plochu) a otvor ju odtiaľ. Potom sa tu dá upozornenie zapnúť.')}</p>}
         {state === 'denied' && <p className="text-sm">{t('Upozornenia sú v nastaveniach telefónu pre túto appku zakázané. Povoľ ich tam a vráť sa sem.')}</p>}
         {state === 'off' && (
@@ -165,8 +165,8 @@ export function ProfileSettings() {
     <SubPage title={t('Nastavenia')}>
       <p className="-mt-2 mb-4 text-sm text-muted">{t('Zmeny sa ukladajú hneď, tlačidlo Uložiť netreba.')}</p>
       <section className="mb-6" aria-labelledby="theme-title">
-        <h2 id="theme-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Vzhľad')}</h2>
-        <div className="rounded-lg bg-surface p-3 shadow-card">
+        <h2 id="theme-title" className="meta slash mb-2">{t('Vzhľad')}</h2>
+        <div className="border-t border-border pt-4">
           <SegmentedControl<Theme>
             label={t('Vzhľad aplikácie')}
             value={theme}
@@ -184,8 +184,8 @@ export function ProfileSettings() {
       </section>
 
       <section className="mb-6" aria-labelledby="palette-title">
-        <h2 id="palette-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Farebná schéma')}</h2>
-        <div className="rounded-lg bg-surface p-3 shadow-card">
+        <h2 id="palette-title" className="meta slash mb-2">{t('Farebná schéma')}</h2>
+        <div className="border-t border-border pt-4">
           <SegmentedControl<Palette>
             label={t('Farebná schéma')}
             value={palette}
@@ -203,8 +203,8 @@ export function ProfileSettings() {
       </section>
 
       <section className="mb-6" aria-labelledby="role-title">
-        <h2 id="role-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Typ účtu')}</h2>
-        <div className="rounded-lg bg-surface p-3 shadow-card">
+        <h2 id="role-title" className="meta slash mb-2">{t('Typ účtu')}</h2>
+        <div className="border-t border-border pt-4">
           <SegmentedControl<Role>
             label={t('Typ účtu')}
             value={role ?? 'coach'}
@@ -223,8 +223,8 @@ export function ProfileSettings() {
       </section>
 
       <section className="mb-6" aria-labelledby="lang-title">
-        <h2 id="lang-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Jazyk')}</h2>
-        <div className="rounded-lg bg-surface p-3 shadow-card">
+        <h2 id="lang-title" className="meta slash mb-2">{t('Jazyk')}</h2>
+        <div className="border-t border-border pt-4">
           <SegmentedControl<Lang>
             label={t('Jazyk aplikácie')}
             value={lang}
@@ -242,8 +242,8 @@ export function ProfileSettings() {
       </section>
 
       <section className="mb-6" aria-labelledby="units-title">
-        <h2 id="units-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Jednotky')}</h2>
-        <div className="rounded-lg bg-surface p-3 shadow-card">
+        <h2 id="units-title" className="meta slash mb-2">{t('Jednotky')}</h2>
+        <div className="border-t border-border pt-4">
           <p className="mb-2 text-sm font-medium">{t('Váha')}</p>
           <SegmentedControl<Unit>
             label={t('Jednotka váhy')}
@@ -259,10 +259,10 @@ export function ProfileSettings() {
       </section>
 
       <section aria-labelledby="rest-title">
-        <h2 id="rest-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Tréning')}</h2>
-        <div className="rounded-lg bg-surface p-3 shadow-card">
+        <h2 id="rest-title" className="meta slash mb-2">{t('Tréning')}</h2>
+        <div className="flex flex-col gap-4 border-t border-border pt-4">
           <RestField seconds={rest} onSaved={saved} />
-          <div className="mt-3">
+          <div className="flex flex-col gap-4">
             <CoachField onSaved={saved} />
             <GymField onSaved={saved} setting="gym_name" label={t('Názov fitka')} autoComplete="off" helper={t('Nepovinné, napríklad ZAUKO GYM. Pridá sa ako miesto v Google Kalendári, pred adresu.')} />
             <GymField onSaved={saved} setting="gym_address" label={t('Adresa fitka')} autoComplete="street-address" helper={t('Nepovinné. Názov a adresa spolu tvoria miesto udalosti v Google Kalendári.')} />
@@ -297,7 +297,7 @@ export function ProfileImport() {
 
 function AccountLine({ a, children }: { a: AccountRow; children: ReactNode }) {
   return (
-    <li className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
+    <li className="flex flex-col gap-2 border-b border-border py-3">
       <div className="min-w-0">
         <p className="break-all font-semibold">{a.email || t('Bez e-mailu')}</p>
         <p className="text-sm text-muted">{t('Registrácia {when}', { when: fmtAgo(Date.parse(a.created_at)) })}</p>
@@ -320,7 +320,7 @@ export function ProfileApproval() {
   if (ap.admin === false) {
     return (
       <SubPage title={t('Schvaľovanie registrácií')}>
-        <p className="rounded-lg bg-surface p-4 text-muted shadow-card">{t('Túto stránku vidí len hlavný administrátor.')}</p>
+        <p className="border-y border-border py-4 text-muted">{t('Túto stránku vidí len hlavný administrátor.')}</p>
       </SubPage>
     )
   }
@@ -335,7 +335,7 @@ export function ProfileApproval() {
   }
   return (
     <SubPage title={t('Schvaľovanie registrácií')}>
-      <section className="mb-6 rounded-lg bg-surface p-3 shadow-card">
+      <section className="mb-6 border-t border-border pt-4">
         <label className="flex min-h-11 items-center gap-3">
           <input
             type="checkbox"
@@ -363,9 +363,9 @@ export function ProfileApproval() {
 
       {problem && <p role="alert" className="mb-3 text-sm text-danger-text">{t('Nepodarilo sa. Skontroluj pripojenie a skús to znova.')}</p>}
 
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Čakajú na schválenie')} ({pending.length})</h2>
+      <h2 className="meta slash mb-2">{t('Čakajú na schválenie')} ({pending.length})</h2>
       {pending.length === 0 ? (
-        <p className="mb-6 rounded-lg bg-surface p-4 text-muted shadow-card">{ap.admin == null ? t('Načítavam…') : t('Nikto nečaká.')}</p>
+        <p className="mb-6 border-y border-border py-4 text-muted">{ap.admin == null ? t('Načítavam…') : t('Nikto nečaká.')}</p>
       ) : (
         <ul className="mb-6 flex flex-col gap-2">
           {pending.map((a) => (
@@ -379,7 +379,7 @@ export function ProfileApproval() {
 
       {approved.length > 0 && (
         <>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Majú prístup')} ({approved.length})</h2>
+          <h2 className="meta slash mb-2">{t('Majú prístup')} ({approved.length})</h2>
           <ul className="mb-6 flex flex-col gap-2">
             {approved.map((a) => (
               <AccountLine key={a.user_id} a={a}>
@@ -396,7 +396,7 @@ export function ProfileApproval() {
 
       {rejected.length > 0 && (
         <>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Zamietnuté')} ({rejected.length})</h2>
+          <h2 className="meta slash mb-2">{t('Zamietnuté')} ({rejected.length})</h2>
           <ul className="mb-6 flex flex-col gap-2">
             {rejected.map((a) => (
               <AccountLine key={a.user_id} a={a}>

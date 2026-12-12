@@ -132,7 +132,7 @@ function Paper({ report, unit, coach, sections }: { report: Report; unit: Unit; 
   return (
     <div className="paper rounded-lg p-4 shadow-card" aria-label={t('Náhľad reportu')}>
       <header className="mb-4 border-b border-border pb-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Report tréningov')}</p>
+        <p className="meta slash">{t('Report tréningov')}</p>
         <h2 className="break-words text-2xl font-bold">{report.client.is_self ? t('Môj tréning') : report.client.name}</h2>
         <p className="tnum text-sm">
           {longDate.format(report.from)} – {longDate.format(report.to)}
@@ -221,7 +221,7 @@ export function ClientReport() {
         </Link>
         <h1 className="mb-3 text-xl font-bold">{t('Report')}</h1>
 
-        <div className="mb-4 flex flex-col gap-3 rounded-lg bg-surface p-3 shadow-card">
+        <div className="mb-4 flex flex-col gap-3 border-t border-border pt-4">
           <SelectField
             label={t('Obdobie')}
             value={preset}

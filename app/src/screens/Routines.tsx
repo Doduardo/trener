@@ -34,7 +34,7 @@ function preview(s: RoutineSummary): string {
 
 function RoutineCard({ item, onMenu }: { item: RoutineSummary; onMenu: () => void }) {
   return (
-    <article className="rounded-lg bg-surface p-3 shadow-card">
+    <article className="border-b border-border py-3">
       <div className="flex items-start justify-between gap-2">
         <Link to={'/routines/' + item.routine.id} className="min-w-0 flex-1 py-1">
           <h3 className="break-words text-base font-semibold">{item.routine.name}</h3>
@@ -229,13 +229,13 @@ export function Routines() {
                     <MoreHorizontal className="size-5" aria-hidden />
                   </button>
                 </div>
-                {items.length === 0 ? <p className="rounded-lg bg-surface p-3 text-sm text-muted shadow-card">{t('Priečinok je prázdny. Rutinu do neho presunieš v jej úprave.')}</p> : list(items)}
+                {items.length === 0 ? <p className="border-y border-border py-3 text-sm text-muted">{t('Priečinok je prázdny. Rutinu do neho presunieš v jej úprave.')}</p> : list(items)}
               </section>
             )
           })}
           {loose.length > 0 && (
             <section aria-label={data.folders.length > 0 ? t('Rutiny bez priečinka') : t('Rutiny')}>
-              {data.folders.length > 0 && <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Bez priečinka')}</h2>}
+              {data.folders.length > 0 && <h2 className="meta slash mb-2">{t('Bez priečinka')}</h2>}
               {list(loose)}
             </section>
           )}

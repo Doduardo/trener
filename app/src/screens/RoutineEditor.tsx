@@ -260,7 +260,7 @@ export function RoutineEditor() {
         {items.map((x, i) => {
           const f = fieldsOf(x.exercise.type)
           return (
-            <article key={x.key} className="rounded-lg bg-surface p-3 shadow-card">
+            <article key={x.key} className="border-b border-border py-3">
               <div className="mb-2 flex items-start gap-1">
                 <MuscleIcon muscle={x.exercise.muscle_primary} name={baseName(x.exercise)} className="size-10" />
                 <h3 className="min-w-0 flex-1 break-words py-2 text-base font-semibold">{exName(x.exercise.name)}</h3>

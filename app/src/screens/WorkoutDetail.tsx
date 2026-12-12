@@ -147,7 +147,7 @@ export function WorkoutDetail() {
         <Button variant="ghost" size="icon" aria-label={t('Späť na históriu')} onClick={() => navigate('/history')}>
           <ChevronLeft className="size-6" aria-hidden />
         </Button>
-        <h1 className="min-w-0 flex-1 break-words text-xl font-bold">{w.title || t('Tréning')}</h1>
+        <h1 className="min-w-0 flex-1 break-words text-[34px] font-bold uppercase leading-9">{w.title || t('Tréning')}</h1>
         <Button variant="secondary" size="icon" aria-label={t('Upraviť tréning')} onClick={() => setSheet('edit')}>
           <Pencil className="size-5" aria-hidden />
         </Button>
@@ -163,15 +163,15 @@ export function WorkoutDetail() {
       </p>
       {w.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{w.notes}</p>}
 
-      <section aria-label={t('Cviky')} className="mt-4 flex flex-col gap-3">
+      <section aria-label={t('Cviky')} className="mt-4 flex flex-col">
         {d.exercises.map(({ we, exercise, sets }) => {
           const f = fieldsOf(exercise.type)
           let worked = 0
           return (
-            <article key={we.id} className="rounded-lg bg-surface p-3 shadow-card">
+            <article key={we.id} className="border-b border-border py-3">
               <div className="flex items-center gap-3">
                 <MuscleIcon muscle={exercise.muscle_primary} name={baseName(exercise)} className="size-10" />
-                <h2 className="min-w-0 break-words text-base font-semibold">{exName(exercise.name)}</h2>
+                <h2 className="min-w-0 break-words text-[24px] font-bold uppercase leading-7">{exName(exercise.name)}</h2>
               </div>
               {we.notes && <p className="whitespace-pre-wrap break-words text-sm text-muted">{we.notes}</p>}
               <ul className="mt-2 flex flex-col">
@@ -213,14 +213,14 @@ export function WorkoutDetail() {
       )}
       <div className="mt-6 flex flex-col gap-2">
         {existingRoutine ? (
-          <Link to={'/routines/' + existingRoutine.id} className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-md bg-surface-2 px-6 text-base font-semibold text-text">
+          <Link to={'/routines/' + existingRoutine.id} className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-md border border-border-input px-6 text-base font-semibold text-text">
             <ClipboardList className="size-4" aria-hidden /> {t('Rutina: {name}', { name: existingRoutine.name })}
           </Link>
         ) : existingRoutine === undefined ? null : (
           <Button variant="secondary" size="lg" onClick={() => void asRoutine()}>
             <ClipboardList className="size-4" aria-hidden />{' '}{t('Uložiť ako rutinu')}</Button>
         )}
-        <Button variant="danger" size="lg" onClick={() => setSheet('delete')}>{t('Zmazať tréning')}</Button>
+        <Button variant="ghost" size="lg" className="!text-danger-text" onClick={() => setSheet('delete')}>{t('Zmazať tréning')}</Button>
       </div>
 
       <BottomSheet open={sheet === 'edit'} onClose={close} title={t('Upraviť tréning')}>

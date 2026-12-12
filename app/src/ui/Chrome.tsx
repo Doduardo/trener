@@ -109,7 +109,7 @@ export function ActiveWorkoutBanner({ client, elapsed }: { client: string; elaps
 
 export function EmptyState({ icon, text, action }: { icon: ReactNode; text: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg bg-surface p-8 text-center shadow-card">
+    <div className="flex flex-col items-center gap-3 border-y border-border py-8 text-center">
       <div className="text-muted" aria-hidden>
         {icon}
       </div>

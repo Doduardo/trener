@@ -13,7 +13,7 @@ type Theme = 'system' | 'light' | 'dark'
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-8">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">{title}</h2>
+      <h2 className="meta slash mb-3">{title}</h2>
       <div className="flex flex-col gap-3">{children}</div>
     </section>
   )

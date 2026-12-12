@@ -6,7 +6,7 @@ type Size = 'md' | 'lg' | 'icon'
 
 const variants: Record<Variant, string> = {
   primary: 'bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-hover',
-  secondary: 'bg-surface-2 text-text',
+  secondary: 'border border-border-input bg-transparent text-text',
   ghost: 'bg-transparent text-accent-text',
   danger: 'bg-danger text-on-danger',
 }

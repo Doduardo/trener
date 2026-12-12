@@ -31,7 +31,7 @@ function why(e: unknown): string {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-lg bg-surface p-3 shadow-card">
+    <div className="border-t border-border pt-4">
       <h3 className="mb-2 text-base font-semibold">{title}</h3>
       {children}
     </div>

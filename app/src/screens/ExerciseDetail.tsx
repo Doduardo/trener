@@ -102,7 +102,7 @@ export function ExerciseDetail() {
             <p className="rounded-md bg-surface-2 p-4 text-sm text-muted">{t('S týmto cvikom ešte nie je žiadny dokončený tréning.')}</p>
           ) : (
             <>
-              <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Rekordy')}</h2>
+              <h2 className="meta slash mb-2">{t('Rekordy')}</h2>
               <dl className="mb-4 grid grid-cols-2 gap-2">
                 {f.weight && rec.bestWeightKg != null && <Record label={t('Najvyššia váha')} value={fmtVolume(rec.bestWeightKg, unit)} />}
                 {f.weight && rec.bestE1rmKg != null && <Record label={t('Odhad 1RM')} value={fmtVolume(rec.bestE1rmKg, unit)} />}
@@ -111,8 +111,8 @@ export function ExerciseDetail() {
                 {f.weight && rec.bestVolumeKg != null && <Record label={t('Najväčší objem')} value={fmtVolume(rec.bestVolumeKg, unit)} />}
                 <Record label={t('Tréningov')} value={String(sessions.length)} />
               </dl>
-              <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Vývoj')}</h2>
-              <div className="rounded-lg bg-surface p-3 shadow-card">
+              <h2 className="meta slash mb-2">{t('Vývoj')}</h2>
+              <div className="border-t border-border pt-4">
                 <LineChart
                   points={chart}
                   format={(v) => (metric === 'weight' ? toDisplay(v, unit) : metric === 'duration' ? fmtSetTime(v) : String(v))}
@@ -132,7 +132,7 @@ export function ExerciseDetail() {
           ) : (
             <ol className="flex flex-col gap-3">
               {[...sessions].reverse().map((s) => (
-                <li key={s.workoutId} className="rounded-lg bg-surface p-3 shadow-card">
+                <li key={s.workoutId} className="border-b border-border py-3">
                   <p className="font-semibold">{fmtDate(s.at)}</p>
                   {s.title && <p className="text-sm text-muted">{s.title}</p>}
                   <ol className="tnum mt-2 flex flex-col gap-1 text-sm" aria-label={t('Série')}>

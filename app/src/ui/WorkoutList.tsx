@@ -12,9 +12,9 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
   const { workout, exercises } = item
   const shown = exercises.slice(0, 4)
   return (
-    <Link to={'/history/' + workout.id} className="block rounded-lg bg-surface p-4 shadow-card">
-      {clientName && <p className="mb-0.5 text-sm font-semibold text-accent-text">{clientName}</p>}
-      <h3 className="break-words text-base font-semibold">{workout.title || t('Tréning')}</h3>
+    <Link to={'/history/' + workout.id} className="block border-b border-border py-3">
+      {clientName && <p className="mb-0.5 text-sm font-semibold">{clientName}</p>}
+      <h3 className="break-words text-[24px] font-bold uppercase leading-7">{workout.title || t('Tréning')}</h3>
       <p className="nums text-[15px] text-muted">
         {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} ·{' '}
         {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
