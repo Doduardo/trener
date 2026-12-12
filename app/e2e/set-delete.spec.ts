@@ -161,7 +161,7 @@ test('every exercise has its own rest: a chip under the name, a wheel with off, 
 
   // off: no rest timer after the next set
   await pick('Vypnutý')
-  await expect(chip).toContainText('vypnutý')
+  await expect(chip).toHaveAccessibleName(/vypnutý/)
   await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
   await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
   await page.getByRole('textbox', { name: /^Váha, Séria 2/ }).first().fill('60')

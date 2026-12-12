@@ -75,8 +75,9 @@ export function Clients() {
     <main className="pt-4">
       <header className="mb-4 flex items-center justify-between gap-2">
         <h1 className="text-[34px] font-bold leading-10">{t('Klienti')}</h1>
-        <Button size="md" onClick={() => setAdding(true)}>
-          <Plus className="size-4" aria-hidden />{' '}{t('Pridať')}</Button>
+        <Button size="icon" aria-label={t('Pridať')} title={t('Pridať')} onClick={() => setAdding(true)}>
+          <Plus className="size-5" aria-hidden />
+        </Button>
       </header>
 
       {others.length >= 6 && (

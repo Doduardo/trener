@@ -183,9 +183,11 @@ export function Home() {
                       aria-label={t('Zopakovať tento tréning')}
                       disabled={starter.busy}
                       onClick={() => void starter.repeat(w.client_id, w.id)}
-                      className="flex min-h-12 shrink-0 items-center gap-2 rounded-md bg-surface-2 px-4 text-sm font-semibold disabled:opacity-50"
+                      title={t('Zopakovať tento tréning')}
+                      className="flex size-12 shrink-0 items-center justify-center rounded-md bg-surface-2 disabled:opacity-50"
                     >
-                      <RotateCcw className="size-4" aria-hidden />{' '}{t('Zopakovať')}</button>
+                      <RotateCcw className="size-5" aria-hidden />
+                    </button>
                   )}
                 </li>
               )

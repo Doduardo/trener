@@ -256,7 +256,7 @@ export function WorkoutScreen() {
               onAddSet={() => void addSet(ae.we.id)}
               onNote={() => setSheet({ kind: 'note', weId: ae.we.id, name: exName(ae.exercise.name) })}
               superset={ae.we.superset_group != null ? t('Superset {letter}', { letter: String.fromCharCode(65 + Math.max(0, supersets.indexOf(ae.we.superset_group))) }) : undefined}
-              rest={{ label: restLabel(ae.we.rest_seconds, defaultRest), onClick: () => setSheet({ kind: 'rest', weId: ae.we.id, name: exName(ae.exercise.name) }) }}
+              rest={{ label: restLabel(ae.we.rest_seconds, defaultRest), time: ae.we.rest_seconds === 0 ? null : fmtSetTime(ae.we.rest_seconds ?? defaultRest), onClick: () => setSheet({ kind: 'rest', weId: ae.we.id, name: exName(ae.exercise.name) }) }}
               onMenu={() => setSheet({ kind: 'exercise', weId: ae.we.id, name: exName(ae.exercise.name) })}
             >
               {ae.sets.map((set, i) => (

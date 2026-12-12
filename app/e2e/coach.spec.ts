@@ -212,6 +212,7 @@ test('two tabs share the same data', async ({ page, context }) => {
 })
 
 test('accessibility scan of the screens that need data', async ({ page }) => {
+  test.setTimeout(90_000) // a dozen scans: slow when the whole suite runs at once
   await addClient(page, 'Skener Test')
   await pay(page, '60')
   await expectAccessible(page) // client page

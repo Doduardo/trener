@@ -50,9 +50,12 @@ export function RoutineView() {
     <button
       type="button"
       onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/'))}
-      className="inline-flex min-h-11 items-center gap-1 text-accent-text"
+      aria-label={t('Späť')}
+      title={t('Späť')}
+      className="inline-flex size-11 items-center justify-center text-accent-text"
     >
-      <ChevronLeft className="size-4" aria-hidden />{' '}{t('Späť')}</button>
+      <ChevronLeft className="size-6" aria-hidden />
+    </button>
   )
 
   if (data === undefined) return <main className="pt-2">{back}</main>
@@ -87,9 +90,12 @@ export function RoutineView() {
           <Play className="size-5" aria-hidden />{' '}{t('Spustiť tréning')}</Button>
         <Link
           to={'/routines/' + routine.id + '/edit'}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-surface-2 px-4 font-semibold"
+          aria-label={t('Upraviť')}
+          title={t('Upraviť')}
+          className="flex size-[52px] items-center justify-center rounded-md bg-surface-2"
         >
-          <Pencil className="size-4" aria-hidden />{' '}{t('Upraviť')}</Link>
+          <Pencil className="size-5" aria-hidden />
+        </Link>
       </div>
 
       <ol className="mt-6 flex flex-col gap-3" aria-label={t('Cviky v rutine')}>

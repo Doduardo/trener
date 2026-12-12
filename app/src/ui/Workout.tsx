@@ -1,4 +1,4 @@
-import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, StickyNote, Timer, Trash2, Trophy } from 'lucide-react'
+import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, StickyNote, Timer, TimerOff, Trash2, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './Button'
@@ -317,7 +317,7 @@ export function ExerciseCard({
   onAddSet?: () => void
   onMenu?: () => void
   /** The rest chip under the name: what it says, and what happens on a tap. */
-  rest?: { label: string; onClick: () => void }
+  rest?: { label: string; time: string | null; onClick: () => void }
   /** Opens the note of this exercise. */
   onNote?: () => void
   /** The name of the superset this exercise is in, for example "Superset A". */
@@ -345,15 +345,14 @@ export function ExerciseCard({
       {(rest || onNote) && (
         <div className="mb-4 flex flex-wrap gap-2">
           {rest && (
-            <button type="button" onClick={rest.onClick} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold text-text">
-              <Timer className="size-4" aria-hidden />
-              {rest.label}
+            <button type="button" onClick={rest.onClick} aria-label={rest.label} title={rest.label} className="tnum inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold text-text">
+              {rest.time == null ? <TimerOff className="size-5" aria-hidden /> : <Timer className="size-5" aria-hidden />}
+              {rest.time}
             </button>
           )}
           {onNote && (
-            <button type="button" onClick={onNote} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold text-text">
-              <StickyNote className="size-4" aria-hidden />
-              {t('Poznámka')}
+            <button type="button" onClick={onNote} aria-label={t('Poznámka')} title={t('Poznámka')} className={['inline-flex size-11 items-center justify-center rounded-md bg-surface-2', note ? 'text-accent-text' : 'text-text'].join(' ')}>
+              <StickyNote className="size-5" aria-hidden />
             </button>
           )}
         </div>

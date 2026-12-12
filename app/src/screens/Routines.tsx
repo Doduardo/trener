@@ -193,8 +193,9 @@ export function Routines() {
           <Button variant="secondary" size="icon" aria-label={t('Nový priečinok')} onClick={() => setSheet({ kind: 'newFolder' })}>
             <FolderPlus className="size-5" aria-hidden />
           </Button>
-          <Button onClick={() => navigate('/routines/new')}>
-            <Plus className="size-4" aria-hidden />{' '}{t('Nová')}</Button>
+          <Button size="icon" aria-label={t('Nová')} title={t('Nová')} onClick={() => navigate('/routines/new')}>
+            <Plus className="size-5" aria-hidden />
+          </Button>
         </div>
       </header>
       <div className="mb-4">
