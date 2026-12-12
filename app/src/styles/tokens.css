@@ -9,14 +9,14 @@
 :root {
   color-scheme: dark;
 
-  --bg: #16181d;
-  --surface: #1e2127;
-  --surface-2: #292d34;
-  --border: #333840;
-  --border-input: #6b737c;
+  --bg: #171819;
+  --surface: #252629;
+  --surface-2: #34363a;
+  --border: #3d3f44;
+  --border-input: #70747a;
   --text: #f7f7f4;
-  --text-muted: #a0a7af;
-  --text-faint: #9aa1aa;
+  --text-muted: #a9acb2;
+  --text-faint: #9ea1a7;
   --accent: #a3e635;
   --accent-hover: #94d82c;
   --accent-2: #bef264;
@@ -125,14 +125,14 @@
    the active item, progress and records. Smaller radii (cards 12, buttons 10, inputs 8). Chosen on top of
    dark or light; the base blocks above are the "lime" palette. */
 :root[data-palette='orange'] {
-  --bg: #16181d;
-  --surface: #1e2127;
-  --surface-2: #292d34;
-  --border: #333840;
-  --border-input: #6f7683;   /* a field edge needs 3:1 on the surface; the card border is too faint */
+  --bg: #171819;
+  --surface: #252629;
+  --surface-2: #34363a;
+  --border: #3d3f44;
+  --border-input: #70747a;   /* a field edge needs 3:1 on the surface; the card border is too faint */
   --text: #f5f5f5;
-  --text-muted: #b5bac3;
-  --text-faint: #969ba5;
+  --text-muted: #b3b6bc;
+  --text-faint: #9ea1a7;
   --accent: #ff5700;
   --accent-hover: #e64e00;
   --accent-2: #ff854d;

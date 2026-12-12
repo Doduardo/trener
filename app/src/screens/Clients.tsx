@@ -155,7 +155,7 @@ export function Clients() {
 
       {rows && others.length > 0 && shown.length === 0 && <p className="border-y border-border py-4 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
       {shown.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border border-t border-border">
+        <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
           {shown.map(({ client, credit, activity, next, reasons }) => (
             <li key={client.id} className="flex items-stretch">
               <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col justify-center gap-0.5 py-3">
@@ -193,8 +193,8 @@ export function Clients() {
       )}
 
       {mine && (
-        <section aria-label={t('Môj tréning')}>
-          <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 border-y border-border py-3">
+        <section aria-label={t('Môj tréning')} className={shown.length > 0 ? 'mt-3' : ''}>
+          <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface px-4 py-3">
             <span className="min-w-0">
               <span className="block truncate text-base font-semibold">
                 {clientName(mine.client)} <span className="text-sm font-normal text-muted">{t('(tvoj tréning)')}</span>
@@ -212,7 +212,7 @@ export function Clients() {
 
       {view === 'archived' && archived && panel(
         <section aria-label={t('Archivovaní ({length})', { length: archived.length })}>
-          <ul className="flex flex-col divide-y divide-border border-b border-border">
+          <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
             {archived.map((c) => (
               <li key={c.id}>
                 <Link to={'/clients/' + c.id} className="flex min-h-12 items-center py-3 text-muted">

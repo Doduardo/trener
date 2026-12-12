@@ -37,8 +37,8 @@ function readPalette(): Palette {
 let palette: Palette = typeof localStorage === 'undefined' ? 'lime' : readPalette()
 
 const BAR = {
-  lime: { dark: '#16181d', light: '#f2f4f7' },
-  orange: { dark: '#16181d', light: '#f5f5f7' },
+  lime: { dark: '#171819', light: '#f2f4f7' },
+  orange: { dark: '#171819', light: '#f5f5f7' },
 }
 
 /** Put the choice on <html> (the tokens read data-theme) and colour the phone's status bar to match. */
