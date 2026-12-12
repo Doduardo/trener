@@ -25,7 +25,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
   return (
     <nav
       aria-label={t('Hlavná navigácia')}
-      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface lg:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-bg lg:hidden"
       style={{ paddingBottom: 'var(--safe-bottom)' }}
     >
       <ul className="mx-auto flex h-[60px] max-w-[560px] items-stretch">
@@ -38,19 +38,17 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
                 aria-current={on ? 'page' : undefined}
                 onClick={() => onChange(id)}
                 className={[
-                  'group relative flex h-full w-full flex-col items-center justify-center gap-1 text-xs outline-none transition-colors',
-                  on ? 'font-bold text-accent-text' : 'font-medium text-muted hover:text-text focus-visible:text-accent-text',
+                  'group flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] outline-none transition-colors',
+                  on ? 'font-semibold text-accent-text' : 'font-medium text-muted hover:text-text focus-visible:text-accent-text',
                 ].join(' ')}
               >
-                {/* A lime line on the top edge: full for the open tab and for keyboard focus, half-way as a hover hint. */}
-                <span
+                <Icon
+                  className="tab-icon size-6 transition-transform group-active:scale-90"
+                  strokeWidth={on ? 2 : 1.75}
+                  fill={on ? 'currentColor' : 'none'}
+                  fillOpacity={on ? 0.2 : 0}
                   aria-hidden
-                  className={[
-                    '-top-px absolute left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-b-pill bg-accent transition-transform duration-150',
-                    on ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50 group-focus-visible:scale-x-100',
-                  ].join(' ')}
                 />
-                <Icon className="size-6 transition-transform group-active:scale-90" strokeWidth={on ? 2 : 1.75} aria-hidden />
                 {t(label)}
               </button>
             </li>
