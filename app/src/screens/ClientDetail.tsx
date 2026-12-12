@@ -304,11 +304,11 @@ export function ClientDetail() {
   const programs = plans?.filter((p) => !p.plan.single)
   const running = programs?.find((p) => p.status === 'running')
   const showCredit = credit != null && (credit.priceCents > 0 || credit.paidCents > 0 || credit.chargedCents > 0)
-  const iconLink = 'inline-flex size-11 items-center justify-center rounded-md bg-surface-2 text-text'
+  const iconLink = 'inline-flex size-11 items-center justify-center rounded-md border border-border-input bg-transparent text-text'
 
   return (
     <main className="pt-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="mb-4 flex items-center justify-between gap-2">
         <Link to="/clients" className="inline-flex min-h-11 items-center gap-1 text-accent-text">
           <ChevronLeft className="size-4" aria-hidden />{' '}{t('Klienti')}</Link>
         <div className="flex shrink-0 gap-2">
@@ -327,7 +327,7 @@ export function ClientDetail() {
       </div>
       <header className="mb-4">
         <h1 className="break-words text-[38px] font-bold leading-10">{clientName(client)}</h1>
-        <p className="tnum text-sm text-muted">{statsText}</p>
+        <p className="nums text-[15px] text-muted">{statsText}</p>
       </header>
 
       {client.archived ? (
