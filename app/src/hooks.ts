@@ -7,7 +7,7 @@ import type { Unit } from './data/core'
 import { clientBoard, coachOverview, todayForAll, upcomingForAll } from './data/overview'
 import { getAgenda } from './data/plans'
 import { listRoutines } from './data/routines'
-import { getActiveWorkout, startFromWorkout, startWorkout, WorkoutError } from './data/workouts'
+import { getActiveWorkout, startFromWorkout, startWorkout, WorkoutError, workoutNumbers } from './data/workouts'
 import { t } from './i18n'
 
 /** undefined while loading, null when no workout is in progress. */
@@ -148,4 +148,9 @@ export function useCoachOverview() {
 /** Every client with credit, last training, next session and what needs a look. undefined while loading. */
 export function useClientBoard() {
   return useLiveQuery(() => clientBoard(), [])
+}
+
+/** The running number of each finished workout (see workoutNumbers). Empty while loading. */
+export function useWorkoutNumbers(): Map<string, number> {
+  return useLiveQuery(() => workoutNumbers(), [], new Map<string, number>()) as Map<string, number>
 }

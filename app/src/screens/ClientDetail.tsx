@@ -326,7 +326,7 @@ export function ClientDetail() {
         </div>
       </div>
       <header className="mb-4">
-        <h1 className="break-words text-[28px] font-bold leading-9">{clientName(client)}</h1>
+        <h1 className="break-words text-[38px] font-bold leading-10">{clientName(client)}</h1>
         <p className="tnum text-sm text-muted">{statsText}</p>
       </header>
 

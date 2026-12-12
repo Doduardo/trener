@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fieldsOf } from '../data/exercises'
 import type { HistoryItem } from '../data/workouts'
-import { fmtDate, fmtDuration, fmtMonth, fmtSet, fmtTime, fmtVolume, plural } from '../lib/format'
+import { fmtDate, fmtDuration, fmtMonth, fmtNo, fmtSet, fmtTime, fmtVolume, plural } from '../lib/format'
+import { useWorkoutNumbers } from '../hooks'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 
@@ -49,12 +50,16 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
 function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'; clientName?: string }) {
   const [open, setOpen] = useState(false)
   const { workout, exercises } = item
+  const no = useWorkoutNumbers().get(workout.id)
   return (
-    <div className="rounded-lg bg-surface shadow-card">
+    <div className="border-b border-border">
       <div className="flex items-stretch">
-        <Link to={'/history/' + workout.id} className="block min-w-0 flex-1 p-3">
-          {clientName && <p className="truncate text-xs font-semibold text-accent-text">{clientName}</p>}
-          <h3 className="truncate text-base font-semibold">{workout.title || t('Tréning')}</h3>
+        <Link to={'/history/' + workout.id} className="block min-w-0 flex-1 py-3">
+          <p className="meta tnum truncate">
+            {no != null && <span className="text-accent-text">{fmtNo(no)}</span>}
+            {clientName && <span>{no != null ? ' · ' : ''}{clientName}</span>}
+          </p>
+          <h3 className="truncate text-[24px] font-bold uppercase leading-7">{workout.title || t('Tréning')}</h3>
           <p className="tnum truncate text-sm text-muted">
             {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} · {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
           </p>
@@ -74,7 +79,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
         </button>
       </div>
       {open && (
-        <ul className="flex flex-col gap-0.5 border-t border-border px-3 py-2 text-sm">
+        <ul className="flex flex-col gap-0.5 pb-3 text-sm">
           {exercises.map(({ exercise, sets }) => {
             const f = fieldsOf(exercise.type)
             const best = [...sets].sort((a, b) => (b.weight_kg ?? 0) - (a.weight_kg ?? 0) || (b.reps ?? 0) - (a.reps ?? 0) || (b.duration_s ?? 0) - (a.duration_s ?? 0))[0]
@@ -121,10 +126,10 @@ export function WorkoutList({
     <>
       {groups.map((g) => (
         <section key={g.month} className="mb-6" aria-labelledby={'m-' + g.month}>
-          <Heading id={'m-' + g.month} className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+          <Heading id={'m-' + g.month} className="meta slash mb-1">
             {g.month}
           </Heading>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col border-t border-border">
             {g.items.map((it) => (
               <Row key={it.workout.id} item={it} unit={unit} clientName={clientNames?.get(it.workout.client_id)} />
             ))}

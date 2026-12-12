@@ -47,7 +47,7 @@ export function Training() {
 
   return (
     <main className="pt-4">
-      <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Tréning')}</h1>
+      <h1 className="rule-top mb-4 text-[48px] font-bold leading-[48px]">{t('Tréning')}</h1>
 
       {active ? (
         <section className="rounded-lg bg-accent-soft p-4 text-accent-text" aria-label={t('Prebiehajúci tréning')}>

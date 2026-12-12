@@ -223,31 +223,39 @@ export function WorkoutScreen() {
             <ChevronDown className="size-6" aria-hidden />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-semibold leading-5">{workout.title || t('Tréning')}</p>
+            <p className="truncate font-heading text-[22px] font-bold uppercase leading-6">{workout.title || t('Tréning')}</p>
             <p className="truncate text-sm leading-5 text-muted">{client ? clientName(client) : ''}</p>
           </div>
           <Button onClick={() => navigate('/workout/finish')}>{t('Dokončiť')}</Button>
         </div>
-        <dl className="tnum mt-3 grid grid-cols-3 gap-2 text-sm">
+        <dl className="tnum mt-3 grid grid-cols-[1fr_1.3fr_1fr] gap-2">
           <div>
-            <dt className="text-muted">{t('Trvanie')}</dt>
-            <dd className="text-lg font-semibold text-accent-text">
+            <dt className="meta">{t('Trvanie')}</dt>
+            <dd className="text-[34px] font-bold leading-9 text-accent-text">
               <span role="timer" aria-label={t('Uplynutý čas')}>
                 {formatClock((Date.now() - workout.started_at) / 1000)}
               </span>
             </dd>
           </div>
           <div>
-            <dt className="text-muted">{t('Objem')}</dt>
-            <dd className="text-lg font-semibold">{fmtVolume(volumeOf(allSets), unit)}</dd>
+            <dt className="meta">{t('Objem')}</dt>
+            <dd className="text-[34px] font-bold leading-9">{fmtVolume(volumeOf(allSets), unit)}</dd>
           </div>
           <div>
-            <dt className="text-muted">{t('Série')}</dt>
-            <dd className="text-lg font-semibold">
-              {allSets.filter((x) => x.completed).length} / {allSets.length}
+            <dt className="meta">{t('Série')}</dt>
+            <dd className="text-[34px] font-bold leading-9">
+              {allSets.filter((x) => x.completed).length}
+              <span className="text-muted">/{allSets.length}</span>
             </dd>
           </div>
         </dl>
+        {allSets.length > 0 && (
+          <div className="segs mt-3" role="img" aria-label={t('Hotové série: {done} z {total}', { done: allSets.filter((x) => x.completed).length, total: allSets.length })}>
+            {allSets.slice(0, 48).map((x, i) => (
+              <i key={i} className={x.completed ? 'on' : ''} />
+            ))}
+          </div>
+        )}
       </div>
 
       {exercises.length === 0 ? (
@@ -260,10 +268,11 @@ export function WorkoutScreen() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-5">
-          {exercises.map((ae) => (
+        <div className="flex flex-col gap-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
+          {exercises.map((ae, i) => (
             <ExerciseCard
               key={ae.we.id}
+              index={i + 1}
               name={exName(ae.exercise.name)}
               muscle={ae.exercise.muscle_primary}
               usesWeight={fieldsOf(ae.exercise.type).weight}
@@ -296,7 +305,7 @@ export function WorkoutScreen() {
           ))}
           <Link
             to="/exercises"
-            className="flex min-h-[52px] items-center justify-center gap-2 rounded-md bg-surface-2 font-semibold text-text"
+            className="flex min-h-[52px] items-center justify-center gap-2 rounded-md border border-border-input font-semibold text-text"
           >
             <Plus className="size-4" aria-hidden />{' '}{t('Pridať cvik')}</Link>
         </div>

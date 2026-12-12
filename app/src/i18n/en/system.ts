@@ -34,6 +34,7 @@ const part: Part = {
     'Podľa telefónu': 'Match phone',
     'Farebná schéma': 'Color scheme',
     'Skryť tréning': 'Hide workout',
+    'Hotové série: {done} z {total}': 'Sets done: {done} of {total}',
     'Čaká sa na schválenie': 'Waiting for approval',
     'Registrácia zamietnutá': 'Registration declined',
     'Účet {email} musí najprv schváliť administrátor. Keď to urobí, appka sa otvorí sama.': 'The account {email} must first be approved by the administrator. When that happens, the app opens by itself.',

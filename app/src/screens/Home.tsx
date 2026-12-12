@@ -5,8 +5,8 @@ import { Link } from 'react-router-dom'
 import { listClients } from '../data/clients'
 import { dayOfDate, weekdayOfDay } from '../data/plans'
 import { listAllWorkouts } from '../data/workouts'
-import { useActiveWorkout, useCoachOverview, useStartFor, useToday, useUnit, useUpcoming } from '../hooks'
-import { fmtDate, fmtDayMonth, fmtDuration, fmtTime, fmtVolume, plural, weekdayShort } from '../lib/format'
+import { useActiveWorkout, useCoachOverview, useStartFor, useToday, useUnit, useUpcoming, useWorkoutNumbers } from '../hooks'
+import { fmtDate, fmtDayMonth, fmtDuration, fmtNo, fmtTime, fmtVolume, plural, weekdayShort } from '../lib/format'
 import { reasonText, reasonTone } from '../lib/when'
 import { Toast } from '../ui/Chrome'
 import { Logo } from '../ui/Logo'
@@ -28,6 +28,7 @@ export function Home() {
   const today = useToday()
   const latest = useLiveQuery(() => listAllWorkouts(3), [])
   const names = useLiveQuery(async () => new Map((await listClients(true)).map((c) => [c.id, clientName(c)])), [])
+  const numbers = useWorkoutNumbers()
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [todayDay] = useState(() => dayOfDate(new Date()))
@@ -39,15 +40,15 @@ export function Home() {
       <div className="mb-3 lg:hidden">
         <Logo size="sm" />
       </div>
-      <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Prehľad')}</h1>
+      <h1 className="rule-top mb-4 text-[48px] font-bold leading-[48px]">{t('Prehľad')}</h1>
 
       {active && (
-        <section className="mb-6 rounded-lg bg-accent-soft p-4 text-accent-text" aria-label={t('Prebiehajúci tréning')}>
-          <p className="text-lg font-semibold">{t('Tréning prebieha')}</p>
-          <p className="tnum mb-3 text-sm">
+        <section className="mb-8 border-l-2 border-accent pl-4" aria-label={t('Prebiehajúci tréning')}>
+          <p className="meta !text-accent-text">{t('Tréning prebieha')}</p>
+          <p className="tnum mb-3 text-[40px] font-bold leading-10">
             {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length} {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
           </p>
-          <Link to="/workout" className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent">
+          <Link to="/workout" className="cut inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent">
             <Play className="size-4" aria-hidden />{' '}{t('Pokračovať v tréningu')}</Link>
         </section>
       )}
@@ -61,15 +62,15 @@ export function Home() {
       {today && (
         <section aria-labelledby="plan-title">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 id="plan-title" className="text-lg font-bold">{t('Dnes')}</h2>
-            <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-sm font-semibold">
+            <h2 id="plan-title" className="meta slash">{t('Dnes')}</h2>
+            <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-accent-text">
               <CalendarPlus className="size-4" aria-hidden />{' '}{t('Naplánovať')}</button>
           </div>
           {today.length > 0 ? (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col divide-y divide-border border-y border-border">
               {today.map(({ client: c, session: sn }) => (
                 <li key={c.id + sn.plan_id + sn.routine_id}>
-                  <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-lg bg-accent-soft p-3 text-left">
+                  <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 border-l-2 border-accent py-3 pl-3 text-left">
                     <span className="min-w-0">
                       {coach && <span className="block truncate text-sm font-semibold text-accent-text">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>}
                       <span className="block break-words text-base font-semibold">{sn.routine_name}</span>
@@ -84,13 +85,13 @@ export function Home() {
               ))}
             </ul>
           ) : (
-            <p className="rounded-lg bg-surface p-3 text-sm text-muted shadow-card">{t('Dnes nie je nič naplánované.')}</p>
+            <p className="border-y border-border py-3 text-sm text-muted">{t('Dnes nie je nič naplánované.')}</p>
           )}
 
           {upcoming && upcoming.length > 0 && (
             <div className="mt-5">
-              <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t('Naplánované')}</h3>
-              <ul className="flex flex-col gap-2">
+              <h3 className="meta mb-2">{t('Naplánované')}</h3>
+              <ul className="flex flex-col divide-y divide-border border-y border-border">
                 {upcoming.slice(0, 3).map(({ client: c, session: sn }) => {
                   const label = sn.day - todayDay === 1 ? t('Zajtra') : weekdayShort()[weekdayOfDay(sn.day) - 1] + ' ' + fmtDayMonth(sn.day)
                   const body = (
@@ -105,7 +106,7 @@ export function Home() {
                       </span>
                     </>
                   )
-                  const row = 'flex min-h-14 w-full items-center gap-3 rounded-lg bg-surface p-3 text-left shadow-card'
+                  const row = 'flex min-h-14 w-full items-center gap-3 py-3 text-left'
                   return (
                     <li key={sn.plan_id + sn.day + sn.routine_id}>
                       {sn.single ? (
@@ -133,11 +134,11 @@ export function Home() {
 
       {overview && overview.attention.length > 0 && (
         <section className="mt-8" aria-labelledby="attention-title">
-          <h2 id="attention-title" className="mb-2 text-lg font-bold">{t('Dať pozor')}</h2>
-          <ul className="flex flex-col gap-2">
+          <h2 id="attention-title" className="meta slash mb-3">{t('Dať pozor')}</h2>
+          <ul className="flex flex-col divide-y divide-border border-y border-border">
             {overview.attention.slice(0, 4).map(({ client, reasons }) => (
               <li key={client.id}>
-                <Link to={'/clients/' + client.id} className="block rounded-lg bg-surface p-3 shadow-card">
+                <Link to={'/clients/' + client.id} className="block py-3">
                   <span className="block truncate text-base font-semibold">{client.name}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
                     {reasons.map((r) => (
@@ -157,18 +158,18 @@ export function Home() {
       {latest && latest.length > 0 && (
         <section className="mt-8" aria-labelledby="latest-title">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 id="latest-title" className="text-lg font-bold">{t('Posledné tréningy')}</h2>
+            <h2 id="latest-title" className="meta slash">{t('Posledné tréningy')}</h2>
             <Link to="/history" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Celá história')}</Link>
           </div>
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y divide-border border-y border-border">
             {latest.map((it) => {
               const w = it.workout
               const mine = coach ? names?.get(w.client_id) : undefined
               return (
-                <li key={w.id} className="flex items-center gap-2 rounded-lg bg-surface p-3 shadow-card">
+                <li key={w.id} className="flex items-center gap-2 py-3">
                   <Link to={'/history/' + w.id} className="min-w-0 flex-1">
-                    {mine && <p className="truncate text-sm font-semibold text-accent-text">{mine}</p>}
-                    <p className="truncate text-base font-semibold">{w.title || t('Tréning')}</p>
+                    <p className="meta tnum truncate">{numbers.get(w.id) != null && <span className="text-accent-text">{fmtNo(numbers.get(w.id)!)}</span>}{mine && <span> · {mine}</span>}</p>
+                    <p className="truncate font-heading text-[22px] font-bold uppercase leading-6">{w.title || t('Tréning')}</p>
                     <p className="tnum text-sm text-muted">
                       {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
                     </p>
@@ -184,7 +185,7 @@ export function Home() {
                       disabled={starter.busy}
                       onClick={() => void starter.repeat(w.client_id, w.id)}
                       title={t('Zopakovať tento tréning')}
-                      className="flex size-12 shrink-0 items-center justify-center rounded-md bg-surface-2 disabled:opacity-50"
+                      className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-surface-2 disabled:opacity-50"
                     >
                       <RotateCcw className="size-5" aria-hidden />
                     </button>

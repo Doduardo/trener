@@ -707,3 +707,17 @@ export async function deleteWorkout(id: string): Promise<void> {
     await db.workouts.delete(id)
   })
 }
+
+/** The running number of every finished workout within its client's workouts: the first is 1. For "#014" in lists. */
+export async function workoutNumbers(): Promise<Map<string, number>> {
+  const done = await db.workouts.filter((w) => w.status === 'done').toArray()
+  done.sort((a, b) => a.started_at - b.started_at)
+  const count = new Map<string, number>()
+  const out = new Map<string, number>()
+  for (const w of done) {
+    const n = (count.get(w.client_id) ?? 0) + 1
+    count.set(w.client_id, n)
+    out.set(w.id, n)
+  }
+  return out
+}

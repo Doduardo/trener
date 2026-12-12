@@ -91,7 +91,7 @@ function SubPage({ title, children }: { title: string; children: ReactNode }) {
     <main className="pt-2">
       <Link to="/profile" className="inline-flex min-h-11 items-center gap-1 text-accent-text">
         <ChevronLeft className="size-4" aria-hidden />{' '}{t('Profil')}</Link>
-      <h1 className="mb-4 text-[28px] font-bold leading-9">{title}</h1>
+      <h1 className="mb-4 text-[38px] font-bold leading-10">{title}</h1>
       {children}
     </main>
   )

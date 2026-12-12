@@ -1,4 +1,4 @@
-import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, StickyNote, Timer, TimerOff, Trash2, Trophy } from 'lucide-react'
+import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, StickyNote, Timer, TimerOff, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './Button'
@@ -6,6 +6,7 @@ import { NumberInput } from './Inputs'
 import type { Draft } from './Inputs'
 import { fmtSetTime } from '../lib/format'
 import { decimalMark, t } from '../i18n'
+import { muscleLabel } from '../i18n/exercises'
 import { MuscleIcon } from './MuscleIcon'
 
 export function Badge({
@@ -31,8 +32,7 @@ export function Badge({
 
 export function PrBadge() {
   return (
-    <Badge tone="pr">
-      <Trophy className="size-3" aria-hidden />{' '}{t('PR')}</Badge>
+    <span className="pr-tag">{t('PR')}</span>
   )
 }
 
@@ -169,7 +169,7 @@ export function SetRow({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-md">
+    <div className="relative overflow-hidden">
       {onRemove && (
         <button
           type="button"
@@ -201,16 +201,16 @@ export function SetRow({
       }}
       style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'background-color 0.3s' : 'transform 0.18s ease-out, background-color 0.3s', touchAction: onRemove ? 'pan-y' : undefined }}
       className={[
-        'grid min-h-[52px] items-center gap-2 rounded-md px-2',
+        'grid min-h-[52px] items-center gap-2 rounded-none border-l-2 px-2',
         gridCols(usesWeight, !!time),
-        done ? 'bg-success-soft' : '',
+        done ? 'border-accent' : 'border-transparent',
       ].join(' ')}
     >
       <button
         type="button"
         onClick={onMenu}
         aria-label={label + t(', možnosti')}
-        className="tnum flex size-8 items-center justify-center rounded-sm bg-surface-2 text-sm font-semibold text-text"
+        className="tnum flex size-8 items-center justify-center rounded-sm bg-surface-2 text-base font-bold text-text"
       >
         {letter || position}
       </button>
@@ -282,7 +282,7 @@ export function SetRow({
         className={[
           'flex size-11 items-center justify-center rounded-md transition active:scale-90',
           done && popped ? 'flash-ok' : '',
-          done ? 'bg-success text-on-success' : 'bg-surface-2 text-muted',
+          done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted',
         ].join(' ')}
       >
         <Check key={String(done)} className={['size-5', done && popped ? 'pop-in' : ''].join(' ')} aria-hidden />
@@ -313,6 +313,7 @@ export function ExerciseCard({
   superset,
   imageName,
   onDetail,
+  index,
 }: {
   name: string
   muscle?: string
@@ -332,16 +333,19 @@ export function ExerciseCard({
   /** The stored name of the exercise, to look up its picture, and what a tap on the picture or the name does. */
   imageName?: string
   onDetail?: () => void
+  /** The place of the exercise in the workout, shown as 01, 02 ... */
+  index?: number
 }) {
   return (
-    <section className={['rounded-lg bg-surface p-4 shadow-card', superset ? 'border-l-4 border-accent' : ''].join(' ')}>
+    <section className={['border-t border-border pt-5', superset ? 'border-l-2 border-l-accent pl-3' : ''].join(' ')}>
       <header className="mb-3 flex items-center justify-between gap-2">
         {(() => {
           const body = (
             <>
-              {muscle && <MuscleIcon muscle={muscle} name={imageName} className="size-11" />}
+              {muscle && <MuscleIcon muscle={muscle} name={imageName} className="size-10" />}
               <div className="min-w-0">
-                <h3 className="break-words text-lg font-semibold leading-6">{name}</h3>
+                {index != null && <p className="meta tnum">{String(index).padStart(2, '0')} · {muscleLabel(muscle ?? '')}</p>}
+                <h3 className="break-words text-[26px] font-bold uppercase leading-7">{name}</h3>
                 {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">{superset}</p>}
               </div>
             </>
@@ -366,20 +370,20 @@ export function ExerciseCard({
       {(rest || onNote) && (
         <div className="mb-4 flex flex-wrap gap-2">
           {rest && (
-            <button type="button" onClick={rest.onClick} aria-label={rest.label} title={rest.label} className="tnum inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold text-text">
+            <button type="button" onClick={rest.onClick} aria-label={rest.label} title={rest.label} className="tnum inline-flex min-h-11 items-center gap-2 rounded-sm bg-surface-2 px-3 text-base font-bold text-text">
               {rest.time == null ? <TimerOff className="size-5" aria-hidden /> : <Timer className="size-5" aria-hidden />}
               {rest.time}
             </button>
           )}
           {onNote && (
-            <button type="button" onClick={onNote} aria-label={t('Poznámka')} title={t('Poznámka')} className={['inline-flex size-11 items-center justify-center rounded-md bg-surface-2', note ? 'text-accent-text' : 'text-text'].join(' ')}>
+            <button type="button" onClick={onNote} aria-label={t('Poznámka')} title={t('Poznámka')} className={['inline-flex size-11 items-center justify-center rounded-sm bg-surface-2', note ? 'text-accent-text' : 'text-text'].join(' ')}>
               <StickyNote className="size-5" aria-hidden />
             </button>
           )}
         </div>
       )}
       {note && <p className="mb-3 text-sm text-muted">{note}</p>}
-      <div className={['mb-2 grid gap-2 px-2 text-xs font-semibold uppercase tracking-wide text-faint', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
+      <div className={['meta mb-2 grid gap-2 px-2 !text-faint', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>
         <span className="text-center">{t('Minule')}</span>
         {usesWeight && !timed && <span className="text-center">{unit}</span>}
@@ -388,7 +392,7 @@ export function ExerciseCard({
         <span />
       </div>
       <div className="flex flex-col gap-1.5">{children}</div>
-      <Button variant="secondary" className="mt-4 w-full" onClick={onAddSet}>
+      <Button variant="ghost" className="mt-3 w-full !justify-start" onClick={onAddSet}>
         <Plus className="size-4" aria-hidden />{' '}{t('Pridať sériu')}</Button>
     </section>
   )

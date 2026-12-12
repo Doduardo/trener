@@ -43,10 +43,10 @@
   --text-xs: 12px;     --text-xs--line-height: 16px;
   --text-sm: 14px;     --text-sm--line-height: 20px;
   --text-base: 16px;   --text-base--line-height: 24px;
-  --text-lg: 20px;     --text-lg--line-height: 28px;
-  --text-xl: 28px;     --text-xl--line-height: 34px;
+  --text-lg: 22px;     --text-lg--line-height: 28px;
+  --text-xl: 32px;     --text-xl--line-height: 36px;
   --text-display: 40px; --text-display--line-height: 44px;
-  --text-num: 20px;    --text-num--line-height: 24px;
+  --text-num: 24px;    --text-num--line-height: 28px;
   --text-timer: 48px;  --text-timer--line-height: 52px;
 
   --radius-sm: var(--radius-sm);

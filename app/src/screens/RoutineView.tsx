@@ -64,7 +64,7 @@ export function RoutineView() {
     return (
       <main className="pt-2">
         {back}
-        <h1 className="mb-2 text-[28px] font-bold leading-9">{t('Rutina sa nenašla')}</h1>
+        <h1 className="mb-2 text-[38px] font-bold leading-10">{t('Rutina sa nenašla')}</h1>
         <p className="text-muted">{t('Možno bola zmazaná.')}</p>
       </main>
     )
@@ -74,7 +74,7 @@ export function RoutineView() {
   return (
     <main className="pt-2">
       {back}
-      <h1 className="break-words text-[28px] font-bold leading-9">{routine.name}</h1>
+      <h1 className="break-words text-[38px] font-bold leading-10">{routine.name}</h1>
       <p className="mt-1 text-muted">
         {client && !client.is_self ? client.name + ' · ' : ''}
         {routine.exercises.length} {plural(routine.exercises.length, 'cvik', 'cviky', 'cvikov')} · {sets} {plural(sets, 'séria', 'série', 'sérií')}

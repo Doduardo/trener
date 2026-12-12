@@ -5,9 +5,9 @@ import { t } from '../i18n'
 /** One cell of a grouped stat card. `accent` marks the one number that matters most. */
 export function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="bg-surface p-3">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className={['tnum text-2xl font-bold', accent ? 'text-accent-text' : ''].join(' ')}>{value}</dd>
+    <div>
+      <dt className="meta">{label}</dt>
+      <dd className={['tnum text-[40px] font-bold leading-10', accent ? 'text-accent-text' : ''].join(' ')}>{value}</dd>
     </div>
   )
 }

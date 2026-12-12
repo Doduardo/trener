@@ -1,5 +1,6 @@
 import '@fontsource-variable/inter'
-import '@fontsource-variable/space-grotesk'
+import '@fontsource/barlow-condensed/600.css'
+import '@fontsource/barlow-condensed/700.css'
 import '@fontsource/orbitron/800.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

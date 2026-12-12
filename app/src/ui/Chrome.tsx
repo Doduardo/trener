@@ -98,7 +98,7 @@ export function ClientSwitcher({
 /** Always names the client, so a set can never be logged for the wrong person. */
 export function ActiveWorkoutBanner({ client, elapsed }: { client: string; elapsed: string }) {
   return (
-    <div className="flex min-h-11 items-center justify-between gap-2 rounded-md bg-accent-soft px-3 text-sm font-semibold text-accent-text">
+    <div className="flex min-h-11 items-center justify-between gap-2 border-l-2 border-accent bg-surface px-3 text-sm font-semibold">
       <span className="min-w-0 truncate">{t('Tréning: {client}', { client })}</span>
       <span className="tnum" role="timer" aria-label={t('Uplynutý čas')}>
         {elapsed}

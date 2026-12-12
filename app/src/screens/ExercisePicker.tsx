@@ -64,7 +64,7 @@ export function ExerciseBrowser({
   return (
     <main className="pt-4">
       <header className="mb-3 flex items-center justify-between">
-        <h1 className="text-xl font-bold">{title}</h1>
+        <h1 className="text-[38px] font-bold leading-10">{title}</h1>
         <div className="flex items-center gap-1">
           <Button variant="secondary" size="icon" aria-label={t('Vlastný')} title={t('Vlastný')} onClick={() => setForm({ mode: 'new', name: '' })}>
             <Plus className="size-5" aria-hidden />
@@ -94,8 +94,8 @@ export function ExerciseBrowser({
               aria-pressed={on}
               onClick={() => setMuscle(on ? null : m)}
               className={[
-                'min-h-11 shrink-0 rounded-md px-4 text-sm font-medium',
-                on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
+                'min-h-11 shrink-0 rounded-sm border px-4 text-sm font-medium',
+                on ? 'border-accent bg-accent text-on-accent' : 'border-border text-text',
               ].join(' ')}
             >
               {muscleLabel(m)}
@@ -125,7 +125,7 @@ export function ExerciseBrowser({
               <>
                 <MuscleIcon muscle={e.muscle_primary} name={baseName(e)} />
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="block break-words text-base font-medium">{exName(e.name)}</span>
+                  <span className="block break-words text-base font-semibold">{exName(e.name)}</span>
                   <span className="block text-sm text-muted">
                     {muscleLabel(e.muscle_primary)} · {equipLabel(e.equipment)}
                     {fieldsOf(e.type).duration && t(' · na čas')}
@@ -136,7 +136,7 @@ export function ExerciseBrowser({
                   <span
                     aria-hidden
                     className={[
-                      'flex size-7 shrink-0 items-center justify-center rounded-pill border-2',
+                      'flex size-6 shrink-0 items-center justify-center rounded-sm border-2',
                       on ? 'border-accent bg-accent text-on-accent' : 'border-border-input',
                     ].join(' ')}
                   >
@@ -153,12 +153,12 @@ export function ExerciseBrowser({
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => toggle(e.id)}
-                    className={['flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-2', on ? 'bg-accent-soft' : 'bg-surface'].join(' ')}
+                    className={['flex min-h-14 min-w-0 flex-1 items-center gap-3 border-b border-border px-1 py-2', on ? 'bg-accent-soft' : ''].join(' ')}
                   >
                     {body}
                   </button>
                 ) : (
-                  <div className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-md bg-surface px-3 py-2">{body}</div>
+                  <div className="flex min-h-14 min-w-0 flex-1 items-center gap-3 border-b border-border px-1 py-2">{body}</div>
                 )}
                 <button
                   type="button"

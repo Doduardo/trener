@@ -74,7 +74,7 @@ export function Clients() {
   return (
     <main className="pt-4">
       <header className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="text-[34px] font-bold leading-10">{t('Klienti')}</h1>
+        <h1 className="rule-top text-[48px] font-bold leading-[48px]">{t('Klienti')}</h1>
         <Button size="icon" aria-label={t('Pridať')} title={t('Pridať')} onClick={() => setAdding(true)}>
           <Plus className="size-5" aria-hidden />
         </Button>

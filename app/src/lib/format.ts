@@ -123,3 +123,6 @@ export const weekdayShort = (): string[] => (getLang() === 'sk' ? SHORT_SK : SHO
 export const weekdayLong = (): string[] => (getLang() === 'sk' ? WEEKDAYS_SK : WEEKDAYS_EN)
 /** "7. 12." (Slovak) or "07/12" (English) for a calendar day number (days since 1970-01-01). */
 export const fmtDayMonth = (day: number) => dateFormat({ day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(day * 86_400_000)
+
+/** A workout's running number as it is shown: 14 becomes "#014". */
+export const fmtNo = (n: number) => '#' + String(n).padStart(3, '0')

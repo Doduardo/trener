@@ -21,8 +21,8 @@ import { t } from '../i18n'
 function Row({ to, icon, title, hint, warn }: { to: string; icon: ReactNode; title: string; hint: string; warn?: boolean }) {
   return (
     <li>
-      <Link to={to} className="flex min-h-16 items-center gap-3 p-3 transition-colors hover:bg-surface-2 active:bg-surface-2">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-2 text-muted" aria-hidden>
+      <Link to={to} className="flex min-h-16 items-center gap-4 py-3 transition-colors active:bg-surface">
+        <span className="flex size-6 shrink-0 items-center justify-center text-accent-text" aria-hidden>
           {icon}
         </span>
         <span className="min-w-0 flex-1">
@@ -62,9 +62,9 @@ function MyTraining({ coach }: { coach: boolean }) {
   const month = days.filter((d) => d >= monthStart).length
   return (
     <section className="mb-6" aria-labelledby="mine-title">
-      <h2 id="mine-title" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{t('Môj tréning')}</h2>
+      <h2 id="mine-title" className="meta slash mb-3">{t('Môj tréning')}</h2>
       {days.length > 0 && (
-        <dl className="mb-3 grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-border shadow-card">
+        <dl className="mb-4 grid grid-cols-3 gap-4 border-b border-border pb-4">
           <Stat label={t('Tento týždeň')} value={String(week)} />
           <Stat label={t('Tento mesiac')} value={String(month)} />
           <Stat label={t('Spolu')} value={String(days.length)} accent />
@@ -98,11 +98,11 @@ export function Profile() {
   const ap = useApproval()
   return (
     <main className="pt-4">
-      <h1 className="mb-4 text-[34px] font-bold leading-10">{t('Profil')}</h1>
+      <h1 className="rule-top mb-4 text-[48px] font-bold leading-[48px]">{t('Profil')}</h1>
 
       <AccountSection />
 
-      <ul className="mb-6 divide-y divide-border overflow-hidden rounded-lg bg-surface shadow-card">
+      <ul className="mb-8 divide-y divide-border border-y border-border">
         <Row to="/profile/settings" icon={<SlidersHorizontal className="size-5" />} title={t('Nastavenia')} hint={unit + t(' · oddych ') + fmtSetTime(rest)} />
         <Row
           to="/profile/backup"

@@ -84,7 +84,7 @@ export function History() {
   return (
     <main className="pt-4">
       <header className="mb-3 flex items-center justify-between gap-2">
-        <h1 className="text-[34px] font-bold leading-10">{t('História')}</h1>
+        <h1 className="rule-top text-[48px] font-bold leading-[48px]">{t('História')}</h1>
         <div role="group" aria-label={t('Zobrazenie')} className="inline-flex rounded-md bg-surface-2 p-1">
           {([['list', t('Zoznam'), List], ['calendar', t('Kalendár'), CalendarDays]] as const).map(([v, label, Icon]) => (
             <button
