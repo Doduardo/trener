@@ -41,13 +41,20 @@ export function CreditCard({ credit, compact }: { credit: Credit; compact?: bool
   )
 }
 
-/** Short version for lists: the sessions left, or the debt. */
+/** Short version for lists: only the figure (sessions left, or the debt in money); the words are read out and shown on the client's page. */
 export function CreditBadge({ credit }: { credit: Credit }) {
   const tone = toneOf(credit)
   if (tone === 'none') return null
-  const text =
-    credit.balanceCents < 0 ? t('Dlh {amount}', { amount: fmtMoney(-credit.balanceCents) }) : credit.remainingSessions === 0 ? t('Bez kreditu') : fmtSessions(credit.remainingSessions ?? 0)
-  return <span className={['tnum shrink-0 text-lg font-bold leading-6', textTone[tone]].join(' ')}>{text}</span>
+  const owes = credit.balanceCents < 0
+  const sessions = credit.remainingSessions ?? 0
+  const short = owes ? '−' + fmtMoney(-credit.balanceCents) : String(sessions)
+  const full = owes ? t('Dlh {amount}', { amount: fmtMoney(-credit.balanceCents) }) : sessions === 0 ? t('Bez kreditu') : fmtSessions(sessions)
+  return (
+    <span className={['tnum shrink-0 text-xl font-bold leading-6', textTone[tone]].join(' ')}>
+      <span aria-hidden>{short}</span>
+      <span className="sr-only">{full}</span>
+    </span>
+  )
 }
 
 /** The credit on one line, for screens where it should not take room: the balance and what it covers. */
