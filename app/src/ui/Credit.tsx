@@ -10,6 +10,9 @@ function toneOf(c: Credit): Tone {
   return c.remainingSessions <= 1 ? 'low' : 'ok'
 }
 
+/** The small credit tag in lists: coloured words, no box. */
+const textTone: Record<Tone, string> = { ok: 'text-success', low: 'text-warning', owes: 'text-danger-text', none: 'text-text' }
+
 const toneClass: Record<Tone, string> = {
   ok: 'bg-success-soft text-success',
   low: 'bg-warning-soft text-warning',
@@ -44,7 +47,7 @@ export function CreditBadge({ credit }: { credit: Credit }) {
   if (tone === 'none') return null
   const text =
     credit.balanceCents < 0 ? t('Dlh {amount}', { amount: fmtMoney(-credit.balanceCents) }) : credit.remainingSessions === 0 ? t('Bez kreditu') : fmtSessions(credit.remainingSessions ?? 0)
-  return <span className={['tnum shrink-0 rounded-sm px-3 py-1 text-sm font-semibold', toneClass[tone]].join(' ')}>{text}</span>
+  return <span className={['tnum shrink-0 text-lg font-bold leading-6', textTone[tone]].join(' ')}>{text}</span>
 }
 
 /** The credit on one line, for screens where it should not take room: the balance and what it covers. */

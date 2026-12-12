@@ -39,7 +39,7 @@ export function ClientPicker() {
                   c.id === client?.id ? 'bg-accent-soft text-accent-text' : 'bg-surface-2',
                 ].join(' ')}
               >
-                <span className="min-w-0 truncate text-base font-semibold">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>
+                <span className="min-w-0 break-words text-base font-semibold">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>
                 {!c.is_self && <CreditBadge credit={cr} />}
               </button>
             </li>
