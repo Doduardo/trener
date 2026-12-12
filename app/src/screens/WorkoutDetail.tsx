@@ -168,7 +168,7 @@ export function WorkoutDetail() {
           const f = fieldsOf(exercise.type)
           let worked = 0
           return (
-            <article key={we.id} className="border-b border-border py-3">
+            <article key={we.id} className="border-b border-border py-3 last:border-b-0">
               <div className="flex items-center gap-3">
                 <MuscleIcon muscle={exercise.muscle_primary} name={baseName(exercise)} className="size-10" />
                 <h2 className="min-w-0 break-words text-[24px] font-bold uppercase leading-7">{exName(exercise.name)}</h2>

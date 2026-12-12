@@ -181,7 +181,7 @@ export function BackupSection() {
   const stale = !synced && status != null && (status.lastBackupAt == null || Date.now() - status.lastBackupAt > 14 * 86_400_000) && status.changedSince > 0
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-8">
       <div role={stale ? 'alert' : undefined} className={['rounded-lg p-3 text-sm', stale ? 'bg-warning-soft text-text' : 'bg-surface text-muted shadow-card'].join(' ')}>
         {status == null ? (
           t('Načítavam…')

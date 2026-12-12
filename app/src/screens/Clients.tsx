@@ -8,7 +8,7 @@ import { byAttention } from '../data/overview'
 import type { BoardRow } from '../data/overview'
 import { dayOfDate } from '../data/plans'
 import { useClientBoard } from '../hooks'
-import { fmtAgo, plural } from '../lib/format'
+import { fmtAgo, fmtDate, fmtTime, plural, weekdayShort } from '../lib/format'
 import { dayLabel, reasonText, reasonTone } from '../lib/when'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
@@ -21,18 +21,18 @@ import { clientName } from '../i18n/clientName'
 
 type Sort = 'attention' | 'name' | 'recent'
 const SORTS: { value: Sort; label: string }[] = [
+  { value: 'recent', label: 'Naposledy trénoval' },
   { value: 'attention', label: 'Pozornosť' },
   { value: 'name', label: 'Abecedne' },
-  { value: 'recent', label: 'Naposledy trénoval' },
 ]
 const SORT_KEY = 'clients-sort'
 
 function savedSort(): Sort {
   try {
     const v = localStorage.getItem(SORT_KEY)
-    return SORTS.some((s) => s.value === v) ? (v as Sort) : 'attention'
+    return SORTS.some((s) => s.value === v) ? (v as Sort) : 'recent'
   } catch {
-    return 'attention'
+    return 'recent'
   }
 }
 
@@ -40,6 +40,15 @@ const sorters: Record<Sort, (a: BoardRow, b: BoardRow) => number> = {
   attention: byAttention,
   name: (a, b) => a.client.name.localeCompare(b.client.name, 'sk'),
   recent: (a, b) => (b.activity.lastAt ?? 0) - (a.activity.lastAt ?? 0) || a.client.name.localeCompare(b.client.name, 'sk'),
+}
+
+/** The right-hand time of a row, like the phone's call list: the time today, "yesterday", the weekday this week, else the date. */
+function lastLabel(ms: number, today: number): string {
+  const day = dayOfDate(new Date(ms))
+  if (day === today) return fmtTime(ms)
+  if (day === today - 1) return t('Včera')
+  if (today - day < 7) return weekdayShort()[(new Date(ms).getDay() + 6) % 7]
+  return fmtDate(ms).replace(/^\S+\s/, '')
 }
 
 /** S15: every client at a glance: what they have left, what is next, and who needs a look. */
@@ -146,24 +155,22 @@ export function Clients() {
 
       {rows && others.length > 0 && shown.length === 0 && <p className="border-y border-border py-4 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
       {shown.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border border-y border-border">
+        <ul className="flex flex-col divide-y divide-border border-t border-border">
           {shown.map(({ client, credit, activity, next, reasons }) => (
-            <li key={client.id} className="flex items-stretch gap-2">
-              <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col gap-1 py-3">
-                <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 break-words font-heading text-[26px] font-bold uppercase leading-7">{client.name}</span>
+            <li key={client.id} className="flex items-stretch">
+              <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col justify-center gap-0.5 py-3">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className={['min-w-0 break-words text-lg font-semibold leading-6', reasons.length > 0 ? 'text-danger-text' : ''].join(' ')}>{client.name}</span>
+                  <span className="nums shrink-0 text-sm text-muted">{activity.lastAt == null ? '' : lastLabel(activity.lastAt, today)}</span>
+                </span>
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className={['min-w-0 truncate text-sm', next ? 'font-medium text-accent-text' : 'text-muted'].join(' ')}>
+                    {next ? dayLabel(next.day, today) + (next.time ? ' ' + next.time : '') + ' · ' + next.routine_name : activity.lastAt == null ? t('Zatiaľ bez tréningu') : activity.last7 + ' ' + plural(activity.last7, 'tréning', 'tréningy', 'tréningov') + t(' za 7 dní')}
+                  </span>
                   <CreditBadge credit={credit} />
                 </span>
-                <span className={['block truncate text-sm', next ? 'font-medium text-accent-text' : 'text-muted'].join(' ')}>
-                  {next ? dayLabel(next.day, today) + (next.time ? ' ' + next.time : '') + ' · ' + next.routine_name : t('Nič naplánované')}
-                </span>
-                <span className="block text-sm text-muted">
-                  {activity.lastAt == null
-                    ? t('Zatiaľ bez tréningu')
-                    : t('Naposledy {when}', { when: fmtAgo(activity.lastAt) }) + ' · ' + activity.last7 + ' ' + plural(activity.last7, 'tréning', 'tréningy', 'tréningov') + t(' za 7 dní')}
-                </span>
                 {reasons.length > 0 && (
-                  <span className="flex flex-wrap gap-1.5">
+                  <span className="flex flex-wrap gap-1.5 pt-1">
                     {reasons.map((r) => (
                       <span key={r.kind} className={['rounded-sm px-2.5 py-0.5 text-xs font-medium', reasonTone(r)].join(' ')}>
                         {reasonText(r)}
@@ -176,7 +183,7 @@ export function Clients() {
                 type="button"
                 aria-label={t('Naplánovať: ') + client.name}
                 onClick={() => setScheduleFor(client.id)}
-                className="flex w-12 shrink-0 items-center justify-center text-accent-text"
+                className="flex w-11 shrink-0 items-center justify-end text-accent-text"
               >
                 <CalendarPlus className="size-5" aria-hidden />
               </button>
@@ -186,7 +193,7 @@ export function Clients() {
       )}
 
       {mine && (
-        <section className="mt-6" aria-label={t('Môj tréning')}>
+        <section aria-label={t('Môj tréning')}>
           <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 border-y border-border py-3">
             <span className="min-w-0">
               <span className="block truncate text-base font-semibold">
@@ -205,7 +212,7 @@ export function Clients() {
 
       {view === 'archived' && archived && panel(
         <section aria-label={t('Archivovaní ({length})', { length: archived.length })}>
-          <ul className="flex flex-col divide-y divide-border border-y border-border">
+          <ul className="flex flex-col divide-y divide-border border-b border-border">
             {archived.map((c) => (
               <li key={c.id}>
                 <Link to={'/clients/' + c.id} className="flex min-h-12 items-center py-3 text-muted">

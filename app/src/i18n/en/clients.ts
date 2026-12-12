@@ -139,6 +139,7 @@ const part: Part = {
     '(tvoj tréning)': '(your training)',
     'Archivovaní ({length})': 'Archived ({length})',
     'Aktívni ({length})': 'Active ({length})',
+    'Včera': 'Yesterday',
     'Nový klient': 'New client',
     // Home
     'Prebiehajúci tréning': 'Workout in progress',

@@ -101,7 +101,7 @@ export function RoutineView() {
 
       <ol className="mt-6 flex flex-col gap-3" aria-label={t('Cviky v rutine')}>
         {routine.exercises.map((e, i) => (
-          <li key={i} className="border-b border-border py-3">
+          <li key={i} className="border-b border-border py-3 last:border-b-0">
             <div className="flex items-center gap-3">
               <MuscleIcon muscle={muscles.get(e.exercise_id) ?? ''} name={rawNames.get(e.exercise_id)} className="size-10" />
               <h2 className="min-w-0 break-words text-[24px] font-bold uppercase leading-7">{names.get(e.exercise_id) ?? t('Cvik')}</h2>

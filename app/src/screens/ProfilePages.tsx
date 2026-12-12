@@ -287,7 +287,7 @@ export function ProfileImport() {
   const coach = useIsCoach()
   return (
     <SubPage title={t('Import')}>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-8">
         <WorkoutImportSection />
         {coach && <BulkClientsSection />}
       </div>
