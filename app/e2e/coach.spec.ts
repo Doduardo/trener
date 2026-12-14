@@ -119,10 +119,11 @@ test('isolation: a second client sees none of the first client\'s routines, and 
   await addRoutine(page, 'Len pre Cyrila')
   await addClient(page, 'Dana Druhá')
   await switchTo(page) // opens the Training tab on Dana
-  await expect(page.getByRole('button', { name: 'Dana Druhá' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Čie rutiny zobraziť: Dana Druhá' })).toBeVisible()
   await expect(page.getByText('Len pre Cyrila')).toHaveCount(0)
   // everyone together: the routine is there, and says whose it is
-  await page.getByRole('button', { name: 'Všetci' }).click()
+  await page.getByRole('button', { name: /^Čie rutiny zobraziť/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Všetci' }).click()
   await expect(page.getByRole('link', { name: /Cyril Prvý.*Len pre Cyrila/ })).toBeVisible()
 
   // back to the first client: copy the routine to Dana
@@ -256,4 +257,22 @@ test('accessibility scan of the screens that need data', async ({ page }) => {
   await page.getByRole('link', { name: 'Nový plán' }).click()
   await page.waitForTimeout(350)
   await expectAccessible(page) // plan editor
+})
+
+test('with many clients the filter is one row that opens a searchable list', async ({ page }) => {
+  const names = ['Adam Prvý', 'Beáta Druhá', 'Cyril Tretí', 'Dana Štvrtá', 'Emil Piaty', 'Fedor Šiesty', 'Gita Siedma', 'Hugo Ôsmy']
+  for (const n of names) await addClient(page, n)
+  await page.goto('/#/training')
+  const picker = page.getByRole('button', { name: /^Čie rutiny zobraziť/ })
+  await expect(picker).toBeVisible()
+  // chips would run off the screen; one row stays one row
+  expect((await picker.boundingBox())!.height).toBeLessThan(60)
+  await picker.click()
+  const sheet = page.getByRole('dialog', { name: 'Čie rutiny zobraziť' })
+  await sheet.getByRole('searchbox', { name: 'Hľadať klienta' }).fill('osm') // no diacritics needed
+  await expect(sheet.getByRole('button')).toHaveCount(1)
+  await sheet.getByRole('button', { name: 'Hugo Ôsmy' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(picker).toHaveAccessibleName('Čie rutiny zobraziť: Hugo Ôsmy')
+  await expectAccessible(page)
 })

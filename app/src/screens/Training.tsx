@@ -6,7 +6,7 @@ import { ClientError, listClients, setCurrentClient } from '../data/clients'
 import type { Client } from '../data/types'
 import { useActiveWorkout, useStartFor } from '../hooks'
 import { plural } from '../lib/format'
-import { Button } from '../ui/Button'
+import { Button, IconLink } from '../ui/Button'
 import { ClientChoiceSheet } from '../ui/ClientChoiceSheet'
 import { ALL_CLIENTS, ClientFilter, TRAINING_FILTER, useClientFilter } from '../ui/ClientFilter'
 import { ClientRoutines } from '../ui/ClientRoutines'
@@ -73,13 +73,13 @@ export function Training() {
         <section className="mt-8" aria-labelledby="routines-title">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 id="routines-title" className="meta slash">{t('Rutiny')}</h2>
-            <div className="flex items-center gap-1">
-              <Link to="/routines/manage" aria-label={t('Spravovať')} className="inline-flex size-11 items-center justify-center rounded-md text-accent-text transition duration-150 active:scale-[0.97]">
+            <div className="flex items-center gap-2">
+              <IconLink to="/routines/manage" label={t('Spravovať')}>
                 <Settings2 className="size-5" aria-hidden />
-              </Link>
-              <button type="button" aria-label={t('Nová rutina')} onClick={() => ask('routine')} className="inline-flex size-11 items-center justify-center rounded-md border border-border-input transition duration-150 active:scale-[0.97]">
+              </IconLink>
+              <Button variant="secondary" size="icon" aria-label={t('Nová rutina')} onClick={() => ask('routine')}>
                 <ClipboardPlus className="size-5" aria-hidden />
-              </button>
+              </Button>
             </div>
           </div>
           <ClientFilter clients={clients} value={filter} onChange={setFilter} label={t('Čie rutiny zobraziť')} />

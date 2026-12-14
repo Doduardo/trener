@@ -101,19 +101,20 @@ test('History shows every client and can be narrowed to one, and the client page
 
   await page.goto('/#/history')
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Všetci' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Čí tréningy zobraziť: Všetci' })).toBeVisible()
   // four workouts, each card says whose it is
   await expect(page.getByRole('link', { name: /Plán A/ })).toHaveCount(1)
   await expect(page.getByRole('link', { name: /Plán C/ })).toHaveCount(1)
   await expect(page.getByRole('link', { name: /Ala Prvá/ })).toHaveCount(2)
   await expectAccessible(page)
 
-  await page.getByRole('button', { name: 'Boris Druhý' }).click()
+  await page.getByRole('button', { name: /^Čí tréningy zobraziť/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Boris Druhý' }).click()
   await expect(page.getByRole('link', { name: /Plán C/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Plán A/ })).toHaveCount(0)
   // the choice is remembered
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Boris Druhý' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Čí tréningy zobraziť: Boris Druhý' })).toBeVisible()
 
   await page.goto('/#/clients')
   await page.getByRole('link', { name: /Ala Prvá/ }).click()

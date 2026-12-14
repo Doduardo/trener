@@ -24,7 +24,7 @@ import { listWorkouts } from '../data/workouts'
 import { useCredit, useUnit } from '../hooks'
 import { dayLabel } from '../lib/when'
 import { fmtAgo, fmtDate, fmtDayMonth, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput, weekdayShort } from '../lib/format'
-import { Button } from '../ui/Button'
+import { Button, IconLink } from '../ui/Button'
 import { BottomSheet, Toast } from '../ui/Chrome'
 import { ClientForm } from '../ui/ClientForm'
 import { CreditCard, CreditRow } from '../ui/Credit'
@@ -304,7 +304,6 @@ export function ClientDetail() {
   const programs = plans?.filter((p) => !p.plan.single)
   const running = programs?.find((p) => p.status === 'running')
   const showCredit = credit != null && (credit.priceCents > 0 || credit.paidCents > 0 || credit.chargedCents > 0)
-  const iconLink = 'inline-flex size-11 items-center justify-center rounded-md border border-border-input bg-transparent text-text'
 
   return (
     <main className="pt-2">
@@ -312,9 +311,9 @@ export function ClientDetail() {
         <Link to="/clients" className="inline-flex min-h-11 items-center gap-1 text-accent-text">
           <ChevronLeft className="size-4" aria-hidden />{' '}{t('Klienti')}</Link>
         <div className="flex shrink-0 gap-2">
-          <Link to={'/clients/' + id + '/report'} className={iconLink} aria-label={t('Report a tlač do PDF')}>
+          <IconLink to={'/clients/' + id + '/report'} label={t('Report a tlač do PDF')}>
             <FileText className="size-5" aria-hidden />
-          </Link>
+          </IconLink>
           <Button variant="secondary" size="icon" aria-label={t('Upraviť klienta')} onClick={() => setSheet('edit')}>
             <Pencil className="size-5" aria-hidden />
           </Button>

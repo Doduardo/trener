@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react'
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type Size = 'md' | 'lg' | 'icon'
@@ -50,5 +51,18 @@ export function Button({
       {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
       {children}
     </button>
+  )
+}
+
+/** A link that looks exactly like a secondary icon button, for the icon actions in a screen's header. */
+export function IconLink({ to, label, children }: { to: string; label: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      aria-label={label}
+      className={['inline-flex items-center justify-center gap-2 rounded-md font-semibold transition duration-150 active:scale-[0.97] active:brightness-95', variants.secondary, sizes.icon].join(' ')}
+    >
+      {children}
+    </Link>
   )
 }

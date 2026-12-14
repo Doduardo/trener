@@ -9,6 +9,7 @@ import type { HistoryItem } from '../data/workouts'
 import { listAllWorkouts, listWorkouts } from '../data/workouts'
 import { useUnit } from '../hooks'
 import { Button } from '../ui/Button'
+import { ClientFilter } from '../ui/ClientFilter'
 import { EmptyState } from '../ui/Chrome'
 import { firstDayOf, MonthCalendar } from '../ui/MonthCalendar'
 import { WorkoutList } from '../ui/WorkoutList'
@@ -114,24 +115,7 @@ export function History() {
         />
       </div>
 
-      {several && clients && (
-        <div role="group" aria-label={t('Čí tréningy zobraziť')} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {[{ id: ALL, name: t('Všetci') }, ...clients.map((c) => ({ id: c.id, name: clientName(c) }))].map((o) => {
-            const on = o.id === filter
-            return (
-              <button
-                key={o.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => choose(o.id)}
-                className={['min-h-10 shrink-0 rounded-md px-4 text-sm font-semibold', on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
-              >
-                {o.name}
-              </button>
-            )
-          })}
-        </div>
-      )}
+      {several && <ClientFilter clients={clients} value={filter} onChange={choose} label={t('Čí tréningy zobraziť')} />}
 
       {view === 'calendar' && (
         <div className="mb-4">

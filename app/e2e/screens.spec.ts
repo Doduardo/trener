@@ -94,7 +94,7 @@ test('the client list shows the next session and can be ordered; the client page
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Rutiny a tréning' }).click()
   await expect(page.getByRole('heading', { name: 'Tréning', level: 1, exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Zora Prvá' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Čie rutiny zobraziť: Zora Prvá' })).toBeVisible()
 })
 
 test('History: compact rows that open up, search by exercise, and a month calendar', async ({ page }) => {
@@ -181,15 +181,17 @@ test('Training tab: routines of everyone, narrowed to one client with the chips,
   await page.goto('/#/training')
   const list = page.getByRole('list', { name: 'Všetky rutiny' })
   await expect(list.getByRole('link')).toHaveCount(2)
-  const chips = page.getByRole('group', { name: 'Čie rutiny zobraziť' })
-  await chips.getByRole('button', { name: 'Ala Prvá' }).click()
-  await expect(chips.getByRole('button', { name: 'Ala Prvá' })).toHaveAttribute('aria-pressed', 'true')
+  const picker = page.getByRole('button', { name: /^Čie rutiny zobraziť/ })
+  await picker.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Ala Prvá' }).click()
+  await expect(picker).toHaveAccessibleName('Čie rutiny zobraziť: Ala Prvá')
   await expect(list.getByRole('link')).toHaveCount(1)
   await expect(list.getByRole('link', { name: /Tlak 1/ })).toBeVisible()
   await expectAccessible(page)
 
   // with everyone chosen, an empty workout asks whose it is
-  await chips.getByRole('button', { name: 'Všetci' }).click()
+  await picker.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Všetci' }).click()
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /Boris Druhý/ }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()

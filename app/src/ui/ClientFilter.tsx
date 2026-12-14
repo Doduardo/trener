@@ -1,8 +1,10 @@
+import { Check, ChevronDown, Search, Users } from 'lucide-react'
 import { useState } from 'react'
-import { setCurrentClient } from '../data/clients'
+import { foldName, setCurrentClient } from '../data/clients'
 import type { Client } from '../data/types'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
+import { BottomSheet } from './Chrome'
 
 export const ALL_CLIENTS = 'all'
 export const TRAINING_FILTER = 'training-filter'
@@ -45,25 +47,75 @@ export function useClientFilter(storageKey: string, clients: Client[] | undefine
   return [filter, choose]
 }
 
-/** "Everyone" and one chip per client. Shown only when there is more than one client to choose from. */
+/**
+ * "Everyone" or one client, as a single row that opens a list (with a search once the list is long). A row of chips
+ * stops being readable with many clients. Shown only when there is more than one client to choose from.
+ */
 export function ClientFilter({ clients, value, onChange, label }: { clients: Client[] | undefined; value: string; onChange: (id: string) => void; label: string }) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
   if (!clients || clients.length < 2) return null
+  const options = [{ id: ALL_CLIENTS, name: t('Všetci') }, ...clients.map((c) => ({ id: c.id, name: clientName(c) }))]
+  const current = options.find((o) => o.id === value) ?? options[0]
+  const needle = foldName(query)
+  const shown = needle === '' ? options : options.filter((o) => foldName(o.name).includes(needle))
+  function close() {
+    setOpen(false)
+    setQuery('')
+  }
   return (
-    <div role="group" aria-label={label} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-      {[{ id: ALL_CLIENTS, name: t('Všetci') }, ...clients.map((c) => ({ id: c.id, name: clientName(c) }))].map((o) => {
-        const on = o.id === value
-        return (
-          <button
-            key={o.id}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(o.id)}
-            className={['min-h-10 shrink-0 rounded-md px-4 text-sm font-semibold', on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
-          >
-            {o.name}
-          </button>
-        )
-      })}
-    </div>
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={label + ': ' + current.name}
+        onClick={() => setOpen(true)}
+        className="mb-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-md bg-surface-2 px-4 text-left transition duration-150 active:scale-[0.99]"
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <Users className="size-5 shrink-0 text-muted" aria-hidden />
+          <span className="truncate text-base font-semibold">{current.name}</span>
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-muted" aria-hidden />
+      </button>
+      <BottomSheet open={open} onClose={close} title={label}>
+        {clients.length >= 8 && (
+          <div className="relative mb-3">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+            <input
+              type="search"
+              aria-label={t('Hľadať klienta')}
+              placeholder={t('Hľadať klienta')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              autoComplete="off"
+              className="h-11 w-full rounded-sm border border-border-input bg-surface pl-10 pr-4 text-base"
+            />
+          </div>
+        )}
+        <ul className="flex flex-col gap-2">
+          {shown.map((o) => {
+            const on = o.id === current.id
+            return (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    onChange(o.id)
+                    close()
+                  }}
+                  className={['flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-4 text-left text-base font-semibold', on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text'].join(' ')}
+                >
+                  <span className="min-w-0 break-words">{o.name}</span>
+                  {on && <Check className="size-5 shrink-0" aria-hidden />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        {shown.length === 0 && <p className="py-3 text-sm text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
+      </BottomSheet>
+    </>
   )
 }

@@ -45,9 +45,9 @@ export function AccountActions() {
 
   return (
     <>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-2">
         <Button
-          variant="ghost"
+          variant="secondary"
           size="icon"
           aria-label={t('Synchronizovať')}
           aria-busy={sync.syncing || undefined}
@@ -56,7 +56,7 @@ export function AccountActions() {
         >
           <RefreshCw className={['size-5', sync.syncing ? 'animate-spin' : ''].join(' ')} aria-hidden />
         </Button>
-        <Button variant="ghost" size="icon" className="text-muted!" aria-label={t('Odhlásiť sa')} onClick={() => setSheet(true)}>
+        <Button variant="secondary" size="icon" aria-label={t('Odhlásiť sa')} onClick={() => setSheet(true)}>
           <LogOut className="size-5" aria-hidden />
         </Button>
       </div>
