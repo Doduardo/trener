@@ -160,9 +160,9 @@ export function Clients() {
           {shown.map(({ client, credit, activity, next, reasons }) => (
             <li key={client.id} className="flex items-stretch">
               <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col justify-center gap-0.5 py-3">
-                <span className="flex items-baseline justify-between gap-3">
+                <span className="flex items-baseline gap-2">
                   <span className={['min-w-0 break-words text-lg font-semibold leading-6', reasons.length > 0 ? 'text-danger-text' : ''].join(' ')}>{client.name}</span>
-                  <CreditBadge credit={credit} />
+                  <CreditBadge credit={credit} chip />
                 </span>
                 <span className={['nums min-w-0 truncate text-sm', next ? 'font-medium text-accent-text' : 'text-muted'].join(' ')}>
                   {next

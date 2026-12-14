@@ -42,7 +42,7 @@ export function CreditCard({ credit, compact }: { credit: Credit; compact?: bool
 }
 
 /** Short version for lists: only the figure (sessions left, or the debt in money); the words are read out and shown on the client's page. */
-export function CreditBadge({ credit }: { credit: Credit }) {
+export function CreditBadge({ credit, chip }: { credit: Credit; /** A small tinted tag that sits right after a name, instead of a bare figure at the edge. */ chip?: boolean }) {
   const tone = toneOf(credit)
   if (tone === 'none') return null
   const owes = credit.balanceCents < 0
@@ -50,7 +50,7 @@ export function CreditBadge({ credit }: { credit: Credit }) {
   const short = owes ? '−' + fmtMoney(-credit.balanceCents) : String(sessions)
   const full = owes ? t('Dlh {amount}', { amount: fmtMoney(-credit.balanceCents) }) : sessions === 0 ? t('Bez kreditu') : fmtSessions(sessions)
   return (
-    <span className={['tnum shrink-0 text-xl font-bold leading-6', textTone[tone]].join(' ')}>
+    <span className={chip ? ['tnum inline-flex h-5 shrink-0 items-center rounded-sm px-1.5 text-[15px] font-bold leading-none', toneClass[tone]].join(' ') : ['tnum shrink-0 text-xl font-bold leading-6', textTone[tone]].join(' ')}>
       <span aria-hidden>{short}</span>
       <span className="sr-only">{full}</span>
     </span>
