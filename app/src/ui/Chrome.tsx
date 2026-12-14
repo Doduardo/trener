@@ -119,15 +119,24 @@ export function EmptyState({ icon, text, action }: { icon: ReactNode; text: stri
   )
 }
 
-/** Short message that screen readers announce politely. Parent decides when to clear it. */
-export function Toast({ message }: { message: string | null }) {
+/** Short message that screen readers announce politely. Parent decides when to clear it. An action (for example "undo") is a button beside it. */
+export function Toast({ message, action }: { message: string | null; action?: { label: string; onClick: () => void } }) {
   return (
     <div
       role="status"
       className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-4"
       style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 80px)' }}
     >
-      {message && <p className="rise-in rounded-md bg-text px-4 py-3 text-sm font-medium text-bg shadow-pop">{message}</p>}
+      {message && (
+        <p className="rise-in flex items-center gap-4 rounded-md bg-text py-3 pl-4 pr-3 text-sm font-medium text-bg shadow-pop">
+          <span>{message}</span>
+          {action && (
+            <button type="button" onClick={action.onClick} className="pointer-events-auto -my-2 min-h-11 shrink-0 rounded-sm px-3 font-bold uppercase tracking-wide underline-offset-2 active:underline">
+              {action.label}
+            </button>
+          )}
+        </p>
+      )}
     </div>
   )
 }

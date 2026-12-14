@@ -3,6 +3,7 @@ import { chargeFor } from './clients'
 import { DEFAULT_REST_SECONDS } from './core'
 import { db, newId, now } from './db'
 import { fieldsOf } from './exercises'
+import type { Fields } from './exercises'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from './types'
 
 /** Thrown for problems the screen should explain in words. `code` is stable, `message` is for logs. */
@@ -25,6 +26,8 @@ export interface ActiveExercise {
   exercise: Exercise
   sets: WorkoutSet[]
   previous: PreviousSet[]
+  /** The ticked set of this workout that beats everything done before (a personal record), or null. */
+  prSetId: string | null
 }
 
 export interface ActiveWorkout {
@@ -51,6 +54,62 @@ export async function lastValues(clientId: string, exerciseId: string, before: n
   return sets.sort((a, b) => a.position - b.position).map((s) => ({ weight_kg: s.weight_kg, reps: s.reps, duration_s: s.duration_s }))
 }
 
+/**
+ * One number that says how good a set is, so two sets of the same exercise can be compared: the estimated one-rep
+ * max for weight and reps, the reps alone without a weight, the seconds for a timed exercise. null when the set has
+ * nothing to compare yet.
+ */
+export function setScore(s: Pick<WorkoutSet, 'weight_kg' | 'reps' | 'duration_s'>, f: Fields): number | null {
+  if (f.duration) return s.duration_s != null && s.duration_s > 0 ? s.duration_s : null
+  if (s.reps == null || s.reps <= 0) return null
+  if (f.weight && s.weight_kg != null && s.weight_kg > 0) return s.reps === 1 ? s.weight_kg : s.weight_kg * (1 + s.reps / 30)
+  return s.reps
+}
+
+/** How many working sets of this exercise this client did before a point in time, and the best of them. */
+async function bestBefore(clientId: string, exerciseId: string, before: number, f: Fields): Promise<{ count: number; best: number }> {
+  const sets = await db.workout_sets
+    .where('[client_id+exercise_id+performed_at]')
+    .between([clientId, exerciseId, Dexie.minKey], [clientId, exerciseId, before], true, false)
+    .filter((s) => s.completed && s.set_type !== 'warm_up')
+    .toArray()
+  let best = 0
+  for (const s of sets) best = Math.max(best, setScore(s, f) ?? 0)
+  return { count: sets.length, best }
+}
+
+/**
+ * The set of this workout that is a personal record: the best ticked set, if it beats every earlier session. The
+ * first time an exercise is done nothing is a record yet. One set per exercise, the first of equal ones.
+ */
+export function prSetOf(sets: WorkoutSet[], history: { count: number; best: number }, f: Fields): string | null {
+  if (history.count === 0) return null
+  let top = history.best
+  let id: string | null = null
+  for (const s of sets) {
+    if (!s.completed || s.set_type === 'warm_up') continue
+    const score = setScore(s, f)
+    if (score != null && score > top) {
+      top = score
+      id = s.id
+    }
+  }
+  return id
+}
+
+/**
+ * What an empty set can borrow: the same set of last session; failing that (a set added on top of last time's) the
+ * set before it in this workout, or the last set of last session.
+ */
+export function suggestionFor(sets: WorkoutSet[], index: number, previous: PreviousSet[]): PreviousSet | undefined {
+  if (previous[index]) return previous[index]
+  for (let i = index - 1; i >= 0; i--) {
+    const s = sets[i]
+    if (s.set_type !== 'warm_up' && (s.weight_kg != null || s.reps != null || s.duration_s != null)) return { weight_kg: s.weight_kg, reps: s.reps, duration_s: s.duration_s }
+  }
+  return previous[previous.length - 1]
+}
+
 export async function getActiveWorkout(): Promise<ActiveWorkout | null> {
   const workout = await db.workouts.where('status').equals('active').first()
   if (!workout) return null
@@ -64,11 +123,13 @@ export async function getActiveWorkout(): Promise<ActiveWorkout | null> {
   for (let i = 0; i < wes.length; i++) {
     const exercise = exercises[i]
     if (!exercise) continue
+    const own = sets.filter((s) => s.workout_exercise_id === wes[i].id).sort((a, b) => a.position - b.position)
     out.push({
       we: wes[i],
       exercise,
-      sets: sets.filter((s) => s.workout_exercise_id === wes[i].id).sort((a, b) => a.position - b.position),
+      sets: own,
       previous: await lastValues(workout.client_id, exercise.id, workout.started_at),
+      prSetId: prSetOf(own, await bestBefore(workout.client_id, exercise.id, workout.started_at, fieldsOf(exercise.type)), fieldsOf(exercise.type)),
     })
   }
   return { workout, exercises: out }
@@ -486,14 +547,45 @@ export async function updateExerciseNote(workoutExerciseId: string, text: string
   await db.workout_exercises.update(workoutExerciseId, { notes: text })
 }
 
-export async function removeSet(setId: string): Promise<void> {
+/** Deletes a set and hands it back, so the screen can offer to put it back. */
+export async function removeSet(setId: string): Promise<WorkoutSet | undefined> {
+  const set = await db.workout_sets.get(setId)
   await db.workout_sets.delete(setId)
+  return set
 }
 
-export async function removeExercise(workoutExerciseId: string): Promise<void> {
-  await db.transaction('rw', db.workout_exercises, db.workout_sets, async () => {
+/** Puts back a set that was just removed, in its place. Does nothing once the workout is over. */
+export async function restoreSet(set: WorkoutSet): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
+    const workout = await db.workouts.get(set.workout_id)
+    if (workout?.status !== 'active' || !(await db.workout_exercises.get(set.workout_exercise_id))) return
+    await db.workout_sets.put(set)
+  })
+}
+
+export interface RemovedExercise {
+  we: WorkoutExercise
+  sets: WorkoutSet[]
+}
+
+/** Deletes an exercise with its sets and hands them back, so the screen can offer to put them back. */
+export async function removeExercise(workoutExerciseId: string): Promise<RemovedExercise | undefined> {
+  return db.transaction('rw', db.workout_exercises, db.workout_sets, async () => {
+    const we = await db.workout_exercises.get(workoutExerciseId)
+    const sets = await db.workout_sets.where('workout_exercise_id').equals(workoutExerciseId).toArray()
     await db.workout_sets.where('workout_exercise_id').equals(workoutExerciseId).delete()
     await db.workout_exercises.delete(workoutExerciseId)
+    return we ? { we, sets } : undefined
+  })
+}
+
+/** Puts back an exercise that was just removed, with its sets, in its place. Does nothing once the workout is over. */
+export async function restoreExercise(removed: RemovedExercise): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {
+    const workout = await db.workouts.get(removed.we.workout_id)
+    if (workout?.status !== 'active') return
+    await db.workout_exercises.put(removed.we)
+    await db.workout_sets.bulkPut(removed.sets)
   })
 }
 
@@ -501,7 +593,7 @@ export type CompleteResult = { ok: true } | { ok: false; reason: 'weight_missing
 
 /**
  * Tick or untick a set. Ticking an empty set copies the previous session's
- * values, then checks that the set is complete enough to count, and starts the
+ * values (or the set before it, for a set added on top), then checks that the set is complete enough to count, and starts the
  * rest timer as an absolute end time.
  */
 export async function setCompleted(setId: string, done: boolean): Promise<CompleteResult> {
@@ -525,7 +617,7 @@ export async function setCompleted(setId: string, done: boolean): Promise<Comple
     const siblings = (await db.workout_sets.where('workout_exercise_id').equals(we.id).toArray()).sort(
       (a, b) => a.position - b.position,
     )
-    const previous = (await lastValues(workout.client_id, exercise.id, workout.started_at))[siblings.findIndex((s) => s.id === set.id)]
+    const previous = suggestionFor(siblings, siblings.findIndex((s) => s.id === set.id), await lastValues(workout.client_id, exercise.id, workout.started_at))
     const f = fieldsOf(exercise.type)
     // An empty field takes the routine's goal first (the lower end of a rep range), then last time's value
     const weight = f.weight ? (set.weight_kg ?? set.target_weight_kg ?? previous?.weight_kg ?? null) : null

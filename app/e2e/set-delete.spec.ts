@@ -294,3 +294,53 @@ test('any exercise can be edited, hidden and brought back, the starter ones too'
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Upraviť cvik Plank na lakťoch' })).toBeVisible()
 })
+
+test('a removed set or exercise can be taken back with "Vrátiť"', async ({ page }) => {
+  await startWith(page, /Drep s činkou/, 'drep s činkou')
+  const rows = page.getByRole('group', { name: /^Séria \d/ })
+  await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
+  await expect(rows).toHaveCount(2)
+
+  await rows.last().getByRole('button', { name: /možnosti/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Odstrániť sériu' }).click()
+  await expect(rows).toHaveCount(1)
+  await expect(page.getByRole('status')).toContainText('Séria odstránená')
+  await page.getByRole('button', { name: 'Vrátiť' }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Vrátiť' })).toHaveCount(0)
+
+  const menu = page.getByRole('button', { name: /^Možnosti, Drep s činkou/ })
+  await menu.click()
+  await page.getByRole('button', { name: 'Odstrániť cvik', exact: true }).click()
+  await expect(menu).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Cvik odstránený')
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Vrátiť' }).click()
+  await expect(menu).toBeVisible()
+  await expect(rows).toHaveCount(2)
+})
+
+test('a set that beats everything before is tagged PR in the running workout, the first time is not', async ({ page }) => {
+  async function logSet(weight: string, reps: string) {
+    await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill(weight)
+    await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill(reps)
+    await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+    await expect(page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first()).toBeChecked()
+  }
+  await startWith(page, /Drep s činkou/, 'drep s činkou')
+  await logSet('60', '8')
+  await expect(page.locator('.pr-tag')).toHaveCount(0) // nothing to beat the first time
+  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Uložiť tréning' }).click()
+  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 })
+
+  await startWith(page, /Drep s činkou/, 'drep s činkou')
+  await logSet('55', '8')
+  await expect(page.locator('.pr-tag')).toHaveCount(0) // lighter than last time
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click() // untick
+  await expect(page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first()).not.toBeChecked()
+  await logSet('70', '8')
+  await expect(page.locator('.pr-tag')).toHaveCount(1)
+  await expect(page.locator('.pr-tag')).toHaveText('PR')
+  await expectAccessible(page)
+})

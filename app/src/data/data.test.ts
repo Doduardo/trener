@@ -53,6 +53,9 @@ import {
   listWorkouts,
   previewFinish,
   removeExercise,
+  removeSet,
+  restoreExercise as restoreRemovedExercise,
+  restoreSet,
   setCompleted,
   skipRest,
   startWorkout,
@@ -1335,5 +1338,120 @@ describe('client activity and erasing a client', () => {
     expect((await listClients()).map((c) => c.name)).toEqual(['Ja'])
     await archiveClient(a, false)
     expect(await listArchivedClients()).toEqual([])
+  })
+})
+
+describe('personal records during a workout', () => {
+  async function bench() {
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Tlak na rovnej')).id])
+    return (await getActiveWorkout())!.exercises[0]
+  }
+  const tick = async (setId: string, w: number, r: number) => {
+    await updateSet(setId, { weight_kg: w, reps: r })
+    await setCompleted(setId, true)
+  }
+
+  it('marks the ticked set that beats every earlier session, and nothing the first time', async () => {
+    const first = await bench()
+    await tick(first.sets[0].id, 80, 8)
+    expect((await getActiveWorkout())!.exercises[0].prSetId).toBeNull() // nothing to beat yet
+    await discardWorkout((await getActiveWorkout())!.workout.id)
+
+    await doWorkout(selfId, 'Tlak na rovnej', [[80, 8]])
+    const ae = await bench()
+    await tick(ae.sets[0].id, 77.5, 8)
+    expect((await getActiveWorkout())!.exercises[0].prSetId).toBeNull() // lighter than last time
+    await addSet(ae.we.id)
+    const second = (await getActiveWorkout())!.exercises[0].sets[1]
+    await tick(second.id, 85, 6)
+    expect((await getActiveWorkout())!.exercises[0].prSetId).toBe(second.id)
+    await setCompleted(second.id, false) // unticked: no longer a record
+    expect((await getActiveWorkout())!.exercises[0].prSetId).toBeNull()
+  })
+
+  it('marks only the best set of the workout, the first of equal ones', async () => {
+    await doWorkout(selfId, 'Tlak na rovnej', [[80, 8]])
+    const ae = await bench()
+    await addSet(ae.we.id)
+    await addSet(ae.we.id)
+    const [a, b, c] = (await getActiveWorkout())!.exercises[0].sets
+    await tick(a.id, 85, 8)
+    await tick(b.id, 85, 8)
+    expect((await getActiveWorkout())!.exercises[0].prSetId).toBe(a.id)
+    await tick(c.id, 90, 8)
+    expect((await getActiveWorkout())!.exercises[0].prSetId).toBe(c.id)
+  })
+
+  it('leaves warm-up sets out', async () => {
+    await doWorkout(selfId, 'Tlak na rovnej', [[80, 8]])
+    const ae = await bench()
+    await updateSet(ae.sets[0].id, { set_type: 'warm_up' })
+    await tick(ae.sets[0].id, 100, 8)
+    expect((await getActiveWorkout())!.exercises[0].prSetId).toBeNull()
+  })
+})
+
+describe('a set added on top of last time', () => {
+  it('borrows the set before it when ticked empty', async () => {
+    await doWorkout(selfId, 'Tlak na rovnej', [[80, 8]])
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Tlak na rovnej')).id])
+    await addSet((await getActiveWorkout())!.exercises[0].we.id)
+    const [a, b] = (await getActiveWorkout())!.exercises[0].sets
+    await updateSet(a.id, { weight_kg: 82.5, reps: 6 })
+    await setCompleted(a.id, true)
+    expect(await setCompleted(b.id, true)).toEqual({ ok: true })
+    expect((await getActiveWorkout())!.exercises[0].sets[1]).toMatchObject({ weight_kg: 82.5, reps: 6, completed: true })
+  })
+
+  it('falls back to the last set of last session when nothing is typed yet', async () => {
+    await doWorkout(selfId, 'Tlak na rovnej', [[80, 8], [75, 6]])
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Tlak na rovnej')).id])
+    await addSet((await getActiveWorkout())!.exercises[0].we.id)
+    await addSet((await getActiveWorkout())!.exercises[0].we.id)
+    const third = (await getActiveWorkout())!.exercises[0].sets[2]
+    expect(await setCompleted(third.id, true)).toEqual({ ok: true })
+    expect((await getActiveWorkout())!.exercises[0].sets[2]).toMatchObject({ weight_kg: 75, reps: 6 })
+  })
+})
+
+describe('taking back a removal', () => {
+  it('puts a removed set back in its place, and an exercise with all its sets', async () => {
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Kliky')).id, (await exercise('Zhyby nadhmatom')).id])
+    await addSet((await getActiveWorkout())!.exercises[0].we.id)
+    const before = (await getActiveWorkout())!
+    const [s1, s2] = before.exercises[0].sets
+    await updateSet(s1.id, { reps: 12 })
+
+    const gone = await removeSet(s1.id)
+    expect((await getActiveWorkout())!.exercises[0].sets.map((x) => x.id)).toEqual([s2.id])
+    await restoreSet(gone!)
+    expect((await getActiveWorkout())!.exercises[0].sets.map((x) => x.id)).toEqual([s1.id, s2.id])
+    expect((await getActiveWorkout())!.exercises[0].sets[0].reps).toBe(12)
+
+    const removed = await removeExercise(before.exercises[0].we.id)
+    expect((await getActiveWorkout())!.exercises).toHaveLength(1)
+    await restoreRemovedExercise(removed!)
+    const after = (await getActiveWorkout())!
+    expect(after.exercises.map((e) => e.we.id)).toEqual(before.exercises.map((e) => e.we.id))
+    expect(after.exercises[0].sets.map((x) => x.id)).toEqual([s1.id, s2.id])
+  })
+
+  it('does nothing once the workout is over', async () => {
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Kliky')).id, (await exercise('Zhyby nadhmatom')).id])
+    const view = (await getActiveWorkout())!
+    await updateSet(view.exercises[1].sets[0].id, { reps: 5 })
+    await setCompleted(view.exercises[1].sets[0].id, true)
+    const gone = await removeSet(view.exercises[0].sets[0].id)
+    const removed = await removeExercise(view.exercises[0].we.id)
+    await finishWorkout(id, { title: 'Test', notes: '', charge: false })
+    await restoreSet(gone!)
+    await restoreRemovedExercise(removed!)
+    expect(await db.workout_exercises.where('workout_id').equals(id).count()).toBe(1)
+    expect(await db.workout_sets.where('workout_id').equals(id).count()).toBe(1)
   })
 })

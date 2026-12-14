@@ -8,7 +8,7 @@ import type { Unit } from '../data/core'
 import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
 import { allowExtraWeight } from '../data/exercises'
-import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
+import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkout, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
 import { fmtSet, fmtSetTime, fmtVolume, parseSetTime } from '../lib/format'
@@ -50,6 +50,7 @@ function SetLine({
   onEdit,
   onToggle,
   onMenu,
+  onRemove,
 }: {
   set: WorkoutSet
   index: number
@@ -62,9 +63,12 @@ function SetLine({
   onEdit: (setId: string) => void
   onToggle: (set: WorkoutSet) => void
   onMenu: (set: WorkoutSet, position: number) => void
+  onRemove: (set: WorkoutSet) => void
 }) {
   const f = fieldsOf(ae.exercise.type)
   const previous = ae.previous[index]
+  // what an empty set shows as a hint: last time's set, or the one before it for a set added on top
+  const hint = suggestionFor(ae.sets, index, ae.previous)
   const [enter] = useState(() => known.current != null && !known.current.has(set.id))
   const weight = useDraft(toDisplay(set.weight_kg, unit), (text) => {
     onEdit(set.id)
@@ -89,17 +93,18 @@ function SetLine({
       weight={weight}
       reps={reps}
       time={f.duration ? time : undefined}
-      timePlaceholder={set.target_duration_s != null ? fmtSetTime(set.target_duration_s) : previous?.duration_s != null ? fmtSetTime(previous.duration_s) : undefined}
+      timePlaceholder={set.target_duration_s != null ? fmtSetTime(set.target_duration_s) : hint?.duration_s != null ? fmtSetTime(hint.duration_s) : undefined}
       rpe={set.rpe}
-      weightPlaceholder={set.target_weight_kg != null ? toDisplay(set.target_weight_kg, unit) : previous?.weight_kg != null ? toDisplay(previous.weight_kg, unit) : undefined}
-      repsPlaceholder={targetReps(set) ?? (previous?.reps != null ? String(previous.reps) : undefined)}
+      weightPlaceholder={set.target_weight_kg != null ? toDisplay(set.target_weight_kg, unit) : hint?.weight_kg != null ? toDisplay(hint.weight_kg, unit) : undefined}
+      repsPlaceholder={targetReps(set) ?? (hint?.reps != null ? String(hint.reps) : undefined)}
       invalid={invalid[set.id]?.field ?? null}
       invalidTick={invalid[set.id]?.n}
       enter={enter}
       done={set.completed}
+      pr={set.completed && ae.prSetId === set.id}
       onToggle={() => onToggle(set)}
       onMenu={() => onMenu(set, number)}
-      onRemove={() => void removeSet(set.id)}
+      onRemove={() => onRemove(set)}
       timer={f.duration ? { startedAt: set.timer_started_at ?? null, onStart: () => void startSetTimer(set.id), onStop: () => void stopSetTimer(set.id) } : undefined}
     />
   )
@@ -175,6 +180,8 @@ export function WorkoutScreen() {
   const [sheet, setSheet] = useState<Sheet>(null)
   const [invalid, setInvalid] = useState<Invalid>({})
   const [toast, setToast] = useState<string | null>(null)
+  /** What was just removed, until it is too late to take back. */
+  const [undo, setUndo] = useState<{ text: string; restore: () => Promise<void> } | null>(null)
   useTick(1000)
   // the sets shown so far; the first draw of the screen animates nothing, a set added later comes in
   const known = useRef<Set<string> | null>(null)
@@ -189,6 +196,12 @@ export function WorkoutScreen() {
     return () => clearTimeout(id)
   }, [toast])
 
+  useEffect(() => {
+    if (!undo) return
+    const id = setTimeout(() => setUndo(null), 6000)
+    return () => clearTimeout(id)
+  }, [undo])
+
   if (active === undefined) return null // still loading from the database
   if (active === null) return <Navigate to="/" replace />
 
@@ -202,6 +215,16 @@ export function WorkoutScreen() {
       const { [id]: _removed, ...rest } = cur
       return rest
     })
+
+  async function deleteSet(set: WorkoutSet) {
+    const gone = await removeSet(set.id)
+    if (gone) setUndo({ text: t('Séria odstránená'), restore: () => restoreSet(gone) })
+  }
+
+  async function deleteExercise(weId: string) {
+    const gone = await removeExercise(weId)
+    if (gone) setUndo({ text: t('Cvik odstránený'), restore: () => restoreExercise(gone) })
+  }
 
   async function toggle(set: WorkoutSet) {
     if (set.completed) {
@@ -313,6 +336,7 @@ export function WorkoutScreen() {
                   onEdit={clearInvalid}
                   onToggle={(s) => void toggle(s)}
                   onMenu={(s, position) => setSheet({ kind: 'set', setId: s.id, position, exercise: exName(ae.exercise.name) })}
+                  onRemove={(s) => void deleteSet(s)}
                 />
               ))}
             </ExerciseCard>
@@ -328,7 +352,10 @@ export function WorkoutScreen() {
       <Button variant="ghost" className="mt-6 w-full !text-danger-text" onClick={() => setSheet({ kind: 'discard' })}>
         <Trash2 className="size-4" aria-hidden />{' '}{t('Zahodiť tréning')}</Button>
 
-      <Toast message={toast} />
+      <Toast
+        message={undo ? undo.text : toast}
+        action={undo ? { label: t('Vrátiť'), onClick: () => { void undo.restore(); setUndo(null) } } : undefined}
+      />
 
       <BottomSheet
         open={sheet?.kind === 'set'}
@@ -350,7 +377,7 @@ export function WorkoutScreen() {
               variant="danger"
               className="w-full"
               onClick={() => {
-                void removeSet(sheetSet.id)
+                void deleteSet(sheetSet)
                 setSheet(null)
               }}
             >{t('Odstrániť sériu')}</Button>
@@ -390,7 +417,7 @@ export function WorkoutScreen() {
               {ae?.exercise.type === 'bodyweight_reps' && (
                 <MenuRow icon={<Weight className="size-5" aria-hidden />} onClick={() => { void allowExtraWeight(ae.exercise.id); close() }}>{t('Pridať váhu navyše')}</MenuRow>
               )}
-              <MenuRow danger icon={<X className="size-5" aria-hidden />} onClick={() => { void removeExercise(sheet.weId); close() }}>{t('Odstrániť cvik')}</MenuRow>
+              <MenuRow danger icon={<X className="size-5" aria-hidden />} onClick={() => { void deleteExercise(sheet.weId); close() }}>{t('Odstrániť cvik')}</MenuRow>
             </ul>
           )
         })()}
