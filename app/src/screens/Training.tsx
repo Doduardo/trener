@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, ClipboardList, Dumbbell, Play, Plus } from 'lucide-react'
+import { ChevronRight, ClipboardPlus, Dumbbell, Play, Plus, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ClientError, listClients, setCurrentClient } from '../data/clients'
@@ -73,10 +73,13 @@ export function Training() {
         <section className="mt-8" aria-labelledby="routines-title">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 id="routines-title" className="meta slash">{t('Rutiny')}</h2>
-            <div className="flex items-center gap-2">
-              <Link to="/routines/manage" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Spravovať')}</Link>
-              <button type="button" onClick={() => ask('routine')} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-input px-3 text-sm font-semibold">
-                <ClipboardList className="size-4" aria-hidden />{' '}{t('Nová rutina')}</button>
+            <div className="flex items-center gap-1">
+              <Link to="/routines/manage" aria-label={t('Spravovať')} className="inline-flex size-11 items-center justify-center rounded-md text-accent-text transition duration-150 active:scale-[0.97]">
+                <Settings2 className="size-5" aria-hidden />
+              </Link>
+              <button type="button" aria-label={t('Nová rutina')} onClick={() => ask('routine')} className="inline-flex size-11 items-center justify-center rounded-md border border-border-input transition duration-150 active:scale-[0.97]">
+                <ClipboardPlus className="size-5" aria-hidden />
+              </button>
             </div>
           </div>
           <ClientFilter clients={clients} value={filter} onChange={setFilter} label={t('Čie rutiny zobraziť')} />
