@@ -83,11 +83,19 @@ export async function scheduleRestPush(workoutId: string, endsAt: number): Promi
 export async function cancelRestPush(workoutId: string): Promise<void> {
   if (localStorage.getItem(SCHEDULED) !== workoutId) return
   try {
+    const { error } = await supabase().from('rest_alarms').delete().eq('id', workoutId)
+    if (error) throw new Error(error.message)
+    // forgotten only once the server has dropped it, so a failed attempt (no signal) is tried again next time
     localStorage.removeItem(SCHEDULED)
-    await supabase().from('rest_alarms').delete().eq('id', workoutId)
   } catch {
-    // an alarm that stays is harmless: it only fires if the rest really ended
+    // no connection: stays marked, cancelled the next time the app is open
   }
+}
+
+/** There is no workout any more (discarded, finished, or gone): an alarm left behind for it must not go off. */
+export async function cancelStaleRestPush(): Promise<void> {
+  const id = localStorage.getItem(SCHEDULED)
+  if (id && id !== 'test') await cancelRestPush(id)
 }
 
 /** A notification in about 8 seconds, to try it with the phone locked. */

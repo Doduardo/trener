@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react
 import { adjustRest, skipRest } from './data/workouts'
 import { useActiveWorkout, useCurrentClient } from './hooks'
 import { playBeep, useWakeLock, vibrate } from './lib/device'
-import { cancelRestPush, scheduleRestPush } from './lib/restPush'
+import { cancelRestPush, cancelStaleRestPush, scheduleRestPush } from './lib/restPush'
 import { ActiveWorkoutBanner, TabBar } from './ui/Chrome'
 import { resetApproval, startApprovalPolling } from './sync/approval'
 import { SideNav, SideSummary } from './ui/SidePanel'
@@ -65,8 +65,13 @@ export function Layout() {
 
   // A notification for when the phone is locked: the server sends it unless the app is open when the rest ends
   const workoutId = active?.workout.id
+  const noWorkout = active === null
   useEffect(() => {
-    if (!workoutId) return
+    if (!workoutId) {
+      // the workout was discarded or finished (or there never was one on this start): drop the alarm that is still on the server
+      if (noWorkout) void cancelStaleRestPush()
+      return
+    }
     if (endsAt == null || endsAt <= Date.now()) {
       void cancelRestPush(workoutId)
       return
@@ -76,7 +81,7 @@ export function Layout() {
       if (document.visibilityState === 'visible') void cancelRestPush(workoutId)
     }, endsAt - Date.now())
     return () => clearTimeout(id)
-  }, [workoutId, endsAt])
+  }, [workoutId, endsAt, noWorkout])
 
   const restShown = inWorkout && endsAt != null && pathname !== '/workout/finish'
   // The bar slides away (140 ms) instead of vanishing: for that moment it is drawn from the last end time.

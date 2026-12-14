@@ -376,6 +376,16 @@ test('rest notification for a locked phone: turned on in settings, scheduled whe
   // skipping the rest takes the alarm back
   await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
   await expect.poll(() => server.alarms.filter((a) => a.id !== 'test')).toHaveLength(0)
+
+  // a new rest, then the workout is thrown away: the alarm must go with it, or the phone would still buzz
+  await page.getByRole('button', { name: 'Pridať sériu' }).first().click()
+  await page.getByRole('textbox', { name: /^Váha, Séria 2/ }).first().fill('60')
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 2/ }).first().fill('8')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 2/ }).first().click()
+  await expect.poll(() => server.alarms.filter((a) => a.id !== 'test')).toHaveLength(1)
+  await page.getByRole('button', { name: 'Zahodiť tréning' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Zahodiť tréning' }).click()
+  await expect.poll(() => server.alarms.filter((a) => a.id !== 'test')).toHaveLength(0)
 })
 
 test('with an account the backup page says the data is on the server, not that it is only on the phone', async ({ page }) => {
