@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { adjustRest, skipRest } from './data/workouts'
 import { useActiveWorkout, useCurrentClient } from './hooks'
@@ -79,6 +79,23 @@ export function Layout() {
   }, [workoutId, endsAt])
 
   const restShown = inWorkout && endsAt != null && pathname !== '/workout/finish'
+  // The bar slides away (140 ms) instead of vanishing: for that moment it is drawn from the last end time.
+  const restEnd = restShown ? endsAt : null
+  const lastEnd = useRef<number | null>(null)
+  const [leaving, setLeaving] = useState<number | null>(null)
+  useEffect(() => {
+    if (restEnd != null) {
+      lastEnd.current = restEnd
+      setLeaving(null)
+      return
+    }
+    const was = lastEnd.current
+    lastEnd.current = null
+    if (was == null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    setLeaving(was)
+    const id = setTimeout(() => setLeaving(null), 140)
+    return () => clearTimeout(id)
+  }, [restEnd])
   return (
     <div
       className="app-shell min-h-dvh lg:pl-60"
@@ -101,12 +118,12 @@ export function Layout() {
       <SideSummary />
      </div>
 
-      {restShown && active && (
+      {(restShown || leaving != null) && active && (
         <div
-          className="no-print rise-in fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4 lg:max-w-[680px]"
+          className={['no-print fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4 lg:max-w-[680px]', restShown ? 'rest-in' : 'rest-out'].join(' ')}
           style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}
         >
-          <RestTimerBar endsAt={endsAt} onAdd={(s) => void adjustRest(active.workout.id, s)} onSkip={() => void skipRest(active.workout.id)} />
+          <RestTimerBar endsAt={restShown ? endsAt : leaving} onAdd={(s) => void adjustRest(active.workout.id, s)} onSkip={() => { if (restShown) void skipRest(active.workout.id) }} />
         </div>
       )}
       <TabBar current={tabOf(pathname)} onChange={(t) => navigate(paths[t])} />

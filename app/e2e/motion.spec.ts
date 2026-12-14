@@ -49,3 +49,30 @@ test('a sheet can be pulled down by its handle', async ({ page }) => {
   await page.mouse.up()
   await expect(sheet).toHaveCount(0)
 })
+
+test('a finished set lights its row and fills its segment, a new set comes in, a refused set shakes', async ({ page }) => {
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('kliky')
+  await page.getByRole('checkbox', { name: /^Kliky/ }).first().check()
+  await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
+  const rows = page.locator('.set-row')
+  await expect(rows).toHaveCount(1) // the first draw of the screen animates nothing
+  await expect(page.locator('.set-enter')).toHaveCount(0)
+
+  // finishing a set without reps is refused: the field is marked and gets a 180 ms nudge
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await expect(page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first()).toHaveAttribute('aria-invalid', 'true')
+
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('10')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await expect(rows.first()).toHaveAttribute('data-done', 'true')
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el, '::after').animationName === 'forge-ring'))).toBe(true)
+  await expect(page.locator('.segs > i.on')).toHaveCount(1)
+
+  await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
+  await expect(rows).toHaveCount(2)
+  await expect(page.locator('.set-enter')).toHaveCount(1)
+})

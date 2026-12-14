@@ -103,6 +103,8 @@ type NumberProps = {
   placeholder?: string
   done?: boolean
   invalid?: boolean
+  /** Changes on every failed attempt to finish the set; each change shakes the field once. */
+  shake?: number
 }
 
 /** Keep only digits, plus one decimal separator for weights. A pasted "8x" becomes "8". */
@@ -119,9 +121,19 @@ export function sanitize(text: string, kind: 'decimal' | 'numeric' | 'time'): st
 }
 
 /** Set input: big, centred, tabular figures. No spin buttons. */
-export function NumberInput({ draft, label, kind = 'decimal', placeholder, done, invalid }: NumberProps) {
+export function NumberInput({ draft, label, kind = 'decimal', placeholder, done, invalid, shake }: NumberProps) {
+  const ref = useRef<HTMLInputElement>(null)
+  // a failed attempt to finish the set: two short nudges sideways (transform only, skipped with reduced motion)
+  useEffect(() => {
+    if (!shake || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    ref.current?.animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }],
+      { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    )
+  }, [shake])
   return (
     <input
+      ref={ref}
       type="text"
       inputMode={kind === 'decimal' ? 'decimal' : 'numeric'}
       aria-label={label}

@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Dumbbell, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
 import { baseName } from '../data/starterNames'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { fromDisplay, toDisplay } from '../data/core'
 import type { Unit } from '../data/core'
@@ -16,12 +16,13 @@ import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { TextArea, useDraft } from '../ui/Inputs'
 import { WheelPicker } from '../ui/WheelPicker'
-import { ExerciseCard, formatClock, RpePicker, SetRow, SetTypePicker, useTick } from '../ui/Workout'
+import { ExerciseCard, formatClock, RpePicker, SetRow, SetTypePicker, Tick, useTick } from '../ui/Workout'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
 
-type Invalid = Record<string, 'weight' | 'reps' | 'time'>
+/** The field to mark, and how many times finishing the set has failed (each failure shakes the field once). */
+type Invalid = Record<string, { field: 'weight' | 'reps' | 'time'; n: number }>
 
 /** Warm-up sets are counted on their own, so the first working set is always number 1. */
 /** The rep goal of a set as placeholder text: "8" or "6–8". undefined when the routine set none. */
@@ -45,6 +46,7 @@ function SetLine({
   ae,
   unit,
   invalid,
+  known,
   onEdit,
   onToggle,
   onMenu,
@@ -55,12 +57,15 @@ function SetLine({
   ae: ActiveExercise
   unit: Unit
   invalid: Invalid
+  /** Ids of the sets the screen has already shown; a set not in it when it appears is new and comes in. */
+  known: { current: Set<string> | null }
   onEdit: (setId: string) => void
   onToggle: (set: WorkoutSet) => void
   onMenu: (set: WorkoutSet, position: number) => void
 }) {
   const f = fieldsOf(ae.exercise.type)
   const previous = ae.previous[index]
+  const [enter] = useState(() => known.current != null && !known.current.has(set.id))
   const weight = useDraft(toDisplay(set.weight_kg, unit), (text) => {
     onEdit(set.id)
     void updateSet(set.id, { weight_kg: text.trim() === '' ? null : fromDisplay(text, unit) })
@@ -88,7 +93,9 @@ function SetLine({
       rpe={set.rpe}
       weightPlaceholder={set.target_weight_kg != null ? toDisplay(set.target_weight_kg, unit) : previous?.weight_kg != null ? toDisplay(previous.weight_kg, unit) : undefined}
       repsPlaceholder={targetReps(set) ?? (previous?.reps != null ? String(previous.reps) : undefined)}
-      invalid={invalid[set.id] ?? null}
+      invalid={invalid[set.id]?.field ?? null}
+      invalidTick={invalid[set.id]?.n}
+      enter={enter}
       done={set.completed}
       onToggle={() => onToggle(set)}
       onMenu={() => onMenu(set, number)}
@@ -169,6 +176,12 @@ export function WorkoutScreen() {
   const [invalid, setInvalid] = useState<Invalid>({})
   const [toast, setToast] = useState<string | null>(null)
   useTick(1000)
+  // the sets shown so far; the first draw of the screen animates nothing, a set added later comes in
+  const known = useRef<Set<string> | null>(null)
+  const setIds = active ? active.exercises.flatMap((e) => e.sets.map((s) => s.id)) : null
+  useEffect(() => {
+    if (setIds) known.current = new Set(setIds)
+  })
 
   useEffect(() => {
     if (!toast) return
@@ -198,7 +211,7 @@ export function WorkoutScreen() {
     const result = await setCompleted(set.id, true)
     if (!result.ok) {
       const field = result.reason === 'weight_missing' ? 'weight' : result.reason === 'duration_missing' ? 'time' : 'reps'
-      setInvalid((cur) => ({ ...cur, [set.id]: field }))
+      setInvalid((cur) => ({ ...cur, [set.id]: { field, n: (cur[set.id]?.n ?? 0) + 1 } }))
       setToast(
         field === 'weight'
           ? t('Doplň váhu, aby sa séria započítala.')
@@ -244,7 +257,7 @@ export function WorkoutScreen() {
           <div>
             <dt className="meta">{t('Série')}</dt>
             <dd className="text-[34px] font-bold leading-9">
-              {allSets.filter((x) => x.completed).length}
+              <Tick value={allSets.filter((x) => x.completed).length} />
               <span className="text-muted">/{allSets.length}</span>
             </dd>
           </div>
@@ -296,6 +309,7 @@ export function WorkoutScreen() {
                   ae={ae}
                   unit={unit}
                   invalid={invalid}
+                  known={known}
                   onEdit={clearInvalid}
                   onToggle={(s) => void toggle(s)}
                   onMenu={(s, position) => setSheet({ kind: 'set', setId: s.id, position, exercise: exName(ae.exercise.name) })}

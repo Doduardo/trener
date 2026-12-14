@@ -95,6 +95,10 @@ type SetRowProps = {
   timePlaceholder?: string
   rpe?: number | null
   invalid?: 'weight' | 'reps' | 'time' | null
+  /** Counts failed attempts to finish the set, so the field shakes again each time. */
+  invalidTick?: number
+  /** The row was added just now: it comes in instead of appearing. */
+  enter?: boolean
   done: boolean
   pr?: boolean
   onToggle: () => void
@@ -121,6 +125,8 @@ export function SetRow({
   timePlaceholder,
   rpe,
   invalid,
+  invalidTick,
+  enter,
   done,
   pr,
   onToggle,
@@ -169,7 +175,7 @@ export function SetRow({
   }
 
   return (
-    <div className="relative overflow-hidden">
+    <div className={['relative overflow-hidden', enter ? 'set-enter' : ''].join(' ')}>
       {onRemove && (
         <button
           type="button"
@@ -199,12 +205,9 @@ export function SetRow({
           setOffset(0)
         }
       }}
-      style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'background-color 0.3s' : 'transform 0.18s ease-out, background-color 0.3s', touchAction: onRemove ? 'pan-y' : undefined }}
-      className={[
-        'grid min-h-[52px] items-center gap-2 rounded-none border-l-2 px-2',
-        gridCols(usesWeight, !!time),
-        done ? 'border-accent' : 'border-transparent',
-      ].join(' ')}
+      style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'none' : 'transform 0.18s ease-out', touchAction: onRemove ? 'pan-y' : undefined }}
+      data-done={done}
+      className={['set-row relative isolate grid min-h-[52px] items-center gap-2 rounded-none px-2', gridCols(usesWeight, !!time)].join(' ')}
     >
       <button
         type="button"
@@ -224,6 +227,7 @@ export function SetRow({
           placeholder={weightPlaceholder}
           done={done}
           invalid={invalid === 'weight'}
+          shake={invalidTick}
         />
       )}
       {time && (timer ? (
@@ -258,6 +262,7 @@ export function SetRow({
             placeholder={timePlaceholder ?? '0:00'}
             done={done}
             invalid={invalid === 'time'}
+            shake={invalidTick}
           />
         )
       ) : (
@@ -268,6 +273,7 @@ export function SetRow({
           placeholder={repsPlaceholder}
           done={done}
           invalid={invalid === 'reps'}
+          shake={invalidTick}
         />
       )}
       <button
@@ -398,6 +404,21 @@ export function ExerciseCard({
   )
 }
 
+/** A figure that changes (not the first draw) comes in from a few pixels below. Re-draws with the same value do not restart it. */
+export function Tick({ value, className }: { value: ReactNode; className?: string }) {
+  const prev = useRef(value)
+  const changed = useRef(false)
+  if (prev.current !== value) changed.current = true
+  useEffect(() => {
+    prev.current = value
+  })
+  return (
+    <span key={String(value)} className={[className ?? '', changed.current ? 'tick inline-block' : ''].join(' ')}>
+      {value}
+    </span>
+  )
+}
+
 export function formatClock(totalSeconds: number) {
   const s = Math.max(0, Math.floor(totalSeconds))
   const h = Math.floor(s / 3600)
@@ -432,6 +453,13 @@ export function RestTimerBar({
   onSkip: () => void
 }) {
   useTick(250, endsAt != null)
+  // the whole time of this rest, for the thin line: a +15/-15 button moves it, a new rest starts it again
+  const span = useRef<{ end: number | null; total: number }>({ end: null, total: 0 })
+  if (endsAt != null && span.current.end !== endsAt) {
+    const prevEnd = span.current.end
+    const adjusted = prevEnd != null && prevEnd > Date.now() && Math.abs(endsAt - prevEnd) === 15000
+    span.current = { end: endsAt, total: adjusted ? span.current.total + (endsAt - prevEnd) : endsAt - Date.now() }
+  }
   const skip = useRef(onSkip)
   skip.current = onSkip
   useEffect(() => {
@@ -442,17 +470,23 @@ export function RestTimerBar({
   if (endsAt == null) return null
   const left = (endsAt - Date.now()) / 1000
   const over = left <= 0
+  const ratio = over || span.current.total <= 0 ? 0 : Math.min(1, (left * 1000) / span.current.total)
+  const ghost = over ? '!text-on-accent' : ''
   return (
-    <div role="timer" aria-label={t('Časovač oddychu')} className="flex min-h-14 items-center gap-1 rounded-lg bg-accent-soft pl-4 pr-1 text-accent-text shadow-pop">
-      <span className="tnum text-xl font-bold">{over ? t('Oddych skončil') : formatClock(Math.ceil(left))}</span>
+    <div role="timer" aria-label={t('Časovač oddychu')} className={['relative flex min-h-14 items-center gap-1 overflow-hidden rounded-lg bg-accent-soft pl-4 pr-1 shadow-pop', over ? 'text-on-accent' : 'text-accent-text'].join(' ')}>
+      {/* the rest is over: an accent layer fades in over the bar */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent transition-opacity duration-[120ms] ease-out" style={{ opacity: over ? 1 : 0 }} />
+      {/* what is left of the rest: a thin line that shortens towards the right */}
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent transition-transform duration-[250ms] ease-linear" style={{ transform: 'scaleX(' + ratio + ')' }} />
+      <span className="tnum relative text-xl font-bold">{over ? t('Oddych skončil') : formatClock(Math.ceil(left))}</span>
       <span className="flex-1" />
-      <Button variant="ghost" size="icon" aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>
+      <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>
         -15
       </Button>
-      <Button variant="ghost" size="icon" aria-label={t('Predĺžiť oddych o 15 sekúnd')} onClick={() => onAdd(15)}>
+      <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Predĺžiť oddych o 15 sekúnd')} onClick={() => onAdd(15)}>
         +15
       </Button>
-      <Button variant="ghost" size="icon" aria-label={t('Preskočiť oddych')} onClick={onSkip}>
+      <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Preskočiť oddych')} onClick={onSkip}>
         <SkipForward className="size-5" aria-hidden />
       </Button>
     </div>

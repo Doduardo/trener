@@ -63,6 +63,16 @@
   --motion-fast: 150ms;
   --motion-base: 200ms;
   --ease: cubic-bezier(.2, .8, .2, 1);
+  /* motion scale: short, technical. 120 = a state flips, 180 = a part appears, 260 = a screen moves */
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 260ms;
+  --dur-4: 300ms;
+  --dur-sheet: 280ms;
+  --dur-sheet-out: 220ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ease-page: cubic-bezier(.2, .85, .25, 1);
 
   --content-max: 560px;
   --header-h: 52px;
@@ -220,11 +230,13 @@ h1 { text-transform: uppercase; }
 .cut { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
 .cut:focus-visible { clip-path: none; }
 /* the personal record: an angled tag */
-.pr-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 12px 0 7px; background: var(--pr); color: var(--on-accent); font-family: var(--font-heading); font-weight: 700; font-size: 12px; letter-spacing: 0.08em; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.pr-tag { transform-origin: left center; animation: forge-tag var(--dur-2) var(--ease-out); display: inline-flex; align-items: center; height: 18px; padding: 0 12px 0 7px; background: var(--pr); color: var(--on-accent); font-family: var(--font-heading); font-weight: 700; font-size: 12px; letter-spacing: 0.08em; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
 /* progress of a workout: one segment per set */
 .segs { display: flex; gap: 3px; }
-.segs > i { flex: 1 1 0; height: 4px; background: var(--border); transform: skewX(-24deg); }
-.segs > i.on { background: var(--accent); }
+.segs > i { position: relative; overflow: hidden; flex: 1 1 0; height: 4px; background: var(--border); transform: skewX(-24deg); }
+/* a finished set fills its segment from the left */
+.segs > i::before { content: ''; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-2) var(--ease-out); }
+.segs > i.on::before { transform: scaleX(1); }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -239,23 +251,42 @@ h1 { text-transform: uppercase; }
 @keyframes forge-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes forge-sheet { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes forge-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes forge-pop { 0% { transform: scale(0.4); opacity: 0.3; } 55% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+/* a state flips: no overshoot, it just lands */
+@keyframes forge-pop { from { transform: scale(0.7); opacity: 0.3; } to { transform: none; opacity: 1; } }
 @keyframes forge-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes forge-flash { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+/* the ring around a checked box widens and fades */
+@keyframes forge-ring { from { opacity: 0.8; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+/* a new set row, the rest bar and a changed figure come in from a few pixels below */
+@keyframes forge-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes forge-rest-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes forge-rest-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px); } }
+@keyframes forge-tick { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes forge-tag { from { opacity: 0; transform: scaleX(0.6); } to { opacity: 1; transform: none; } }
 /* Opening a screen slides it in from the right, going back from the left, switching tab only fades. */
-.page-push { animation: forge-push 300ms cubic-bezier(0.2, 0.85, 0.25, 1); }
-.page-back { animation: forge-back 260ms cubic-bezier(0.2, 0.85, 0.25, 1); }
-.page-fade { animation: forge-fade 180ms ease-out; }
-.sheet[open] { animation: forge-sheet 280ms cubic-bezier(0.2, 0.9, 0.25, 1); }
-.sheet[open]::backdrop { animation: forge-fade 220ms ease-out; }
-.sheet.closing { animation: forge-sheet-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-.sheet.closing::backdrop { animation: forge-fade-out 220ms ease-in forwards; }
-.pop-in { animation: forge-pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-.rise-in { animation: forge-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.flash-ok { animation: forge-flash 520ms ease-out; }
-nav button[aria-current='page'] .tab-icon { animation: forge-pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.page-push { animation: forge-push var(--dur-4) var(--ease-page); }
+.page-back { animation: forge-back var(--dur-3) var(--ease-page); }
+.page-fade { animation: forge-fade var(--dur-2) ease-out; }
+.sheet[open] { animation: forge-sheet var(--dur-sheet) cubic-bezier(0.2, 0.9, 0.25, 1); }
+.sheet[open]::backdrop { animation: forge-fade var(--dur-sheet-out) ease-out; }
+.sheet.closing { animation: forge-sheet-out var(--dur-sheet-out) var(--ease-in) forwards; }
+.sheet.closing::backdrop { animation: forge-fade-out var(--dur-sheet-out) ease-in forwards; }
+.pop-in { animation: forge-pop 140ms var(--ease-out); }
+.rise-in { animation: forge-rise var(--dur-3) var(--ease-out); }
+.flash-ok { position: relative; }
+.flash-ok::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: inherit; pointer-events: none; animation: forge-ring 200ms var(--ease-out) forwards; }
+.set-enter { animation: forge-enter 160ms var(--ease-out); }
+.rest-in { animation: forge-rest-in 200ms var(--ease-out); }
+.rest-out { animation: forge-rest-out 140ms var(--ease-in) forwards; }
+.tick { animation: forge-tick var(--dur-1) var(--ease-out); }
+nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--ease-out); }
+/* a set row: the accent edge grows from the middle, a faint accent tint sits behind the figures */
+.set-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); transform: scaleY(0); transition: transform var(--dur-1) var(--ease-out); }
+.set-row::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent-soft); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out); }
+.set-row[data-done='true']::before { transform: scaleY(1); }
+.set-row[data-done='true']::after { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
-  .page-push, .page-back, .page-fade, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok, nav button[aria-current='page'] .tab-icon { animation: none !important; }
+  .page-push, .page-back, .page-fade, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon { animation: none !important; }
+  .set-row::before, .set-row::after, .segs > i::before { transition: none !important; }
 }
 
 /* Loader: the two blocks of the F slide in one after the other, hold, and fade, in a loop. Flat, no glow. */
