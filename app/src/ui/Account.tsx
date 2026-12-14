@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Cloud, CloudOff } from 'lucide-react'
+import { Cloud, CloudOff, LogOut, RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { db } from '../data/db'
 import { plural } from '../lib/format'
@@ -19,25 +19,15 @@ function ago(ms: number): string {
   return t('pred {n} dňami', { n: Math.round(h / 24) })
 }
 
-/** Profile: who is signed in, whether the data is on the server, and how to sign out. Hidden when the build has no server. */
-export function AccountSection() {
+/** Profile header: sync now and sign out as icon buttons. Hidden when the build has no server. */
+export function AccountActions() {
   const sync = useSync()
-  const status = useLiveQuery(() => getSyncStatus(db), [])
   const [sheet, setSheet] = useState(false)
   const [wipe, setWipe] = useState(true)
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState(false)
   const latch = useRef(false)
   if (!sync) return null
-
-  const pending = status?.pending ?? 0
-  let text: string
-  if (sync.error) text = sync.error
-  else if (sync.syncing) text = t('Synchronizujem…')
-  else if (sync.offline) text = t('Bez internetu.') + ' ' + (pending > 0 ? t('{n} {changes} sa odošle, keď sa pripojíš.', { n: pending, changes: plural(pending, 'zmena', 'zmeny', 'zmien') }) : t('Zmeny sa odošlú, keď sa pripojíš.'))
-  else if (pending > 0) text = t('Čaká na odoslanie: {n} {changes}.', { n: pending, changes: plural(pending, 'zmena', 'zmeny', 'zmien') })
-  else if (status?.lastSyncAt) text = t('Všetko je na serveri. Naposledy {when}.', { when: ago(status.lastSyncAt) })
-  else text = t('Ešte sa nesynchronizovalo.')
 
   async function out() {
     if (latch.current) return
@@ -54,29 +44,21 @@ export function AccountSection() {
   }
 
   return (
-    <section className="mb-6" aria-labelledby="account-title">
-      <h2 id="account-title" className="sr-only">{t('Účet a synchronizácia')}</h2>
-      <div className="rounded-lg bg-surface p-4">
-        <div className="mb-3 flex items-center gap-3">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-accent-soft font-heading text-xl font-bold uppercase text-accent-text">
-            {(sync.email ?? '?').charAt(0)}
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs text-muted">{t('Prihlásený ako')}</p>
-            <p className="break-all text-base font-semibold">{sync.email}</p>
-          </div>
-        </div>
-        <p
-          role="status"
-          className={['mb-3 flex items-start gap-2 rounded-md bg-surface-2 px-3 py-2 text-sm', sync.error ? 'text-danger-text' : 'text-muted'].join(' ')}
+    <>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('Synchronizovať')}
+          aria-busy={sync.syncing || undefined}
+          disabled={sync.syncing}
+          onClick={() => void sync.syncNow()}
         >
-          {sync.offline ? <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Cloud className="mt-0.5 size-4 shrink-0" aria-hidden />}
-          <span>{text}</span>
-        </p>
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" loading={sync.syncing} onClick={() => void sync.syncNow()}>{t('Synchronizovať')}</Button>
-          <Button variant="ghost" className="flex-1 text-muted!" onClick={() => setSheet(true)}>{t('Odhlásiť sa')}</Button>
-        </div>
+          <RefreshCw className={['size-5', sync.syncing ? 'animate-spin' : ''].join(' ')} aria-hidden />
+        </Button>
+        <Button variant="ghost" size="icon" className="text-muted!" aria-label={t('Odhlásiť sa')} onClick={() => setSheet(true)}>
+          <LogOut className="size-5" aria-hidden />
+        </Button>
       </div>
 
       <BottomSheet open={sheet} onClose={() => setSheet(false)} title={t('Odhlásiť sa')}>
@@ -94,6 +76,46 @@ export function AccountSection() {
           <Button variant="danger" className="flex-1" loading={busy} onClick={() => void out()}>{t('Odhlásiť sa')}</Button>
         </div>
       </BottomSheet>
+    </>
+  )
+}
+
+/** Profile: who is signed in and whether the data is on the server. Hidden when the build has no server. */
+export function AccountSection() {
+  const sync = useSync()
+  const status = useLiveQuery(() => getSyncStatus(db), [])
+  if (!sync) return null
+
+  const pending = status?.pending ?? 0
+  let text: string
+  if (sync.error) text = sync.error
+  else if (sync.syncing) text = t('Synchronizujem…')
+  else if (sync.offline) text = t('Bez internetu.') + ' ' + (pending > 0 ? t('{n} {changes} sa odošle, keď sa pripojíš.', { n: pending, changes: plural(pending, 'zmena', 'zmeny', 'zmien') }) : t('Zmeny sa odošlú, keď sa pripojíš.'))
+  else if (pending > 0) text = t('Čaká na odoslanie: {n} {changes}.', { n: pending, changes: plural(pending, 'zmena', 'zmeny', 'zmien') })
+  else if (status?.lastSyncAt) text = t('Všetko je na serveri. Naposledy {when}.', { when: ago(status.lastSyncAt) })
+  else text = t('Ešte sa nesynchronizovalo.')
+
+  return (
+    <section className="mb-6" aria-labelledby="account-title">
+      <h2 id="account-title" className="sr-only">{t('Účet a synchronizácia')}</h2>
+      <div className="rounded-lg bg-surface p-4">
+        <div className="mb-3 flex items-center gap-3">
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-accent-soft font-heading text-xl font-bold uppercase text-accent-text">
+            {(sync.email ?? '?').charAt(0)}
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs text-muted">{t('Prihlásený ako')}</p>
+            <p className="break-all text-base font-semibold">{sync.email}</p>
+          </div>
+        </div>
+        <p
+          role="status"
+          className={['flex items-start gap-2 rounded-md bg-surface-2 px-3 py-2 text-sm', sync.error ? 'text-danger-text' : 'text-muted'].join(' ')}
+        >
+          {sync.offline ? <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Cloud className="mt-0.5 size-4 shrink-0" aria-hidden />}
+          <span>{text}</span>
+        </p>
+      </div>
     </section>
   )
 }

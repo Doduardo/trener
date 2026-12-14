@@ -13,7 +13,7 @@ import { useSync } from '../sync/SyncProvider'
 import { useApproval } from '../sync/approval'
 import { plural } from '../lib/format'
 import { useIsCoach } from '../lib/role'
-import { AccountSection } from '../ui/Account'
+import { AccountActions, AccountSection } from '../ui/Account'
 import { CoachNumbers, Stat } from '../ui/CoachNumbers'
 import { MonthCalendar } from '../ui/MonthCalendar'
 import { t } from '../i18n'
@@ -98,7 +98,10 @@ export function Profile() {
   const ap = useApproval()
   return (
     <main className="pt-4">
-      <h1 className="rule-top mb-4 text-[48px] font-bold leading-[48px]">{t('Profil')}</h1>
+      <div className="mb-4 flex items-end justify-between gap-2">
+        <h1 className="rule-top text-[48px] font-bold leading-[48px]">{t('Profil')}</h1>
+        <AccountActions />
+      </div>
 
       <AccountSection />
 
