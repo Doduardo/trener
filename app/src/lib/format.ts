@@ -52,7 +52,12 @@ export function fmtSet(
   unit: Unit,
   f: { weight: boolean; reps: boolean; duration: boolean },
 ): string {
-  if (f.duration) return s.duration_s == null ? '' : fmtSetTime(s.duration_s)
+  if (f.duration) {
+    const time = s.duration_s == null ? '' : fmtSetTime(s.duration_s)
+    if (!f.weight) return time
+    const weight = s.weight_kg == null ? '' : toDisplay(s.weight_kg, unit)
+    return weight && time ? weight + ' · ' + time : weight || time
+  }
   if (s.reps == null) return ''
   return f.weight && s.weight_kg != null ? toDisplay(s.weight_kg, unit) + '×' + s.reps : String(s.reps)
 }

@@ -8,6 +8,7 @@ export type ExerciseType =
   | 'weighted_bodyweight'
   | 'assisted_bodyweight'
   | 'duration'
+  | 'weight_duration'
   | 'distance_duration'
 
 export type SetType = 'normal' | 'warm_up' | 'drop' | 'failure'

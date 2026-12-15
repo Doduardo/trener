@@ -414,7 +414,7 @@ export function WorkoutScreen() {
               ) : (
                 exercises.length > 1 && <MenuRow icon={<Link2 className="size-5" aria-hidden />} onClick={() => setSheet({ kind: 'superset', weId: sheet.weId, name: sheet.name })}>{t('Pridať do supersérie')}</MenuRow>
               )}
-              {ae?.exercise.type === 'bodyweight_reps' && (
+              {(ae?.exercise.type === 'bodyweight_reps' || ae?.exercise.type === 'duration') && (
                 <MenuRow icon={<Weight className="size-5" aria-hidden />} onClick={() => { void allowExtraWeight(ae.exercise.id); close() }}>{t('Pridať váhu navyše')}</MenuRow>
               )}
               <MenuRow danger icon={<X className="size-5" aria-hidden />} onClick={() => { void deleteExercise(sheet.weId); close() }}>{t('Odstrániť cvik')}</MenuRow>

@@ -26,6 +26,8 @@ export function fieldsOf(type: ExerciseType): Fields {
     case 'duration':
     case 'distance_duration':
       return { weight: false, reps: false, duration: true }
+    case 'weight_duration':
+      return { weight: true, reps: false, duration: true }
     default:
       return { weight: true, reps: true, duration: false }
   }
@@ -37,6 +39,7 @@ export const CUSTOM_TYPES: { value: ExerciseType; label: string; hint: string }[
   { value: 'bodyweight_reps', label: 'Len opakovania', hint: 'Kliky, zhyby, vlastná váha' },
   { value: 'weighted_bodyweight', label: 'Vlastná váha so záťažou', hint: 'Zhyby, dipy alebo hyperextenzie s kotúčom' },
   { value: 'duration', label: 'Čas', hint: 'Plank, kardio, držanie pozície' },
+  { value: 'weight_duration', label: 'Váha a čas', hint: 'Sane, farmárska chôdza. Stačí zapísať váhu, čas je nepovinný' },
 ]
 
 export interface ExerciseInput {
@@ -89,13 +92,15 @@ export async function updateExercise(id: string, input: Omit<ExerciseInput, 'typ
 }
 
 /**
- * An exercise that records only repetitions also gets a weight field (a belt, a plate, a vest). Old sets stay as they
- * were, they just have no weight. It works on any exercise, the starter ones too, and does not go back.
+ * An exercise that records only repetitions also gets a weight field (a belt, a plate, a vest); one that records only
+ * time gets a weight next to it (a sled). Old sets stay as they were, they just have no weight. It works on any
+ * exercise, the starter ones too, and does not go back.
  */
 export async function allowExtraWeight(id: string): Promise<void> {
   const e = await db.exercises.get(id)
-  if (!e || e.type !== 'bodyweight_reps') return
-  await db.exercises.update(id, { type: 'weighted_bodyweight', updated_at: now() })
+  if (!e) return
+  const next = e.type === 'bodyweight_reps' ? 'weighted_bodyweight' : e.type === 'duration' ? 'weight_duration' : null
+  if (next) await db.exercises.update(id, { type: next, updated_at: now() })
 }
 
 /** Hides an exercise from the library. Workouts that used it keep showing it, and it can be brought back. */

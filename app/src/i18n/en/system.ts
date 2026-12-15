@@ -120,6 +120,8 @@ const part: Part = {
     'Vlastná váha so záťažou': 'Bodyweight with added weight',
     'Zhyby, dipy alebo hyperextenzie s kotúčom': 'Pull-ups, dips or back extensions with a plate',
     'Pridať váhu navyše': 'Add extra weight',
+    'Nechať displej zobudený počas tréningu': 'Keep the screen awake during a workout',
+    'Keď to vypneš, displej zhasne podľa nastavení telefónu aj počas tréningu.': 'When off, the screen turns off by your phone settings during a workout too.',
     'Pre cvik s kotúčom, vestou alebo opaskom. Séria bude mať aj kolónku na váhu.': 'For an exercise with a plate, vest or belt. Each set also gets a weight field.',
     'Zmazať': 'Delete',
     'Kód nesedí alebo mu vypršala platnosť. Pošli si nový.': 'The code is wrong or has expired. Send a new one.',

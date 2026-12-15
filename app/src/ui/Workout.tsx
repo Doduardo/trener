@@ -74,7 +74,9 @@ export function SetTypePicker({ value, onPick }: { value: SetType; onPick: (t: S
 /** One definition for the header and every row, so columns always line up.
  *  minmax(0,1fr) lets the Previous column shrink instead of pushing the others. */
 const gridCols = (usesWeight: boolean, timed = false) =>
-  timed
+  timed && usesWeight
+    ? 'grid-cols-[32px_minmax(0,1fr)_60px_40px_76px_44px]'
+    : timed
     ? 'grid-cols-[36px_minmax(0,1fr)_44px_96px_44px]'
     : usesWeight
       ? 'grid-cols-[36px_minmax(0,1fr)_72px_72px_44px]'
@@ -220,7 +222,7 @@ export function SetRow({
       <span className="tnum truncate text-center text-sm text-faint" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
         {previous ?? '-'}
       </span>
-      {usesWeight && !time && (
+      {usesWeight && (
         <NumberInput
           draft={weight}
           label={t('Váha, ') + label + ', ' + unit}
@@ -392,7 +394,7 @@ export function ExerciseCard({
       <div className={['meta mb-2 grid gap-2 px-2 !text-faint', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>
         <span className="text-center">{t('Minule')}</span>
-        {usesWeight && !timed && <span className="text-center">{unit}</span>}
+        {usesWeight && <span className="text-center">{unit}</span>}
         {timed && <span />}
         <span className="text-center">{timed ? t('Čas') : t('Opak.')}</span>
         <span />

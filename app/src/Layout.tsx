@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { adjustRest, skipRest } from './data/workouts'
-import { useActiveWorkout, useCurrentClient } from './hooks'
+import { useActiveWorkout, useCurrentClient, useKeepScreenOn } from './hooks'
 import { playBeep, useWakeLock, vibrate } from './lib/device'
 import { cancelRestPush, cancelStaleRestPush, scheduleRestPush } from './lib/restPush'
 import { ActiveWorkoutBanner, TabBar } from './ui/Chrome'
@@ -43,12 +43,13 @@ export function Layout() {
   const active = useActiveWorkout()
   const client = useCurrentClient()
   const inWorkout = active != null
+  const keepScreenOn = useKeepScreenOn()
   // Screens that already show the workout (or its own resume card): no docked banner there
   const onWorkoutScreen = pathname === '/' || pathname === '/workout' || pathname === '/workout/finish' || pathname === '/exercises'
   const endsAt = active?.workout.rest_ends_at ?? null
 
   useTick(1000, inWorkout && !onWorkoutScreen)
-  useWakeLock(inWorkout)
+  useWakeLock(inWorkout && keepScreenOn)
 
   // Sound and vibration when the rest ends, while the app is open. The visible
   // timer reads the clock itself, so it is right even if this never fires.

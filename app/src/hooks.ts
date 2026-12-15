@@ -32,6 +32,11 @@ export function useRestSeconds(): number {
   return useLiveQuery(async () => Number((await getSetting('default_rest_seconds')) ?? DEFAULT_REST_SECONDS), [], DEFAULT_REST_SECONDS)
 }
 
+/** Keep the screen on during a workout. On unless the user turned it off in the settings. */
+export function useKeepScreenOn(): boolean {
+  return useLiveQuery(async () => (await getSetting('keep_screen_on')) !== '0', [], true)
+}
+
 /** The routines and folders of one client. undefined while loading. */
 export function useRoutines(clientId: string | undefined) {
   return useLiveQuery(() => (clientId ? listRoutines(clientId) : undefined), [clientId], undefined)

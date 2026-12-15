@@ -624,9 +624,12 @@ export async function setCompleted(setId: string, done: boolean): Promise<Comple
     const reps = f.reps ? (set.reps ?? set.target_reps_min ?? previous?.reps ?? null) : null
     const duration = f.duration ? (set.duration_s ?? set.target_duration_s ?? previous?.duration_s ?? null) : null
 
-    if (f.weight && weight == null) return { ok: false, reason: 'weight_missing' }
+    // An exercise with weight and time (a sled) takes a set with only the weight, or only the time
+    const both = f.weight && f.duration
+    const noTime = duration == null || duration <= 0
+    if (f.weight && weight == null && !(both && !noTime)) return { ok: false, reason: 'weight_missing' }
     if (f.reps && (reps == null || reps <= 0)) return { ok: false, reason: 'reps_missing' }
-    if (f.duration && (duration == null || duration <= 0)) return { ok: false, reason: 'duration_missing' }
+    if (f.duration && noTime && !(both && weight != null)) return { ok: false, reason: 'duration_missing' }
 
     const t = now()
     await db.workout_sets.update(setId, { weight_kg: weight, reps, duration_s: duration, completed: true, completed_at: t })

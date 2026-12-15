@@ -216,6 +216,31 @@ describe('previous values', () => {
     expect((await getActiveWorkout())!.exercises[1].sets[0].weight_kg).toBeNull()
   })
 
+  it('takes a set of an exercise with weight and time with only the weight, or only the time', async () => {
+    const sled = await createExercise({ name: 'Sane', muscle_primary: 'Celé telo', equipment: 'Iné', type: 'weight_duration' })
+    expect(fieldsOf('weight_duration')).toEqual({ weight: true, reps: false, duration: true })
+    const id = await startWorkout(selfId)
+    await addExercises(id, [sled])
+    await addSet((await getActiveWorkout())!.exercises[0].we.id)
+    await addSet((await getActiveWorkout())!.exercises[0].we.id)
+    const [a, b, c] = (await getActiveWorkout())!.exercises[0].sets
+    // nothing entered: refused
+    expect(await setCompleted(a.id, true)).toEqual({ ok: false, reason: 'weight_missing' })
+    // weight without time: fine
+    await updateSet(a.id, { weight_kg: 50 })
+    expect(await setCompleted(a.id, true)).toEqual({ ok: true })
+    // time without a weight typed: fine (the weight comes from the set before, as everywhere)
+    await updateSet(b.id, { duration_s: 30 })
+    expect(await setCompleted(b.id, true)).toEqual({ ok: true })
+    // both: fine, and shown together
+    await updateSet(c.id, { weight_kg: 60, duration_s: 90 })
+    expect(await setCompleted(c.id, true)).toEqual({ ok: true })
+    const done = (await getActiveWorkout())!.exercises[0].sets
+    expect(done.map((x) => [x.weight_kg, x.duration_s])).toEqual([[50, null], [50, 30], [60, 90]])
+    expect(fmtSet(done[0], 'kg', fieldsOf('weight_duration'))).toBe('50')
+    expect(fmtSet(done[2], 'kg', fieldsOf('weight_duration'))).toBe('60 · 1:30')
+  })
+
   it('ignores the current workout and anything later than the point asked about', async () => {
     const first = await doWorkout(selfId, 'Drep s činkou', [[100, 5]])
     const started = (await db.workouts.get(first))!.started_at

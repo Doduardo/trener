@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getSetting, setSetting } from '../data/core'
 import type { Unit } from '../data/core'
-import { useRestSeconds, useUnit } from '../hooks'
+import { useKeepScreenOn, useRestSeconds, useUnit } from '../hooks'
 import { fmtSetTime, parseRest } from '../lib/format'
 import { setLang, t, useLang } from '../i18n'
 import type { Lang } from '../i18n'
@@ -149,6 +149,7 @@ function RestPushField() {
 export function ProfileSettings() {
   const unit = useUnit()
   const rest = useRestSeconds()
+  const keepScreenOn = useKeepScreenOn()
   const lang = useLang()
   const theme = useTheme()
   const palette = usePalette()
@@ -262,6 +263,18 @@ export function ProfileSettings() {
         <h2 id="rest-title" className="meta slash mb-2">{t('Tréning')}</h2>
         <div className="flex flex-col gap-4 rounded-lg bg-surface p-4">
           <RestField seconds={rest} onSaved={saved} />
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-1 size-5"
+              checked={keepScreenOn}
+              onChange={(e) => void setSetting('keep_screen_on', e.target.checked ? '1' : '0').then(saved)}
+            />
+            <span>
+              <span className="block font-medium">{t('Nechať displej zobudený počas tréningu')}</span>
+              <span className="block text-sm text-muted">{t('Keď to vypneš, displej zhasne podľa nastavení telefónu aj počas tréningu.')}</span>
+            </span>
+          </label>
           <div className="flex flex-col gap-4">
             <CoachField onSaved={saved} />
             <GymField onSaved={saved} setting="gym_name" label={t('Názov fitka')} autoComplete="off" helper={t('Nepovinné, napríklad ZAUKO GYM. Pridá sa ako miesto v Google Kalendári, pred adresu.')} />

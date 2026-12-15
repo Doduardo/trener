@@ -44,6 +44,8 @@ const part: Part = {
     'Kliky, zhyby, vlastná váha': 'Push-ups, pull-ups, bodyweight',
     Čas: 'Time',
     'Plank, kardio, držanie pozície': 'Plank, cardio, holds',
+    'Váha a čas': 'Weight and time',
+    'Sane, farmárska chôdza. Stačí zapísať váhu, čas je nepovinný': 'Sled, farmer\'s walk. A weight is enough, the time is optional',
     Tréningy: 'Workouts',
     Série: 'Sets',
     Rutiny: 'Routines',
