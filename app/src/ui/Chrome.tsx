@@ -141,6 +141,27 @@ export function Toast({ message, action }: { message: string | null; action?: { 
   )
 }
 
+let scrollLocks = 0
+
+/** Freezes the page behind an open sheet, so a swipe on the sheet or its dim backdrop cannot scroll the screen under it. */
+function lockPageScroll() {
+  if (scrollLocks++ > 0) return
+  const root = document.documentElement
+  // a classic scrollbar (desktop) disappears with the lock: keep its width so nothing shifts
+  const gap = window.innerWidth - root.clientWidth
+  root.style.overflow = 'hidden'
+  document.body.style.overflow = 'hidden'
+  if (gap > 0) root.style.paddingRight = gap + 'px'
+}
+
+function unlockPageScroll() {
+  if (--scrollLocks > 0) return
+  const root = document.documentElement
+  root.style.overflow = ''
+  root.style.paddingRight = ''
+  document.body.style.overflow = ''
+}
+
 /** Bottom sheet on the native <dialog>: focus trap, Esc and the back gesture come for free. */
 export function BottomSheet({
   open,
@@ -183,6 +204,11 @@ export function BottomSheet({
     }
     d.addEventListener('animationend', end)
     return () => d.removeEventListener('animationend', end)
+  }, [open])
+  useEffect(() => {
+    if (!open) return
+    lockPageScroll()
+    return unlockPageScroll
   }, [open])
   // Pull the sheet down by its handle to close it
   const drag = useRef<{ y: number; id: number } | null>(null)

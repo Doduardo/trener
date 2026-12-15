@@ -266,6 +266,7 @@ h1 { text-transform: uppercase; }
 .page-push { animation: forge-push var(--dur-4) var(--ease-page); }
 .page-back { animation: forge-back var(--dur-3) var(--ease-page); }
 .page-fade { animation: forge-fade var(--dur-2) ease-out; }
+.sheet { overscroll-behavior: contain; }
 .sheet[open] { animation: forge-sheet var(--dur-sheet) cubic-bezier(0.2, 0.9, 0.25, 1); }
 .sheet[open]::backdrop { animation: forge-fade var(--dur-sheet-out) ease-out; }
 .sheet.closing { animation: forge-sheet-out var(--dur-sheet-out) var(--ease-in) forwards; }

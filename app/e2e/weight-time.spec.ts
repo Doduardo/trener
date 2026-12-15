@@ -174,3 +174,28 @@ test('back from replacing an exercise, from finishing, and from adding one: the 
   await expect(details).toHaveCount(7)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y2)
 })
+
+test('with a sheet open the screen behind it does not scroll', async ({ page, browserName }) => {
+  const details = await workoutWithSix(page)
+  await details.nth(4).scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, 100))
+  await page.getByRole('button', { name: /^Možnosti, / }).nth(4).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  const y = await page.evaluate(() => window.scrollY)
+  const lock = await page.evaluate(() => getComputedStyle(document.documentElement).overflow)
+  expect(lock).toBe('hidden')
+  // a wheel over the dimmed page and one over the sheet itself (mobile WebKit has no mouse wheel)
+  if (browserName === 'chromium') {
+    await page.mouse.move(100, 60)
+    await page.mouse.wheel(0, 600)
+    const sheet = (await page.getByRole('dialog').boundingBox())!
+    await page.mouse.move(sheet.x + 100, sheet.y + 40)
+    await page.mouse.wheel(0, -600)
+    await page.waitForTimeout(300)
+  }
+  expect(await page.evaluate(() => window.scrollY)).toBe(y)
+  // closed again: the page scrolls as before
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe('visible')
+})
