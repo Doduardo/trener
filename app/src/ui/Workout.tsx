@@ -322,6 +322,7 @@ export function ExerciseCard({
   imageName,
   onDetail,
   index,
+  anchor,
 }: {
   name: string
   muscle?: string
@@ -343,9 +344,11 @@ export function ExerciseCard({
   onDetail?: () => void
   /** The place of the exercise in the workout, shown as 01, 02 ... */
   index?: number
+  /** An id that finds this card on the screen again, for going back to it after a detail. */
+  anchor?: string
 }) {
   return (
-    <section className={['border-t border-border pt-5', superset ? 'border-l-2 border-l-accent pl-3' : ''].join(' ')}>
+    <section data-anchor={anchor} className={['border-t border-border pt-5', superset ? 'border-l-2 border-l-accent pl-3' : ''].join(' ')}>
       <header className="mb-3 flex items-center justify-between gap-2">
         {(() => {
           const body = (

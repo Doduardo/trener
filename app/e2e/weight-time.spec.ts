@@ -30,3 +30,27 @@ test('the screen-on setting is saved and can be turned off', async ({ page }) =>
   await page.reload()
   await expect(page.getByRole('checkbox', { name: /Nechať displej zobudený počas tréningu/ })).not.toBeChecked()
 })
+
+test('back from the detail of an exercise lands on that exercise, not at the top of the workout', async ({ page }) => {
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('tlak')
+  const boxes = page.getByRole('checkbox', { name: /Tlak/ })
+  for (let i = 0; i < 6; i++) await boxes.nth(i).check()
+  await page.getByRole('button', { name: /^Pridať \(6\)/ }).click()
+
+  const details = page.getByRole('button', { name: /^Detail cviku, / })
+  await expect(details).toHaveCount(6)
+  await details.nth(4).scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, 150))
+  const before = await details.nth(4).boundingBox()
+  expect((await page.evaluate(() => window.scrollY))).toBeGreaterThan(300)
+
+  await details.nth(4).click()
+  await expect(page).toHaveURL(/#\/exercises\/[^/]+\?/)
+  await page.getByRole('button', { name: /Späť/ }).first().click()
+  await expect(details).toHaveCount(6)
+  await expect.poll(async () => Math.round((await details.nth(4).boundingBox())!.y)).toBe(Math.round(before!.y))
+})

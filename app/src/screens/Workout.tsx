@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Dumbbell, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
 import { baseName } from '../data/starterNames'
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { fromDisplay, toDisplay } from '../data/core'
 import type { Unit } from '../data/core'
@@ -170,6 +170,26 @@ type Sheet =
   | { kind: 'discard' }
   | null
 
+const SPOT_KEY = 'workout_scroll_spot'
+
+/** Remembers which exercise card is open and where it sits on the screen, before leaving for its detail. */
+function rememberScrollSpot(id: string) {
+  const card = document.querySelector<HTMLElement>('[data-anchor="' + id + '"]')
+  if (card) sessionStorage.setItem(SPOT_KEY, JSON.stringify({ id, top: card.getBoundingClientRect().top }))
+}
+
+/** What rememberScrollSpot saved, once: a later visit to the screen starts at the top as usual. */
+function takeScrollSpot(): { id: string; top: number } | null {
+  const raw = sessionStorage.getItem(SPOT_KEY)
+  sessionStorage.removeItem(SPOT_KEY)
+  try {
+    const v = raw ? JSON.parse(raw) : null
+    return v && typeof v.id === 'string' && typeof v.top === 'number' ? v : null
+  } catch {
+    return null
+  }
+}
+
 /** S04: the workout in progress. Every change is written to the database at once, so nothing is lost if the app is closed. */
 export function WorkoutScreen() {
   const navigate = useNavigate()
@@ -189,6 +209,16 @@ export function WorkoutScreen() {
   useEffect(() => {
     if (setIds) known.current = new Set(setIds)
   })
+
+  // Coming back from the detail of an exercise: the card it was opened from goes back to where it was on the screen
+  const loaded = active != null
+  useLayoutEffect(() => {
+    if (!loaded) return
+    const saved = takeScrollSpot()
+    if (!saved) return
+    const card = document.querySelector<HTMLElement>('[data-anchor="' + saved.id + '"]')
+    if (card) window.scrollBy(0, card.getBoundingClientRect().top - saved.top)
+  }, [loaded])
 
   useEffect(() => {
     if (!toast) return
@@ -317,7 +347,8 @@ export function WorkoutScreen() {
               unit={unit}
               onAddSet={() => void addSet(ae.we.id)}
               imageName={baseName(ae.exercise)}
-              onDetail={() => navigate('/exercises/' + ae.exercise.id + '?client=' + workout.client_id)}
+              anchor={ae.we.id}
+              onDetail={() => { rememberScrollSpot(ae.we.id); navigate('/exercises/' + ae.exercise.id + '?client=' + workout.client_id) }}
               onNote={() => setSheet({ kind: 'note', weId: ae.we.id, name: exName(ae.exercise.name) })}
               superset={ae.we.superset_group != null ? t('Superset {letter}', { letter: String.fromCharCode(65 + Math.max(0, supersets.indexOf(ae.we.superset_group))) }) : undefined}
               rest={{ label: restLabel(ae.we.rest_seconds, defaultRest), time: ae.we.rest_seconds === 0 ? null : fmtSetTime(ae.we.rest_seconds ?? defaultRest), onClick: () => setSheet({ kind: 'rest', weId: ae.we.id, name: exName(ae.exercise.name) }) }}
