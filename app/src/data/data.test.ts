@@ -60,6 +60,7 @@ import {
   skipRest,
   startWorkout,
   updateExerciseNote,
+  addPastExercise,
   addPastSet,
   setScore,
   updatePastSet,
@@ -1533,5 +1534,22 @@ describe('weight and time exercises', () => {
     const d = (await getWorkoutDetail(id))!
     expect(d.setCount).toBe(2)
     expect(d.exercises[0].sets.map((x) => [x.position, x.weight_kg, x.duration_s])).toEqual([[0, 40, null], [1, 50, 30]])
+  })
+})
+
+describe('adding an exercise to a finished workout', () => {
+  it('adds the exercise with its first set at the end, only when the set is complete', async () => {
+    const id = await doWorkout(selfId, 'Tlak na rovnej', [[60, 8]])
+    const squat = await exercise('Drep s činkou')
+    expect(await addPastExercise(id, squat.id, { weight_kg: null, reps: 5, duration_s: null })).toEqual({ ok: false, reason: 'weight_missing' })
+    expect((await getWorkoutDetail(id))!.exercises).toHaveLength(1)
+    expect(await addPastExercise(id, squat.id, { weight_kg: 100, reps: 5, duration_s: null })).toEqual({ ok: true })
+    const d = (await getWorkoutDetail(id))!
+    expect(d.exercises.map((x) => x.exercise.name)).toEqual([(await exercise('Tlak na rovnej')).name, squat.name])
+    expect(d.exercises[1].sets.map((x) => [x.weight_kg, x.reps])).toEqual([[100, 5]])
+    expect(d.setCount).toBe(2)
+    // a workout still in progress is not changed this way
+    const active = await startWorkout(selfId)
+    await expect(addPastExercise(active, squat.id, { weight_kg: 100, reps: 5, duration_s: null })).rejects.toThrow()
   })
 })

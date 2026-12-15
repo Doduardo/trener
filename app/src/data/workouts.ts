@@ -829,6 +829,34 @@ export async function addPastSet(workoutExerciseId: string, v: { weight_kg: numb
   })
 }
 
+/** Add an exercise to a finished workout, at the end, together with its first set (an exercise without sets would not exist). */
+export async function addPastExercise(workoutId: string, exerciseId: string, v: { weight_kg: number | null; reps: number | null; duration_s: number | null }): Promise<CompleteResult> {
+  return db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, db.exercises, async () => {
+    const workout = await db.workouts.get(workoutId)
+    const exercise = await db.exercises.get(exerciseId)
+    if (!workout || workout.status !== 'done' || !exercise) throw new WorkoutError('not_found', 'No finished workout or exercise with this id')
+    const f = fieldsOf(exercise.type)
+    const next = { weight_kg: f.weight ? v.weight_kg : null, reps: f.reps ? v.reps : null, duration_s: f.duration ? v.duration_s : null }
+    const missing = missingValue(f, next)
+    if (missing) return { ok: false, reason: missing } as const
+    const existing = await db.workout_exercises.where('workout_id').equals(workoutId).toArray()
+    const we: WorkoutExercise = {
+      id: newId(),
+      workout_id: workoutId,
+      exercise_id: exerciseId,
+      position: existing.reduce((m, e) => Math.max(m, e.position + 1), 0),
+      superset_group: null,
+      rest_seconds: null,
+      notes: '',
+    }
+    const t = now()
+    await db.workout_exercises.add(we)
+    await db.workout_sets.add({ ...blankSet(we, workout, 0), ...next, completed: true, completed_at: Math.min(t, workout.ended_at ?? t) })
+    await db.workouts.update(workoutId, { updated_at: t })
+    return { ok: true } as const
+  })
+}
+
 /** Remove a set from a finished workout. The last set cannot go: delete the workout instead. */
 export async function removePastSet(setId: string): Promise<void> {
   await db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, async () => {

@@ -75,7 +75,7 @@ export function SetTypePicker({ value, onPick }: { value: SetType; onPick: (t: S
  *  minmax(0,1fr) lets the Previous column shrink instead of pushing the others. */
 const gridCols = (usesWeight: boolean, timed = false) =>
   timed && usesWeight
-    ? 'grid-cols-[32px_minmax(0,1fr)_60px_40px_76px_44px]'
+    ? 'grid-cols-[36px_minmax(0,1fr)_44px_minmax(0,1.2fr)_44px]' // no "last time" column: it goes on a line under the row
     : timed
     ? 'grid-cols-[36px_minmax(0,1fr)_44px_96px_44px]'
     : usesWeight
@@ -219,9 +219,11 @@ export function SetRow({
       >
         {letter || position}
       </button>
-      <span className="tnum truncate text-center text-sm text-faint" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
-        {previous ?? '-'}
-      </span>
+      {!(usesWeight && time) && (
+        <span className="tnum truncate text-center text-sm text-faint" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
+          {previous ?? '-'}
+        </span>
+      )}
       {usesWeight && (
         <NumberInput
           draft={weight}
@@ -295,6 +297,9 @@ export function SetRow({
       >
         <Check key={String(done)} className={['size-5', done && popped ? 'pop-in' : ''].join(' ')} aria-hidden />
       </button>
+      {usesWeight && time && previous && (
+        <span className="tnum col-span-full -mt-1 mb-1 pl-9 text-xs text-faint">{t('Minule {previous}', { previous })}</span>
+      )}
       {(pr || rpe != null) && (
         <span className="col-span-full -mt-1 mb-1 flex gap-1 pl-9">
           {pr && <PrBadge />}
@@ -396,7 +401,7 @@ export function ExerciseCard({
       {note && <p className="mb-3 text-sm text-muted">{note}</p>}
       <div className={['meta mb-2 grid gap-2 px-2 !text-faint', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>
-        <span className="text-center">{t('Minule')}</span>
+        {!(usesWeight && timed) && <span className="text-center">{t('Minule')}</span>}
         {usesWeight && <span className="text-center">{unit}</span>}
         {timed && <span />}
         <span className="text-center">{timed ? t('Čas') : t('Opak.')}</span>

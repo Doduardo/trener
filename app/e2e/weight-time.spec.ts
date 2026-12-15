@@ -1,12 +1,24 @@
 import { expect, test } from './fixtures'
 
+import type { Page } from '@playwright/test'
+
+/** Opens the form of a new exercise; a tap that lands before the screen is ready is repeated. */
+async function openNewExercise(page: Page) {
+  const form = page.locator('form').last()
+  const name = form.getByLabel('Názov', { exact: true })
+  await expect(async () => {
+    if (!(await name.isVisible())) await page.getByRole('button', { name: 'Vlastný' }).click()
+    await expect(name).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
+  return form
+}
+
 test('an exercise with weight and time: a set with only the weight can be ticked, and the screen can stay off', async ({ page }) => {
   await page.goto('/#/training')
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
   await page.goto('/#/exercises')
-  await page.getByRole('button', { name: 'Vlastný' }).click()
-  const form = page.getByRole('form').or(page.locator('form')).last()
+  const form = await openNewExercise(page)
   await form.getByLabel('Názov', { exact: true }).fill('Sane')
   await form.getByRole('radio', { name: /Váha a čas/ }).check()
   await form.getByRole('button', { name: 'Vytvoriť cvik' }).click()
@@ -60,8 +72,7 @@ test('a set of a finished workout can be changed: adding a weight to yesterday\'
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
   await page.goto('/#/exercises')
-  await page.getByRole('button', { name: 'Vlastný' }).click()
-  const form = page.locator('form').last()
+  const form = await openNewExercise(page)
   await form.getByLabel('Názov', { exact: true }).fill('Sane')
   await form.getByRole('radio', { name: /Váha a čas/ }).check()
   await form.getByRole('button', { name: 'Vytvoriť cvik' }).click()
@@ -90,5 +101,76 @@ test('a set of a finished workout can be changed: adding a weight to yesterday\'
   await add.getByLabel('Čas').fill('1:00')
   await add.getByRole('button', { name: 'Uložiť zmeny' }).click()
   await expect(page.getByRole('button', { name: /^Upraviť sériu 2 z cviku/ })).toContainText('50 kg · 1:00')
+  // and a forgotten exercise
+  await page.getByRole('button', { name: 'Pridať cvik' }).click()
+  await page.getByLabel('Hľadať cvik').fill('drep s činkou')
+  await page.getByRole('checkbox', { name: /Drep s činkou/ }).first().check()
+  await page.getByRole('button', { name: /^Pridať/ }).last().click()
+  const first = page.getByRole('dialog')
+  await first.getByLabel(/^Váha/).fill('100')
+  await first.getByLabel('Opakovania').fill('5')
+  await first.getByRole('button', { name: 'Uložiť zmeny' }).click()
+  await expect(page.getByText('2 cviky')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Upraviť sériu 1 z cviku Drep/ })).toContainText('100×5')
   await page.screenshot({ path: 'test-results/past-set.png' })
+})
+
+async function workoutWithSix(page: import('@playwright/test').Page) {
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('tlak')
+  const boxes = page.getByRole('checkbox', { name: /Tlak/ })
+  for (let i = 0; i < 6; i++) await boxes.nth(i).check()
+  await page.getByRole('button', { name: /^Pridať \(6\)/ }).click()
+  const details = page.getByRole('button', { name: /^Detail cviku, / })
+  await expect(details).toHaveCount(6)
+  return details
+}
+
+test('back from replacing an exercise, from finishing, and from adding one: the workout is where it was', async ({ page }) => {
+  const details = await workoutWithSix(page)
+  const inView = async (i: number) => {
+    const b = await details.nth(i).boundingBox()
+    const h = page.viewportSize()!.height
+    return !!b && b.y > 0 && b.y + b.height < h
+  }
+
+  // replace the 5th exercise: it stays where it was
+  await details.nth(4).scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, 120))
+  const before = await details.nth(4).boundingBox()
+  await page.getByRole('button', { name: /^Možnosti, / }).nth(4).click()
+  await page.getByRole('button', { name: 'Nahradiť cvik' }).click()
+  await page.getByLabel('Hľadať cvik').fill('drep s činkou')
+  await page.getByRole('checkbox', { name: /Drep s činkou/ }).first().check()
+  await page.getByRole('button', { name: /^Nahradiť/ }).last().click()
+  await expect(details).toHaveCount(6)
+  await expect.poll(async () => Math.round((await details.nth(4).boundingBox())!.y)).toBe(Math.round(before!.y))
+
+  // finish and go back: same place
+  await page.evaluate(() => window.scrollTo(0, 400))
+  const y = await page.evaluate(() => window.scrollY)
+  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Späť do tréningu' }).click()
+  await expect(details).toHaveCount(6)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y)
+
+  // add an exercise from the bottom: the new one is on the screen
+  await page.getByRole('link', { name: /^Pridať cvik/ }).click()
+  await page.getByLabel('Hľadať cvik').fill('rozpažovanie')
+  await page.getByRole('checkbox', { name: /Rozpažovanie/ }).first().check()
+  await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
+  await expect(details).toHaveCount(7)
+  await expect.poll(() => inView(6)).toBe(true)
+
+  // an exercise picked but cancelled: the workout is where it was
+  const link = page.getByRole('link', { name: /^Pridať cvik/ })
+  await link.scrollIntoViewIfNeeded()
+  const y2 = await page.evaluate(() => window.scrollY)
+  await link.click()
+  await page.goBack()
+  await expect(details).toHaveCount(7)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y2)
 })

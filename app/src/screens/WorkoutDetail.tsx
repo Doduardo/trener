@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { baseName } from '../data/starterNames'
 import { ChevronLeft, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { parseMoney } from '../data/clients'
 import { fromDisplay, toDisplay } from '../data/core'
 import type { Unit } from '../data/core'
@@ -10,7 +10,7 @@ import type { WorkoutSet } from '../data/types'
 import { fieldsOf } from '../data/exercises'
 import type { Fields } from '../data/exercises'
 import { routineFromWorkout } from '../data/routines'
-import { addPastSet, deleteWorkout, getWorkoutDetail, removePastSet, updatePastSet, updateWorkout, WorkoutError } from '../data/workouts'
+import { addPastExercise, addPastSet, deleteWorkout, getWorkoutDetail, removePastSet, updatePastSet, updateWorkout, WorkoutError } from '../data/workouts'
 import type { CompleteResult, WorkoutDetail as Detail } from '../data/workouts'
 import { db } from '../data/db'
 import { useUnit } from '../hooks'
@@ -22,7 +22,7 @@ import { decimalMark, t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { MuscleIcon } from '../ui/MuscleIcon'
 
-type Sheet = 'edit' | 'delete' | { set: string } | { editSet: string } | { addTo: string } | null
+type Sheet = 'edit' | 'delete' | { set: string } | { editSet: string } | { addTo: string } | { newEx: string } | null
 
 const timeInput = (ms: number) => String(new Date(ms).getHours()).padStart(2, '0') + ':' + String(new Date(ms).getMinutes()).padStart(2, '0')
 
@@ -172,6 +172,16 @@ export function WorkoutDetail() {
     [id],
   )
   const [sheet, setSheet] = useState<Sheet>(null)
+  // coming back from the picker with a new exercise: ask for its first set at once
+  const [params, setParams] = useSearchParams()
+  const newEx = params.get('newex')
+  useEffect(() => {
+    if (!newEx) return
+    setSheet({ newEx })
+    setParams({}, { replace: true })
+  }, [newEx, setParams])
+  const newExId = typeof sheet === 'object' && sheet && 'newEx' in sheet ? sheet.newEx : null
+  const newExercise = useLiveQuery(() => (newExId ? db.exercises.get(newExId) : undefined), [newExId])
   const [msg, setMsg] = useState<string | null>(null)
   const close = () => setSheet(null)
 
@@ -276,6 +286,9 @@ export function WorkoutDetail() {
         })}
       </section>
 
+      <Button variant="secondary" size="lg" className="mt-3 w-full" onClick={() => navigate('/exercises?past=' + w.id)}>
+        <Plus className="size-4" aria-hidden />{' '}{t('Pridať cvik')}</Button>
+
       {msg && (
         <p role="alert" className="mt-3 text-sm text-danger-text">
           {msg}
@@ -310,6 +323,19 @@ export function WorkoutDetail() {
             unit={unit}
             onDone={close}
             onSave={(v) => addPastSet(adding.we.id, v)}
+          />
+        )}
+      </BottomSheet>
+
+      <BottomSheet open={newExercise != null} onClose={close} title={newExercise ? exName(newExercise.name) : ''}>
+        {newExercise && (
+          <SetEditForm
+            key={newExercise.id}
+            set={{ weight_kg: null, reps: null, duration_s: null }}
+            f={fieldsOf(newExercise.type)}
+            unit={unit}
+            onDone={close}
+            onSave={(v) => addPastExercise(w.id, newExercise.id, v)}
           />
         )}
       </BottomSheet>

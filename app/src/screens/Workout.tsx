@@ -172,22 +172,47 @@ type Sheet =
 
 const SPOT_KEY = 'workout_scroll_spot'
 
-/** Remembers which exercise card is open and where it sits on the screen, before leaving for its detail. */
-function rememberScrollSpot(id: string) {
-  const card = document.querySelector<HTMLElement>('[data-anchor="' + id + '"]')
-  if (card) sessionStorage.setItem(SPOT_KEY, JSON.stringify({ id, top: card.getBoundingClientRect().top }))
+/** Where the screen was before leaving it: the workout, the card it was opened from (if any), where that card sat, the page's scroll and how many cards there were. */
+interface Spot {
+  w: string
+  id: string | null
+  top: number
+  y: number
+  cards: number
+}
+
+/** Remembers where the screen is before leaving it for another one (a detail, the picker, finishing). */
+function rememberScrollSpot(workoutId: string, id: string | null = null) {
+  const cards = document.querySelectorAll('[data-anchor]')
+  const card = id ? document.querySelector<HTMLElement>('[data-anchor="' + id + '"]') : null
+  const spot: Spot = { w: workoutId, id: card ? id : null, top: card ? card.getBoundingClientRect().top : 0, y: window.scrollY, cards: cards.length }
+  sessionStorage.setItem(SPOT_KEY, JSON.stringify(spot))
 }
 
 /** What rememberScrollSpot saved, once: a later visit to the screen starts at the top as usual. */
-function takeScrollSpot(): { id: string; top: number } | null {
+function takeScrollSpot(workoutId: string): Spot | null {
   const raw = sessionStorage.getItem(SPOT_KEY)
   sessionStorage.removeItem(SPOT_KEY)
   try {
     const v = raw ? JSON.parse(raw) : null
-    return v && typeof v.id === 'string' && typeof v.top === 'number' ? v : null
+    return v && v.w === workoutId && typeof v.y === 'number' && typeof v.top === 'number' && typeof v.cards === 'number' ? v : null
   } catch {
     return null
   }
+}
+
+/** Puts the screen back as it was: on the card it was opened from, at the new exercise if some were added, or where it was scrolled to. */
+function restoreScrollSpot(saved: Spot) {
+  const cards = document.querySelectorAll<HTMLElement>('[data-anchor]')
+  if (cards.length > saved.cards) {
+    // exercises were added: show the first new one, under the sticky header
+    cards[saved.cards].scrollIntoView({ block: 'start' })
+    window.scrollBy(0, -150)
+    return
+  }
+  const card = saved.id ? document.querySelector<HTMLElement>('[data-anchor="' + saved.id + '"]') : null
+  if (card) window.scrollBy(0, card.getBoundingClientRect().top - saved.top)
+  else window.scrollTo(0, saved.y)
 }
 
 /** S04: the workout in progress. Every change is written to the database at once, so nothing is lost if the app is closed. */
@@ -212,13 +237,12 @@ export function WorkoutScreen() {
 
   // Coming back from the detail of an exercise: the card it was opened from goes back to where it was on the screen
   const loaded = active != null
+  const workoutId = active?.workout.id
   useLayoutEffect(() => {
-    if (!loaded) return
-    const saved = takeScrollSpot()
-    if (!saved) return
-    const card = document.querySelector<HTMLElement>('[data-anchor="' + saved.id + '"]')
-    if (card) window.scrollBy(0, card.getBoundingClientRect().top - saved.top)
-  }, [loaded])
+    if (!loaded || !workoutId) return
+    const saved = takeScrollSpot(workoutId)
+    if (saved) restoreScrollSpot(saved)
+  }, [loaded, workoutId])
 
   useEffect(() => {
     if (!toast) return
@@ -292,7 +316,7 @@ export function WorkoutScreen() {
             <p className="truncate font-heading text-[22px] font-bold uppercase leading-6">{workout.title || t('Tréning')}</p>
             <p className="truncate text-sm leading-5 text-muted">{client ? clientName(client) : ''}</p>
           </div>
-          <Button onClick={() => navigate('/workout/finish')}>{t('Dokončiť')}</Button>
+          <Button onClick={() => { rememberScrollSpot(workout.id); navigate('/workout/finish') }}>{t('Dokončiť')}</Button>
         </div>
         <dl className="tnum mt-3 grid grid-cols-[1fr_1.3fr_1fr] gap-2">
           <div>
@@ -348,7 +372,7 @@ export function WorkoutScreen() {
               onAddSet={() => void addSet(ae.we.id)}
               imageName={baseName(ae.exercise)}
               anchor={ae.we.id}
-              onDetail={() => { rememberScrollSpot(ae.we.id); navigate('/exercises/' + ae.exercise.id + '?client=' + workout.client_id) }}
+              onDetail={() => { rememberScrollSpot(workout.id, ae.we.id); navigate('/exercises/' + ae.exercise.id + '?client=' + workout.client_id) }}
               onNote={() => setSheet({ kind: 'note', weId: ae.we.id, name: exName(ae.exercise.name) })}
               superset={ae.we.superset_group != null ? t('Superset {letter}', { letter: String.fromCharCode(65 + Math.max(0, supersets.indexOf(ae.we.superset_group))) }) : undefined}
               rest={{ label: restLabel(ae.we.rest_seconds, defaultRest), time: ae.we.rest_seconds === 0 ? null : fmtSetTime(ae.we.rest_seconds ?? defaultRest), onClick: () => setSheet({ kind: 'rest', weId: ae.we.id, name: exName(ae.exercise.name) }) }}
@@ -374,6 +398,7 @@ export function WorkoutScreen() {
           ))}
           <Link
             to="/exercises"
+            onClick={() => rememberScrollSpot(workout.id)}
             className="flex min-h-[52px] items-center justify-center gap-2 rounded-md border border-border-input font-semibold text-text"
           >
             <Plus className="size-4" aria-hidden />{' '}{t('Pridať cvik')}</Link>
@@ -439,7 +464,7 @@ export function WorkoutScreen() {
               {exercises.length > 1 && (
                 <MenuRow icon={<ArrowUpDown className="size-5" aria-hidden />} onClick={() => setSheet({ kind: 'reorder' })}>{t('Zmeniť poradie cvikov')}</MenuRow>
               )}
-              <MenuRow icon={<RefreshCw className="size-5" aria-hidden />} onClick={() => navigate('/exercises?replace=' + sheet.weId)}>{t('Nahradiť cvik')}</MenuRow>
+              <MenuRow icon={<RefreshCw className="size-5" aria-hidden />} onClick={() => { rememberScrollSpot(workout.id, sheet.weId); navigate('/exercises?replace=' + sheet.weId) }}>{t('Nahradiť cvik')}</MenuRow>
               {ae?.we.superset_group != null ? (
                 <MenuRow icon={<X className="size-5" aria-hidden />} onClick={() => { void leaveSuperset(sheet.weId); close() }}>{t('Odstrániť zo supersérie')}</MenuRow>
               ) : (

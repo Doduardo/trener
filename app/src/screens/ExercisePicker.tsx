@@ -255,7 +255,22 @@ export function ExercisePicker() {
   const navigate = useNavigate()
   const active = useActiveWorkout()
   // "?replace=<id>": choosing one exercise to take the place of an exercise of the running workout
-  const replaceId = useSearchParams()[0].get('replace')
+  const params = useSearchParams()[0]
+  const replaceId = params.get('replace')
+  // "?past=<id>": choosing one exercise to add to a finished workout; its detail then asks for the first set
+  const pastId = params.get('past')
+  if (pastId) {
+    return (
+      <ExerciseBrowser
+        picking
+        single
+        title={t('Pridať cvik')}
+        confirmLabel={t('Pridať')}
+        onCancel={() => navigate('/history/' + pastId, { replace: true })}
+        onConfirm={async (ids) => navigate('/history/' + pastId + '?newex=' + ids[0], { replace: true })}
+      />
+    )
+  }
   if (active != null && replaceId) {
     return (
       <ExerciseBrowser
