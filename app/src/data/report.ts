@@ -193,7 +193,7 @@ export async function clientReport(clientId: string, from: number, to: number): 
     }
     const history = [...byWorkout.entries()].map(([wid, ss]) => point(owners.get(wid)!, ss)).sort((a, b) => a.at - b.at)
     const f = fieldsOf(exercise.type)
-    const metric: Metric = f.duration ? 'duration' : f.weight && history.some((p) => (p.topWeightKg ?? 0) > 0) ? 'weight' : 'reps'
+    const metric: Metric = f.duration && !(f.weight && history.some((p) => (p.topWeightKg ?? 0) > 0)) ? 'duration' : f.weight && history.some((p) => (p.topWeightKg ?? 0) > 0) ? 'weight' : 'reps'
     const value = (p: SessionPoint) => (metric === 'weight' ? (p.topWeightKg ?? 0) : metric === 'reps' ? (p.topReps ?? 0) : (p.bestDurationS ?? 0))
 
     let best = -Infinity

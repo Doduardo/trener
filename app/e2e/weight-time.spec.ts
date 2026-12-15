@@ -83,5 +83,12 @@ test('a set of a finished workout can be changed: adding a weight to yesterday\'
   await dialog.getByLabel(/^Váha/).fill('40')
   await dialog.getByRole('button', { name: 'Uložiť zmeny' }).click()
   await expect(page.getByRole('button', { name: /^Upraviť sériu 1 z cviku/ })).toContainText('40 kg · 0:45')
+  // a forgotten set can be added afterwards
+  await page.getByRole('button', { name: 'Pridať sériu' }).click()
+  const add = page.getByRole('dialog')
+  await add.getByLabel(/^Váha/).fill('50')
+  await add.getByLabel('Čas').fill('1:00')
+  await add.getByRole('button', { name: 'Uložiť zmeny' }).click()
+  await expect(page.getByRole('button', { name: /^Upraviť sériu 2 z cviku/ })).toContainText('50 kg · 1:00')
   await page.screenshot({ path: 'test-results/past-set.png' })
 })

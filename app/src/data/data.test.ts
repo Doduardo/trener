@@ -60,6 +60,8 @@ import {
   skipRest,
   startWorkout,
   updateExerciseNote,
+  addPastSet,
+  setScore,
   updatePastSet,
   updateSet,
 } from './workouts'
@@ -1502,5 +1504,34 @@ describe('editing a finished workout', () => {
     // neither: refused, nothing changes
     expect(await updatePastSet(set.id, { weight_kg: null, reps: null, duration_s: null })).toEqual({ ok: false, reason: 'weight_missing' })
     expect((await getWorkoutDetail(id))!.exercises[0].sets[0].weight_kg).toBe(60)
+  })
+})
+
+describe('weight and time exercises', () => {
+  it('scores the heavier set higher, and the longer one between equal weights', () => {
+    const f = fieldsOf('weight_duration')
+    const sc = (weight_kg: number | null, duration_s: number | null) => setScore({ weight_kg, reps: null, duration_s }, f)
+    expect(sc(null, null)).toBeNull()
+    expect(sc(60, 10)!).toBeGreaterThan(sc(50, 600)!)
+    expect(sc(50, 90)!).toBeGreaterThan(sc(50, 60)!)
+    expect(sc(50, null)!).toBeGreaterThan(sc(null, 120)!)
+    expect(sc(null, 120)).toBe(120)
+  })
+
+  it('adds a set to a finished workout, at the end, only when it is complete', async () => {
+    const sled = await createExercise({ name: 'Sane', muscle_primary: 'Celé telo', equipment: 'Iné', type: 'weight_duration' })
+    const id = await startWorkout(selfId)
+    await addExercises(id, [sled])
+    const view = (await getActiveWorkout())!
+    await updateSet(view.exercises[0].sets[0].id, { weight_kg: 40 })
+    await setCompleted(view.exercises[0].sets[0].id, true)
+    const weId = view.exercises[0].we.id
+    await expect(addPastSet(weId, { weight_kg: 50, reps: null, duration_s: 30 })).rejects.toThrow()
+    await finishWorkout(id, { title: 'Sane', notes: '' })
+    expect(await addPastSet(weId, { weight_kg: null, reps: null, duration_s: null })).toEqual({ ok: false, reason: 'weight_missing' })
+    expect(await addPastSet(weId, { weight_kg: 50, reps: null, duration_s: 30 })).toEqual({ ok: true })
+    const d = (await getWorkoutDetail(id))!
+    expect(d.setCount).toBe(2)
+    expect(d.exercises[0].sets.map((x) => [x.position, x.weight_kg, x.duration_s])).toEqual([[0, 40, null], [1, 50, 30]])
   })
 })

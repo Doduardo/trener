@@ -56,10 +56,17 @@ export async function lastValues(clientId: string, exerciseId: string, before: n
 
 /**
  * One number that says how good a set is, so two sets of the same exercise can be compared: the estimated one-rep
- * max for weight and reps, the reps alone without a weight, the seconds for a timed exercise. null when the set has
+ * max for weight and reps, the reps alone without a weight, the seconds for a timed exercise, the weight first and
+ * then the seconds for an exercise with both. null when the set has
  * nothing to compare yet.
  */
 export function setScore(s: Pick<WorkoutSet, 'weight_kg' | 'reps' | 'duration_s'>, f: Fields): number | null {
+  if (f.duration && f.weight) {
+    // weight and time (a sled): the heavier set is better, the longer one wins between equal weights
+    const kg = s.weight_kg != null && s.weight_kg > 0 ? s.weight_kg : 0
+    const sec = s.duration_s != null && s.duration_s > 0 ? Math.min(s.duration_s, 99_999) : 0
+    return kg > 0 || sec > 0 ? kg * 100_000 + sec : null
+  }
   if (f.duration) return s.duration_s != null && s.duration_s > 0 ? s.duration_s : null
   if (s.reps == null || s.reps <= 0) return null
   if (f.weight && s.weight_kg != null && s.weight_kg > 0) return s.reps === 1 ? s.weight_kg : s.weight_kg * (1 + s.reps / 30)
@@ -798,6 +805,26 @@ export async function updatePastSet(setId: string, v: { weight_kg: number | null
     if (missing) return { ok: false, reason: missing } as const
     await db.workout_sets.update(setId, next)
     await db.workouts.update(set.workout_id, { updated_at: now() })
+    return { ok: true } as const
+  })
+}
+
+/** Add a set to an exercise of a finished workout, at the end. Like a ticked set, it must be complete. */
+export async function addPastSet(workoutExerciseId: string, v: { weight_kg: number | null; reps: number | null; duration_s: number | null }): Promise<CompleteResult> {
+  return db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, db.exercises, async () => {
+    const we = await db.workout_exercises.get(workoutExerciseId)
+    const workout = we && (await db.workouts.get(we.workout_id))
+    const exercise = we && (await db.exercises.get(we.exercise_id))
+    if (!we || !workout || workout.status !== 'done' || !exercise) throw new WorkoutError('not_found', 'No exercise of a finished workout with this id')
+    const f = fieldsOf(exercise.type)
+    const next = { weight_kg: f.weight ? v.weight_kg : null, reps: f.reps ? v.reps : null, duration_s: f.duration ? v.duration_s : null }
+    const missing = missingValue(f, next)
+    if (missing) return { ok: false, reason: missing } as const
+    const sets = await db.workout_sets.where('workout_exercise_id').equals(we.id).toArray()
+    const position = sets.reduce((m, s) => Math.max(m, s.position + 1), 0)
+    const t = now()
+    await db.workout_sets.add({ ...blankSet(we, workout, position), ...next, completed: true, completed_at: Math.min(t, workout.ended_at ?? t) })
+    await db.workouts.update(workout.id, { updated_at: t })
     return { ok: true } as const
   })
 }

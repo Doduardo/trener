@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { baseName } from '../data/starterNames'
-import { ChevronLeft, ClipboardList, Pencil, Trash2 } from 'lucide-react'
+import { ChevronLeft, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { parseMoney } from '../data/clients'
@@ -10,8 +10,8 @@ import type { WorkoutSet } from '../data/types'
 import { fieldsOf } from '../data/exercises'
 import type { Fields } from '../data/exercises'
 import { routineFromWorkout } from '../data/routines'
-import { deleteWorkout, getWorkoutDetail, removePastSet, updatePastSet, updateWorkout, WorkoutError } from '../data/workouts'
-import type { WorkoutDetail as Detail } from '../data/workouts'
+import { addPastSet, deleteWorkout, getWorkoutDetail, removePastSet, updatePastSet, updateWorkout, WorkoutError } from '../data/workouts'
+import type { CompleteResult, WorkoutDetail as Detail } from '../data/workouts'
 import { db } from '../data/db'
 import { useUnit } from '../hooks'
 import { fmtDate, fmtDuration, fmtMoney, fmtSet, fmtSetTime, fmtTime, fmtVolume, moneyToInput, parseSetTime, plural, toDateInput } from '../lib/format'
@@ -22,7 +22,7 @@ import { decimalMark, t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { MuscleIcon } from '../ui/MuscleIcon'
 
-type Sheet = 'edit' | 'delete' | { set: string } | { editSet: string } | null
+type Sheet = 'edit' | 'delete' | { set: string } | { editSet: string } | { addTo: string } | null
 
 const timeInput = (ms: number) => String(new Date(ms).getHours()).padStart(2, '0') + ':' + String(new Date(ms).getMinutes()).padStart(2, '0')
 
@@ -94,7 +94,7 @@ function EditForm({ d, onDone, isSelf }: { d: Detail; onDone: () => void; isSelf
 }
 
 /** The numbers of one set of a finished workout: only the fields this exercise records. */
-function SetEditForm({ set, f, unit, onDone, onRemove }: { set: WorkoutSet; f: Fields; unit: Unit; onDone: () => void; onRemove: () => void }) {
+function SetEditForm({ set, f, unit, onDone, onRemove, onSave }: { set: Pick<WorkoutSet, 'weight_kg' | 'reps' | 'duration_s'>; f: Fields; unit: Unit; onDone: () => void; onRemove?: () => void; onSave: (v: { weight_kg: number | null; reps: number | null; duration_s: number | null }) => Promise<CompleteResult> }) {
   const [weight, setWeight] = useState(toDisplay(set.weight_kg, unit))
   const [reps, setReps] = useState(set.reps == null ? '' : String(set.reps))
   const [time, setTime] = useState(set.duration_s == null ? '' : fmtSetTime(set.duration_s))
@@ -109,7 +109,7 @@ function SetEditForm({ set, f, unit, onDone, onRemove }: { set: WorkoutSet; f: F
     if (time.trim() && d == null) return setError(t('Čas zadaj ako 90 alebo 1:30.'))
     setBusy(true)
     try {
-      const r = await updatePastSet(set.id, { weight_kg: w, reps: n, duration_s: d })
+      const r = await onSave({ weight_kg: w, reps: n, duration_s: d })
       if (r.ok) return onDone()
       setBusy(false)
       setError(
@@ -139,7 +139,7 @@ function SetEditForm({ set, f, unit, onDone, onRemove }: { set: WorkoutSet; f: F
         </p>
       )}
       <Button type="submit" size="lg" loading={busy}>{t('Uložiť zmeny')}</Button>
-      <Button type="button" variant="ghost" className="!text-danger-text" onClick={onRemove}>{t('Odstrániť sériu')}</Button>
+      {onRemove && <Button type="button" variant="ghost" className="!text-danger-text" onClick={onRemove}>{t('Odstrániť sériu')}</Button>}
     </form>
   )
 }
@@ -186,6 +186,8 @@ export function WorkoutDetail() {
 
   const w = d.workout
   const setToRemove = typeof sheet === 'object' && sheet && 'set' in sheet ? sheet.set : null
+  const addId = typeof sheet === 'object' && sheet && 'addTo' in sheet ? sheet.addTo : null
+  const adding = addId ? d.exercises.find((x) => x.we.id === addId) : undefined
   const editId = typeof sheet === 'object' && sheet && 'editSet' in sheet ? sheet.editSet : null
   const editing = editId ? d.exercises.flatMap((x) => x.sets.map((s) => ({ s, f: fieldsOf(x.exercise.type) }))).find((x) => x.s.id === editId) : undefined
 
@@ -267,6 +269,8 @@ export function WorkoutDetail() {
                   )
                 })}
               </ul>
+              <Button variant="ghost" className="mt-1 w-full !justify-start" onClick={() => setSheet({ addTo: we.id })}>
+                <Plus className="size-4" aria-hidden />{' '}{t('Pridať sériu')}</Button>
             </article>
           )
         })}
@@ -294,7 +298,20 @@ export function WorkoutDetail() {
       </BottomSheet>
 
       <BottomSheet open={editing != null} onClose={close} title={t('Upraviť sériu')}>
-        {editing && <SetEditForm key={editing.s.id} set={editing.s} f={editing.f} unit={unit} onDone={close} onRemove={() => setSheet({ set: editing.s.id })} />}
+        {editing && <SetEditForm key={editing.s.id} set={editing.s} f={editing.f} unit={unit} onDone={close} onSave={(v) => updatePastSet(editing.s.id, v)} onRemove={() => setSheet({ set: editing.s.id })} />}
+      </BottomSheet>
+
+      <BottomSheet open={adding != null} onClose={close} title={t('Pridať sériu')}>
+        {adding && (
+          <SetEditForm
+            key={adding.we.id}
+            set={adding.sets[adding.sets.length - 1] ?? { weight_kg: null, reps: null, duration_s: null }}
+            f={fieldsOf(adding.exercise.type)}
+            unit={unit}
+            onDone={close}
+            onSave={(v) => addPastSet(adding.we.id, v)}
+          />
+        )}
       </BottomSheet>
 
       <BottomSheet open={sheet === 'delete'} onClose={close} title={t('Zmazať tréning?')}>

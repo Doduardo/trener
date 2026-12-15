@@ -55,7 +55,8 @@ export function ExerciseDetail() {
   const guide = exerciseGuide(baseName(exercise))
   const rec = recordsOf(sessions)
   const name = exName(exercise.name)
-  const metric = f.duration ? 'duration' : f.weight ? 'weight' : 'reps'
+  // weight and time: the chart follows the weight, once a weight was ever written, otherwise the time
+  const metric = f.duration && !(f.weight && sessions.some((s) => (s.point.topWeightKg ?? 0) > 0)) ? 'duration' : f.weight ? 'weight' : 'reps'
   const values = sessions.map((s) => (metric === 'duration' ? s.point.bestDurationS : metric === 'weight' ? s.point.topWeightKg : s.point.topReps))
   const chart = sessions.flatMap((s, i) => (values[i] != null ? [{ at: s.at, value: values[i] as number }] : []))
 
