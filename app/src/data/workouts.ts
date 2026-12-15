@@ -589,6 +589,17 @@ export async function restoreExercise(removed: RemovedExercise): Promise<void> {
   })
 }
 
+/** What a set of this exercise still lacks to count, or null when it is complete. */
+export function missingValue(f: Fields, v: { weight_kg: number | null; reps: number | null; duration_s: number | null }): 'weight_missing' | 'reps_missing' | 'duration_missing' | null {
+  // An exercise with weight and time (a sled) takes a set with only the weight, or only the time
+  const both = f.weight && f.duration
+  const noTime = v.duration_s == null || v.duration_s <= 0
+  if (f.weight && v.weight_kg == null && !(both && !noTime)) return 'weight_missing'
+  if (f.reps && (v.reps == null || v.reps <= 0)) return 'reps_missing'
+  if (f.duration && noTime && !(both && v.weight_kg != null)) return 'duration_missing'
+  return null
+}
+
 export type CompleteResult = { ok: true } | { ok: false; reason: 'weight_missing' | 'reps_missing' | 'duration_missing' }
 
 /**
@@ -624,12 +635,8 @@ export async function setCompleted(setId: string, done: boolean): Promise<Comple
     const reps = f.reps ? (set.reps ?? set.target_reps_min ?? previous?.reps ?? null) : null
     const duration = f.duration ? (set.duration_s ?? set.target_duration_s ?? previous?.duration_s ?? null) : null
 
-    // An exercise with weight and time (a sled) takes a set with only the weight, or only the time
-    const both = f.weight && f.duration
-    const noTime = duration == null || duration <= 0
-    if (f.weight && weight == null && !(both && !noTime)) return { ok: false, reason: 'weight_missing' }
-    if (f.reps && (reps == null || reps <= 0)) return { ok: false, reason: 'reps_missing' }
-    if (f.duration && noTime && !(both && weight != null)) return { ok: false, reason: 'duration_missing' }
+    const missing = missingValue(f, { weight_kg: weight, reps, duration_s: duration })
+    if (missing) return { ok: false, reason: missing }
 
     const t = now()
     await db.workout_sets.update(setId, { weight_kg: weight, reps, duration_s: duration, completed: true, completed_at: t })
@@ -775,6 +782,23 @@ export async function updateWorkout(id: string, edit: WorkoutEdit): Promise<void
       updated_at: now(),
     })
     await db.workout_sets.where('workout_id').equals(id).modify({ performed_at: edit.started_at })
+  })
+}
+
+/** Change the numbers of a set in a finished workout. The set must still be complete, as when it was ticked. */
+export async function updatePastSet(setId: string, v: { weight_kg: number | null; reps: number | null; duration_s: number | null }): Promise<CompleteResult> {
+  return db.transaction('rw', db.workouts, db.workout_exercises, db.workout_sets, db.exercises, async () => {
+    const set = await db.workout_sets.get(setId)
+    const workout = set && (await db.workouts.get(set.workout_id))
+    const exercise = set && (await db.exercises.get(set.exercise_id))
+    if (!set || !workout || workout.status !== 'done' || !set.completed || !exercise) throw new WorkoutError('not_found', 'No finished set with this id')
+    const f = fieldsOf(exercise.type)
+    const next = { weight_kg: f.weight ? v.weight_kg : null, reps: f.reps ? v.reps : null, duration_s: f.duration ? v.duration_s : null }
+    const missing = missingValue(f, next)
+    if (missing) return { ok: false, reason: missing } as const
+    await db.workout_sets.update(setId, next)
+    await db.workouts.update(set.workout_id, { updated_at: now() })
+    return { ok: true } as const
   })
 }
 

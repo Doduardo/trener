@@ -60,6 +60,7 @@ import {
   skipRest,
   startWorkout,
   updateExerciseNote,
+  updatePastSet,
   updateSet,
 } from './workouts'
 
@@ -1478,5 +1479,28 @@ describe('taking back a removal', () => {
     await restoreRemovedExercise(removed!)
     expect(await db.workout_exercises.where('workout_id').equals(id).count()).toBe(1)
     expect(await db.workout_sets.where('workout_id').equals(id).count()).toBe(1)
+  })
+})
+
+describe('editing a finished workout', () => {
+  it('changes the numbers of a done set, keeps it complete, and refuses to change an active workout', async () => {
+    const sled = await createExercise({ name: 'Sane', muscle_primary: 'Celé telo', equipment: 'Iné', type: 'weight_duration' })
+    const id = await startWorkout(selfId)
+    await addExercises(id, [sled])
+    const set = (await getActiveWorkout())!.exercises[0].sets[0]
+    await updateSet(set.id, { duration_s: 45 })
+    expect(await setCompleted(set.id, true)).toEqual({ ok: true })
+    // still running: not a finished workout
+    await expect(updatePastSet(set.id, { weight_kg: 40, reps: null, duration_s: 45 })).rejects.toThrow()
+    await finishWorkout(id, { title: 'Sane', notes: '' })
+    // add the weight to yesterday's sled
+    expect(await updatePastSet(set.id, { weight_kg: 40, reps: null, duration_s: 45 })).toEqual({ ok: true })
+    expect((await getWorkoutDetail(id))!.exercises[0].sets[0]).toMatchObject({ weight_kg: 40, duration_s: 45 })
+    // reps are not recorded by this exercise: ignored; weight only is fine
+    expect(await updatePastSet(set.id, { weight_kg: 60, reps: 8, duration_s: null })).toEqual({ ok: true })
+    expect((await getWorkoutDetail(id))!.exercises[0].sets[0]).toMatchObject({ weight_kg: 60, reps: null, duration_s: null })
+    // neither: refused, nothing changes
+    expect(await updatePastSet(set.id, { weight_kg: null, reps: null, duration_s: null })).toEqual({ ok: false, reason: 'weight_missing' })
+    expect((await getWorkoutDetail(id))!.exercises[0].sets[0].weight_kg).toBe(60)
   })
 })

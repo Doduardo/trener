@@ -4,13 +4,17 @@ import { ChevronLeft, ClipboardList, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { parseMoney } from '../data/clients'
+import { fromDisplay, toDisplay } from '../data/core'
+import type { Unit } from '../data/core'
+import type { WorkoutSet } from '../data/types'
 import { fieldsOf } from '../data/exercises'
+import type { Fields } from '../data/exercises'
 import { routineFromWorkout } from '../data/routines'
-import { deleteWorkout, getWorkoutDetail, removePastSet, updateWorkout, WorkoutError } from '../data/workouts'
+import { deleteWorkout, getWorkoutDetail, removePastSet, updatePastSet, updateWorkout, WorkoutError } from '../data/workouts'
 import type { WorkoutDetail as Detail } from '../data/workouts'
 import { db } from '../data/db'
 import { useUnit } from '../hooks'
-import { fmtDate, fmtDuration, fmtMoney, fmtSet, fmtTime, fmtVolume, moneyToInput, plural, toDateInput } from '../lib/format'
+import { fmtDate, fmtDuration, fmtMoney, fmtSet, fmtSetTime, fmtTime, fmtVolume, moneyToInput, parseSetTime, plural, toDateInput } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet } from '../ui/Chrome'
 import { Field, sanitize, TextArea } from '../ui/Inputs'
@@ -18,7 +22,7 @@ import { decimalMark, t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { MuscleIcon } from '../ui/MuscleIcon'
 
-type Sheet = 'edit' | 'delete' | { set: string } | null
+type Sheet = 'edit' | 'delete' | { set: string } | { editSet: string } | null
 
 const timeInput = (ms: number) => String(new Date(ms).getHours()).padStart(2, '0') + ':' + String(new Date(ms).getMinutes()).padStart(2, '0')
 
@@ -89,6 +93,57 @@ function EditForm({ d, onDone, isSelf }: { d: Detail; onDone: () => void; isSelf
   )
 }
 
+/** The numbers of one set of a finished workout: only the fields this exercise records. */
+function SetEditForm({ set, f, unit, onDone, onRemove }: { set: WorkoutSet; f: Fields; unit: Unit; onDone: () => void; onRemove: () => void }) {
+  const [weight, setWeight] = useState(toDisplay(set.weight_kg, unit))
+  const [reps, setReps] = useState(set.reps == null ? '' : String(set.reps))
+  const [time, setTime] = useState(set.duration_s == null ? '' : fmtSetTime(set.duration_s))
+  const [error, setError] = useState<string | undefined>()
+  const [busy, setBusy] = useState(false)
+
+  async function submit() {
+    const w = weight.trim() ? fromDisplay(weight, unit) : null
+    if (weight.trim() && w == null) return setError(t('Váha nie je číslo.'))
+    const n = reps.trim() ? Number.parseInt(reps, 10) : null
+    const d = time.trim() ? parseSetTime(time) : null
+    if (time.trim() && d == null) return setError(t('Čas zadaj ako 90 alebo 1:30.'))
+    setBusy(true)
+    try {
+      const r = await updatePastSet(set.id, { weight_kg: w, reps: n, duration_s: d })
+      if (r.ok) return onDone()
+      setBusy(false)
+      setError(
+        r.reason === 'weight_missing' ? t('Doplň váhu, aby sa séria započítala.') : r.reason === 'duration_missing' ? t('Doplň čas, aby sa séria započítala.') : t('Doplň počet opakovaní, aby sa séria započítala.'),
+      )
+    } catch {
+      setBusy(false)
+      setError(t('Zmeny sa nepodarilo uložiť. Skús to znova.'))
+    }
+  }
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void submit()
+      }}
+    >
+      {f.weight && <Field label={t('Váha') + ' (' + unit + ')'} inputMode="decimal" value={weight} onChange={(e) => setWeight(sanitize(e.target.value, 'decimal'))} />}
+      {f.reps && <Field label={t('Opakovania')} inputMode="numeric" value={reps} onChange={(e) => setReps(sanitize(e.target.value, 'numeric').slice(0, 4))} />}
+      {f.duration && <Field label={t('Čas')} inputMode="numeric" placeholder="1:30" value={time} onChange={(e) => setTime(sanitize(e.target.value, 'time'))} />}
+      {error && (
+        <p role="alert" className="text-sm text-danger-text">
+          {error}
+        </p>
+      )}
+      <Button type="submit" size="lg" loading={busy}>{t('Uložiť zmeny')}</Button>
+      <Button type="button" variant="ghost" className="!text-danger-text" onClick={onRemove}>{t('Odstrániť sériu')}</Button>
+    </form>
+  )
+}
+
 /** S10: a finished workout. Change its details, remove sets, delete it or turn it into a routine. */
 export function WorkoutDetail() {
   const { id = '' } = useParams()
@@ -130,7 +185,9 @@ export function WorkoutDetail() {
     )
 
   const w = d.workout
-  const setToRemove = typeof sheet === 'object' && sheet ? sheet.set : null
+  const setToRemove = typeof sheet === 'object' && sheet && 'set' in sheet ? sheet.set : null
+  const editId = typeof sheet === 'object' && sheet && 'editSet' in sheet ? sheet.editSet : null
+  const editing = editId ? d.exercises.flatMap((x) => x.sets.map((s) => ({ s, f: fieldsOf(x.exercise.type) }))).find((x) => x.s.id === editId) : undefined
 
   async function asRoutine() {
     try {
@@ -184,11 +241,20 @@ export function WorkoutDetail() {
                   return (
                     <li key={s.id} className="flex min-h-11 items-center gap-3 border-t border-border first:border-t-0">
                       <span className="tnum w-6 text-center text-sm font-semibold text-muted">{tag}</span>
-                      <span className="tnum min-w-0 flex-1 text-base">
-                        {fmtSet(s, unit, f)}
-                        {f.weight && s.weight_kg != null ? ' ' + unit : ''}
+                      <button
+                        type="button"
+                        aria-label={t('Upraviť sériu ') + t('{tag} z cviku {exercise}', { tag, exercise: exName(exercise.name) })}
+                        onClick={() => setSheet({ editSet: s.id })}
+                        className="tnum flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left text-base"
+                      >
+                        <span className="min-w-0">
+                        {f.weight && f.duration
+                          ? [s.weight_kg != null ? toDisplay(s.weight_kg, unit) + ' ' + unit : '', s.duration_s != null ? fmtSetTime(s.duration_s) : ''].filter(Boolean).join(' · ') || '–'
+                          : (fmtSet(s, unit, f) || '–') + (f.weight && s.weight_kg != null ? ' ' + unit : '')}
                         {extra && <span className="ml-2 text-sm text-muted">{extra}</span>}
-                      </span>
+                        </span>
+                        <Pencil className="size-3.5 shrink-0 text-faint" aria-hidden />
+                      </button>
                       <button
                         type="button"
                         aria-label={t('Odstrániť sériu ') + t('{tag} z cviku {exercise}', { tag, exercise: exName(exercise.name) })}
@@ -225,6 +291,10 @@ export function WorkoutDetail() {
 
       <BottomSheet open={sheet === 'edit'} onClose={close} title={t('Upraviť tréning')}>
         {sheet === 'edit' && <EditForm d={d} isSelf={isSelf ?? true} onDone={close} />}
+      </BottomSheet>
+
+      <BottomSheet open={editing != null} onClose={close} title={t('Upraviť sériu')}>
+        {editing && <SetEditForm key={editing.s.id} set={editing.s} f={editing.f} unit={unit} onDone={close} onRemove={() => setSheet({ set: editing.s.id })} />}
       </BottomSheet>
 
       <BottomSheet open={sheet === 'delete'} onClose={close} title={t('Zmazať tréning?')}>
