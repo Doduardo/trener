@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { importBackup, buildBackup } from '../data/backup'
 import { addPayment, createClient, deletePayment, updateClient } from '../data/clients'
 import { initData, listExercises, setSetting, starterId } from '../data/core'
-import { CoachDb, useDatabase } from '../data/db'
+import { CoachDb, switchDatabase } from '../data/db'
 import { bootstrap, getSyncStatus, markAllDirty, pullChanges, pushPending, resolveConflict, syncOnce } from './engine'
 import type { Remote, RemoteRow } from './engine'
 import { flushSyncQueue } from './queue'
@@ -47,11 +47,11 @@ const opened: CoachDb[] = []
 async function device(): Promise<CoachDb> {
   const d = new CoachDb('sync-test-' + ++n)
   opened.push(d)
-  useDatabase(d)
+  switchDatabase(d)
   return d
 }
 /** Run the data layer as this device. */
-const as = (d: CoachDb) => useDatabase(d)
+const as = (d: CoachDb) => switchDatabase(d)
 
 async function settle(d: CoachDb, r: Remote) {
   as(d)

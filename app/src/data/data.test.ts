@@ -37,7 +37,7 @@ import {
 } from './clients'
 import { BackupError, buildBackup, buildCsv, getBackupStatus, importBackup, isEncrypted, markBackedUp, parseBackup, previewImport, serializeBackup } from './backup'
 import { clientReport, endOfDay, estimateOneRepMax, startOfDay } from './report'
-import { CoachDb, db, useDatabase } from './db'
+import { CoachDb, db, switchDatabase } from './db'
 import {
   addExercises,
   addSet,
@@ -75,7 +75,7 @@ let n = 0
 let selfId: string
 
 beforeEach(async () => {
-  useDatabase(new CoachDb('test-' + ++n))
+  switchDatabase(new CoachDb('test-' + ++n))
   selfId = (await initData()).selfId
 })
 
@@ -181,7 +181,7 @@ describe('workout lifecycle', () => {
 
     const name = db.name
     db.close()
-    useDatabase(new CoachDb(name)) // what the app does after being killed and reopened
+    switchDatabase(new CoachDb(name)) // what the app does after being killed and reopened
 
     const again = (await getActiveWorkout())!
     expect(again.workout.id).toBe(id)
@@ -1015,7 +1015,7 @@ describe('backup and restore', () => {
     await createExercise({ name: 'Skákanie na debne', muscle_primary: 'Celé telo', equipment: 'Iné', type: 'duration' })
     return zuzana
   }
-  const fresh = () => useDatabase(new CoachDb('test-' + ++n))
+  const fresh = () => switchDatabase(new CoachDb('test-' + ++n))
   const dump = async () => JSON.stringify(Object.fromEntries(await Promise.all(['clients', 'workouts', 'workout_sets', 'payments', 'exercises'].map(async (t) => [t, (await db.table(t).toArray()).sort((a, b) => (a.id < b.id ? -1 : 1))]))))
 
   it('exports every table and leaves out phone-only settings', async () => {

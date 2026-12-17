@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { addPayment, createClient, getCredit } from './clients'
 import { initData } from './core'
-import { CoachDb, useDatabase, db } from './db'
+import { CoachDb, switchDatabase, db } from './db'
 import { applyImport, guessEquipment, guessMuscle, guessType, ImportError, parseWhen, parseWorkoutCsv, planImport } from './workoutImport'
 
 // An invented export: two clients' worth of nothing real.
@@ -25,7 +25,7 @@ const CSV = [
 let n = 0
 async function fresh() {
   const d = new CoachDb('import-test-' + ++n)
-  useDatabase(d)
+  switchDatabase(d)
   await initData()
   return d
 }

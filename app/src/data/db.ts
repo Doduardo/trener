@@ -86,7 +86,7 @@ export class CoachDb extends Dexie {
 export let db = new CoachDb()
 
 /** Tests open a throwaway database instead of the real one. */
-export function useDatabase(next: CoachDb) {
+export function switchDatabase(next: CoachDb) {
   db = next
 }
 

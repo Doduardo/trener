@@ -1,14 +1,14 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { initData, listExercises } from '../data/core'
-import { CoachDb, db, useDatabase } from '../data/db'
+import { CoachDb, db, switchDatabase } from '../data/db'
 import { createExercise } from '../data/exercises'
 import { publishShared, pullShared, syncShared } from './shared'
 import type { SharedPush, SharedRemote, SharedRow } from './shared'
 
 let n = 0
 beforeEach(async () => {
-  useDatabase(new CoachDb('shared-' + ++n))
+  switchDatabase(new CoachDb('shared-' + ++n))
   await initData()
 })
 

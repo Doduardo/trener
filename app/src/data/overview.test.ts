@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { addPayment, createClient } from './clients'
 import { initData, listExercises } from './core'
-import { CoachDb, db, useDatabase } from './db'
+import { CoachDb, db, switchDatabase } from './db'
 import { coachOverview } from './overview'
 import { dayOfDate, getMissed, mondayOfDay, savePlan, textOfDay } from './plans'
 import { saveRoutine } from './routines'
@@ -11,7 +11,7 @@ import { finishWorkout, getActiveWorkout, setCompleted, startWorkout, updateWork
 let n = 0
 let selfId: string
 beforeEach(async () => {
-  useDatabase(new CoachDb('overview-' + ++n))
+  switchDatabase(new CoachDb('overview-' + ++n))
   selfId = (await initData()).selfId
 })
 

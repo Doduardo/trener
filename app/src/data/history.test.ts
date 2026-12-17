@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getClientStats } from './clients'
 import { initData } from './core'
-import { CoachDb, useDatabase } from './db'
+import { CoachDb, switchDatabase } from './db'
 import { listAllWorkouts, listWorkouts } from './workouts'
 import { applyImport, parseWorkoutCsv } from './workoutImport'
 
@@ -11,7 +11,7 @@ const row = (title: string, day: number) => `"${title}","Dec ${day}, 2026, 4:10 
 
 let n = 0
 beforeEach(async () => {
-  useDatabase(new CoachDb('history-test-' + ++n))
+  switchDatabase(new CoachDb('history-test-' + ++n))
   await initData()
 })
 

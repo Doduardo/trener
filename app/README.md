@@ -14,7 +14,7 @@ npm run build      # production build in dist/
 
 1. Create an empty repository on github.com (Pages on a free account needs it to be public; the repository holds code only, never anyone's training data).
 2. In this folder: `git init -b main`, `git add .`, `git commit -m "First version"`, `git remote add origin <the repository address>`, `git push -u origin main`.
-3. In the repository, Settings, Pages, Source: GitHub Actions. The workflow in `.github/workflows/pages.yml` runs the tests, builds and publishes. The address appears in the workflow run and in Settings, Pages.
+3. In the repository, Settings, Pages, Source: GitHub Actions. The workflow in `.github/workflows/pages.yml` runs the lint, the type check, the unit tests and the end-to-end tests (Chromium), then builds and publishes; a failing step publishes nothing, and the e2e results are attached to the run. The address appears in the workflow run and in Settings, Pages.
 4. On the phone open the address, then Share, Add to Home Screen (Android: menu, Install app).
 
 Updating: push to `main`. The installed app downloads the new version in the background and switches to it when that interrupts nothing: right after it opens, or while it is in the background, and never during a workout (`src/lib/update.ts`). Data is not touched.
