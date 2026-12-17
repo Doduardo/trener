@@ -11,7 +11,7 @@ import { allowExtraWeight } from '../data/exercises'
 import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import { primeAudio } from '../lib/device'
 import type { WorkoutSet } from '../data/types'
-import { useActiveWorkout, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
+import { useActiveWorkoutWithHistory, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
 import { fmtDate, fmtSet, fmtSetTime, fmtTime, fmtVolume, parseSetTime } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
@@ -103,6 +103,7 @@ function SetLine({
       enter={enter}
       done={set.completed}
       pr={set.completed && ae.prSetId === set.id}
+      setId={set.id}
       onToggle={() => onToggle(set)}
       onMenu={() => onMenu(set, number)}
       onRemove={() => onRemove(set)}
@@ -217,9 +218,24 @@ function restoreScrollSpot(saved: Spot) {
 }
 
 /** S04: the workout in progress. Every change is written to the database at once, so nothing is lost if the app is closed. */
+/**
+ * After a tick: if the next set still to do is hidden under the rest timer and tab bar (or below the screen), bring it
+ * up, so the next numbers can be typed without scrolling by hand. A set that is already in view stays where it is.
+ */
+function showNextSet(doneId: string) {
+  const rows = [...document.querySelectorAll<HTMLElement>('.set-row[data-set-id]')]
+  const from = rows.findIndex((r) => r.dataset.setId === doneId)
+  const next = rows.slice(from + 1).find((r) => r.dataset.done !== 'true')
+  if (!next) return
+  const bottomFree = window.innerHeight - 220 // the rest timer, the tab bar and a thumb's worth of room
+  if (next.getBoundingClientRect().bottom <= bottomFree) return
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  next.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
+}
+
 export function WorkoutScreen() {
   const navigate = useNavigate()
-  const active = useActiveWorkout()
+  const active = useActiveWorkoutWithHistory()
   const client = useCurrentClient()
   const unit = useUnit()
   const defaultRest = useRestSeconds()
@@ -287,6 +303,7 @@ export function WorkoutScreen() {
     }
     primeAudio() // still inside the tap, so the rest beep can play later (iOS)
     const result = await setCompleted(set.id, true)
+    if (result.ok) requestAnimationFrame(() => showNextSet(set.id))
     if (!result.ok) {
       const field = result.reason === 'weight_missing' ? 'weight' : result.reason === 'duration_missing' ? 'time' : 'reps'
       setInvalid((cur) => ({ ...cur, [set.id]: { field, n: (cur[set.id]?.n ?? 0) + 1 } }))

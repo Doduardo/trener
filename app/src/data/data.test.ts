@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import Dexie from 'dexie'
+import Dexie, { liveQuery } from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fmtSet, fmtSetTime, parseRest, parseSetTime } from '../lib/format'
 import { sanitize } from '../ui/Inputs'
@@ -67,6 +67,7 @@ import {
   updateSet,
   addToSuperset,
   filledUnticked,
+  getExerciseHistory,
   tickFilledSets,
 } from './workouts'
 
@@ -297,6 +298,40 @@ describe('rest timer', () => {
     expect(await rest()).toBeNull()
     await setCompleted(a.sets[1].id, true)
     expect(await rest()).toBeGreaterThan(Date.now())
+  })
+})
+
+describe('history of the running workout', () => {
+  it('is not read again while sets of the workout are typed, only when the past changes', async () => {
+    await doWorkout(selfId, 'Drep s činkou', [[100, 5]])
+    const past = (await db.workouts.toArray())[0]!
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Drep s činkou')).id])
+    const view = (await getActiveWorkout())!
+    const w = view.workout
+    let runs = 0
+    let last: Awaited<ReturnType<typeof getExerciseHistory>> | undefined
+    const sub = liveQuery(() => {
+      runs++
+      return getExerciseHistory(w.client_id, w.started_at, view.exercises.map((e) => e.exercise))
+    }).subscribe((v) => (last = v))
+    const settle = () => new Promise((r) => setTimeout(r, 50))
+    await settle()
+    const before = runs
+    expect([...last!.values()][0]!.previous).toEqual([{ weight_kg: 100, reps: 5, duration_s: null }])
+
+    const set = view.exercises[0].sets[0]
+    await updateSet(set.id, { weight_kg: 105, reps: 5 })
+    await setCompleted(set.id, true)
+    await settle()
+    expect(runs).toBe(before) // (adding a set may read it once more: rare, unlike typing)
+
+    const pastSet = (await db.workout_sets.where('workout_id').equals(past.id).first())!
+    await updatePastSet(pastSet.id, { weight_kg: 110, reps: 5, duration_s: null })
+    await settle()
+    expect(runs).toBeGreaterThan(before)
+    expect([...last!.values()][0]!.previous).toEqual([{ weight_kg: 110, reps: 5, duration_s: null }])
+    sub.unsubscribe()
   })
 })
 

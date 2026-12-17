@@ -136,6 +136,17 @@ export function NumberInput({ draft, label, kind = 'decimal', placeholder, done,
       ref={ref}
       type="text"
       inputMode={kind === 'decimal' ? 'decimal' : 'numeric'}
+      enterKeyHint="next"
+      data-set-input=""
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return
+        // Enter ("Ďalej" on the keyboard) moves on: weight, reps, then the next set; after the last one the keyboard closes
+        e.preventDefault()
+        const fields = [...document.querySelectorAll<HTMLInputElement>('input[data-set-input]')]
+        const next = fields[fields.indexOf(e.currentTarget) + 1]
+        if (next) next.focus()
+        else e.currentTarget.blur()
+      }}
       aria-label={label}
       aria-invalid={invalid || undefined}
       value={draft.value}
@@ -179,7 +190,7 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
             title={o.short != null ? o.label : undefined}
             onClick={() => onChange(o.value)}
             className={[
-              'min-h-9 rounded-sm px-3 text-sm font-medium transition',
+              'min-h-11 rounded-sm px-3 text-sm font-medium transition',
               on ? 'bg-surface text-text shadow-card' : 'text-muted',
             ].join(' ')}
           >

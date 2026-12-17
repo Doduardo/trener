@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getCredit, recentClients, setCurrentClient } from './data/clients'
 import { DEFAULT_REST_SECONDS, getCurrentClient, getSetting } from './data/core'
@@ -7,12 +7,30 @@ import type { Unit } from './data/core'
 import { clientBoard, coachOverview, todayForAll, upcomingForAll } from './data/overview'
 import { getAgenda } from './data/plans'
 import { listRoutines } from './data/routines'
-import { getActiveWorkout, startFromWorkout, startWorkout, WorkoutError, workoutNumbers } from './data/workouts'
+import { getActiveWorkoutBase, getExerciseHistory, startFromWorkout, withHistory, startWorkout, WorkoutError, workoutNumbers } from './data/workouts'
 import { t } from './i18n'
 
 /** undefined while loading, null when no workout is in progress. */
+/** The running workout as it is now (no history: see useActiveWorkoutWithHistory). */
 export function useActiveWorkout() {
-  return useLiveQuery(() => getActiveWorkout(), [], undefined)
+  return useLiveQuery(() => getActiveWorkoutBase(), [], undefined)
+}
+
+/**
+ * The running workout with last time's values and records, for the workout screen. The history is its own live query,
+ * so typing into a set re-reads only this workout, not the client's past.
+ */
+export function useActiveWorkoutWithHistory() {
+  const base = useActiveWorkout()
+  const w = base?.workout
+  const exercises = base?.exercises.map((e) => e.exercise)
+  const key = exercises?.map((e) => e.id + ':' + e.type).join(',') ?? ''
+  const history = useLiveQuery(
+    () => (w && exercises ? getExerciseHistory(w.client_id, w.started_at, exercises) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the exercise list
+    [w?.client_id, w?.started_at, key],
+  )
+  return useMemo(() => (base ? withHistory(base, history) : base), [base, history])
 }
 
 export function useCurrentClient() {

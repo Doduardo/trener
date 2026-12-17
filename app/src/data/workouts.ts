@@ -21,21 +21,31 @@ export interface PreviousSet {
   duration_s: number | null
 }
 
-export interface ActiveExercise {
+/** An exercise of the running workout as it is now. Cheap to read: only this workout's own rows. */
+export interface ActiveExerciseBase {
   we: WorkoutExercise
   exercise: Exercise
   sets: WorkoutSet[]
+}
+
+export interface ActiveExercise extends ActiveExerciseBase {
   previous: PreviousSet[]
   /** The ticked set of this workout that beats everything done before (a personal record), or null. */
   prSetId: string | null
 }
 
-export interface ActiveWorkout {
+export interface ActiveWorkoutBase<E extends ActiveExerciseBase = ActiveExerciseBase> {
   workout: Workout
-  exercises: ActiveExercise[]
+  exercises: E[]
   /** Other workouts in progress: one device allows only one, but two devices can each start one before they sync. */
   othersActive: Workout[]
 }
+
+/** The running workout with each exercise's history (last time, best so far). */
+export type ActiveWorkout = ActiveWorkoutBase<ActiveExercise>
+
+/** Per exercise: last session's sets and the best score before this workout. Depends only on rows before it started. */
+export type ExerciseHistory = Map<string, { previous: PreviousSet[]; best: { count: number; best: number } }>
 
 // ---------- reading ----------
 
@@ -119,7 +129,11 @@ export function suggestionFor(sets: WorkoutSet[], index: number, previous: Previ
   return previous[previous.length - 1]
 }
 
-export async function getActiveWorkout(): Promise<ActiveWorkout | null> {
+/**
+ * The running workout, without history. What the screens read on every change, so it reads nothing but this workout's
+ * own rows: a keystroke in a set must not scan the client's whole past.
+ */
+export async function getActiveWorkoutBase(): Promise<ActiveWorkoutBase | null> {
   // the one started last is shown; the others come up one by one as each is finished or thrown away
   const all = (await db.workouts.where('status').equals('active').toArray()).sort((a, b) => b.started_at - a.started_at || (a.id < b.id ? -1 : 1))
   const workout = all[0]
@@ -130,20 +144,44 @@ export async function getActiveWorkout(): Promise<ActiveWorkout | null> {
     .toArray()
   const sets = await db.workout_sets.where('workout_id').equals(workout.id).toArray()
   const exercises = await db.exercises.bulkGet(wes.map((w) => w.exercise_id))
-  const out: ActiveExercise[] = []
+  const out: ActiveExerciseBase[] = []
   for (let i = 0; i < wes.length; i++) {
     const exercise = exercises[i]
     if (!exercise) continue
-    const own = sets.filter((s) => s.workout_exercise_id === wes[i].id).sort((a, b) => a.position - b.position)
-    out.push({
-      we: wes[i],
-      exercise,
-      sets: own,
-      previous: await lastValues(workout.client_id, exercise.id, workout.started_at),
-      prSetId: prSetOf(own, await bestBefore(workout.client_id, exercise.id, workout.started_at, fieldsOf(exercise.type)), fieldsOf(exercise.type)),
-    })
+    out.push({ we: wes[i], exercise, sets: sets.filter((s) => s.workout_exercise_id === wes[i].id).sort((a, b) => a.position - b.position) })
   }
   return { workout, exercises: out, othersActive: all.slice(1) }
+}
+
+/**
+ * Last time's sets and the best so far, for these exercises of a client, from before `before`. In its own live query it
+ * runs again only when that past changes, not on every change to the running workout (whose sets are not before it).
+ */
+export async function getExerciseHistory(clientId: string, before: number, exercises: Exercise[]): Promise<ExerciseHistory> {
+  const out: ExerciseHistory = new Map()
+  for (const e of exercises) {
+    if (out.has(e.id)) continue
+    out.set(e.id, { previous: await lastValues(clientId, e.id, before), best: await bestBefore(clientId, e.id, before, fieldsOf(e.type)) })
+  }
+  return out
+}
+
+/** Put the history next to each exercise of the running workout. An exercise whose history is not read yet gets none. */
+export function withHistory(base: ActiveWorkoutBase, history: ExerciseHistory | undefined): ActiveWorkout {
+  return {
+    ...base,
+    exercises: base.exercises.map((ae) => {
+      const h = history?.get(ae.exercise.id)
+      const f = fieldsOf(ae.exercise.type)
+      return { ...ae, previous: h?.previous ?? [], prSetId: h ? prSetOf(ae.sets, h.best, f) : null }
+    }),
+  }
+}
+
+export async function getActiveWorkout(): Promise<ActiveWorkout | null> {
+  const base = await getActiveWorkoutBase()
+  if (!base) return null
+  return withHistory(base, await getExerciseHistory(base.workout.client_id, base.workout.started_at, base.exercises.map((e) => e.exercise)))
 }
 
 export interface HistoryItem {
@@ -676,7 +714,7 @@ async function roundDone(we: WorkoutExercise, round: number): Promise<boolean> {
 }
 
 /** The unticked sets of a running workout whose own typed numbers are enough to count (placeholders do not count). Same rule as tickFilledSets. */
-export function filledUnticked(active: ActiveWorkout): WorkoutSet[] {
+export function filledUnticked(active: ActiveWorkoutBase): WorkoutSet[] {
   return active.exercises.flatMap(({ exercise, sets }) => sets.filter((s) => !s.completed && s.timer_started_at == null && missingValue(fieldsOf(exercise.type), s) == null))
 }
 

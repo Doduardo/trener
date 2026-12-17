@@ -109,6 +109,8 @@ type SetRowProps = {
   onRemove?: () => void
   /** Timed sets: a stopwatch (start time while it runs, null when stopped). */
   timer?: { startedAt: number | null; onStart: () => void; onStop: () => void }
+  /** The set's id, on the row element, so the screen can find the next set. */
+  setId?: string
 }
 
 const SWIPE_OPEN = 88 // px the row slides to show the delete button
@@ -133,6 +135,7 @@ export function SetRow({
   pr,
   onToggle,
   onMenu,
+  setId,
   onRemove,
   timer,
 }: SetRowProps) {
@@ -209,13 +212,15 @@ export function SetRow({
       }}
       style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'none' : 'transform 0.18s ease-out', touchAction: onRemove ? 'pan-y' : undefined }}
       data-done={done}
+      data-set-id={setId}
       className={['set-row relative isolate grid min-h-[52px] items-center gap-2 rounded-none px-2', gridCols(usesWeight, !!time)].join(' ')}
     >
       <button
         type="button"
         onClick={onMenu}
         aria-label={label + t(', možnosti')}
-        className="tnum flex size-8 items-center justify-center rounded-sm bg-surface-2 text-base font-bold text-text"
+        // 32 px to look at, 44 px to hit: the ring around it takes the tap too
+        className="tnum relative flex size-8 items-center justify-center rounded-sm bg-surface-2 text-base font-bold text-text after:absolute after:-inset-1.5"
       >
         {letter || position}
       </button>
