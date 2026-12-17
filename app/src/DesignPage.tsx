@@ -2,7 +2,7 @@ import { Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './ui/Button'
-import { ActiveWorkoutBanner, BottomSheet, ClientSwitcher, EmptyState } from './ui/Chrome'
+import { BottomSheet, ClientSwitcher, EmptyState, WorkoutDock } from './ui/Chrome'
 import { Field, SegmentedControl, useDraft } from './ui/Inputs'
 import { LineChart } from './ui/LineChart'
 import { Badge, ExerciseCard, RestTimerBar, RpePicker, SetRow } from './ui/Workout'
@@ -69,7 +69,7 @@ export function DesignPage() {
       </header>
 
       <Section title="Pruh prebiehajúceho tréningu a prepínač klienta">
-        <ActiveWorkoutBanner client="Klient A" elapsed="23:41" />
+        <WorkoutDock info={{ exercise: 'Drep s činkou', set: 2, sets: 3, done: 4, total: 9 }} client="Klient A" startedAt={Date.now() - 1421000} restEndsAt={Date.now() + 72000} onOpen={() => {}} />
         <div className="flex flex-wrap items-center gap-4 rounded-lg bg-surface p-3 shadow-card">
           <ClientSwitcher name="Ja" single onOpen={() => {}} />
           <ClientSwitcher name="Klient A" locked onOpen={() => {}} />

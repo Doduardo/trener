@@ -1,9 +1,10 @@
-import { ChevronDown, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
+import { ChevronDown, ChevronUp, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
 import { useApproval } from '../sync/approval'
+import { formatClock } from './Workout'
 
 export type Tab = 'home' | 'workout' | 'history' | 'clients' | 'profile'
 
@@ -32,11 +33,15 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
     last.current = index
   }, [index])
   return (
+    <>
+    {/* Under the floating bar (and the strip or rest bar above it) the page is blurred and darkened from the bottom edge up,
+        so nothing sharp shows in the gaps around them. It fades out upwards instead of ending in a line. */}
+    <div aria-hidden className="tab-scrim no-print pointer-events-none fixed inset-x-0 bottom-0 z-[9] lg:hidden" />
     <nav
       aria-label={t('Hlavná navigácia')}
       // floats above the bottom edge; what scrolls under it shows through blurred, so the icons stay readable
-      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] rounded-pill border border-border/70 bg-bg/95 shadow-card supports-[backdrop-filter]:bg-bg/65 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150 lg:hidden"
-      style={{ bottom: 'calc(var(--safe-bottom) + 12px)' }}
+      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] rounded-pill border border-border/70 bg-bg/95 shadow-card supports-[backdrop-filter]:bg-bg/75 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150 lg:hidden"
+      style={{ bottom: 'var(--tabbar-gap)' }}
     >
       <ul className="relative flex h-[60px] items-stretch px-1.5">
         {index >= 0 && (
@@ -48,7 +53,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
           >
             <span
               key={index}
-              className={['tab-glass h-10 w-14 rounded-pill', hops > 0 ? 'tab-liquid' : ''].join(' ')}
+              className={['tab-glass h-11 w-[60px] rounded-pill', hops > 0 ? 'tab-liquid' : ''].join(' ')}
               style={{ '--stretch': String(1 + Math.min(hops, 3) * 0.18) } as CSSProperties}
             />
           </li>
@@ -69,9 +74,9 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
                 ].join(' ')}
               >
                 {/* icons only: the open tab sits in the sliding pill so it reads without a label */}
-                <span className="relative flex h-10 w-14 items-center justify-center">
+                <span className="relative flex h-11 w-[60px] items-center justify-center">
                 <Icon
-                  className="tab-icon size-6 transition-transform group-active:scale-90"
+                  className="tab-icon size-[26px] transition-transform group-active:scale-90"
                   strokeWidth={on ? 2.25 : 1.75}
                   aria-hidden
                 />
@@ -85,6 +90,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
         })}
       </ul>
     </nav>
+    </>
   )
 }
 
@@ -118,14 +124,57 @@ export function ClientSwitcher({
 }
 
 /** Always names the client, so a set can never be logged for the wrong person. */
-export function ActiveWorkoutBanner({ client, elapsed }: { client: string; elapsed: string }) {
+/** What the running workout is up to, for the strip above the tab bar. */
+export interface WorkoutDockInfo {
+  /** the exercise being done now (the first one with a set left), or null before any is added */
+  exercise: string | null
+  /** 1-based number of that set and how many the exercise has */
+  set: number
+  sets: number
+  /** ticked sets of the whole workout, and all of them */
+  done: number
+  total: number
+}
+
+/** The running workout, docked above the tab bar on every other screen: what is next, the time, the rest. Tap to go back. */
+export function WorkoutDock({
+  info,
+  client,
+  startedAt,
+  restEndsAt,
+  onOpen,
+}: {
+  info: WorkoutDockInfo
+  /** a coach's client, shown under the exercise; empty for the account's own workout */
+  client: string
+  startedAt: number
+  restEndsAt: number | null
+  onOpen: () => void
+}) {
+  const now = Date.now()
+  const resting = restEndsAt != null && restEndsAt > now
+  // for a moment after the rest ends the strip says so, like the bar on the workout screen
+  const restOver = restEndsAt != null && !resting && now - restEndsAt < 3000
+  const line = info.exercise == null ? t('Zatiaľ bez cvikov') : info.set > info.sets ? t('Všetky série hotové') : t('{exercise} · séria {n}/{of}', { exercise: info.exercise, n: info.set, of: info.sets })
+  const sub = resting ? t('Oddych {time}', { time: formatClock(Math.ceil((restEndsAt - now) / 1000)) }) : restOver ? t('Oddych skončil') : client
   return (
-    <div className="flex min-h-11 items-center justify-between gap-2 border-l-2 border-accent bg-surface px-3 text-sm font-semibold">
-      <span className="min-w-0 truncate">{t('Tréning: {client}', { client })}</span>
-      <span className="tnum" role="timer" aria-label={t('Uplynutý čas')}>
-        {elapsed}
+    <button
+      type="button"
+      onClick={onOpen}
+      className="relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-[22px] border border-border/70 bg-bg/95 py-2 pl-4 pr-3 text-left shadow-card outline-none focus-visible:ring-2 focus-visible:ring-accent supports-[backdrop-filter]:bg-bg/65 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150"
+    >
+      <span aria-hidden className={['size-2 shrink-0 rounded-pill bg-accent', resting ? 'animate-pulse' : ''].join(' ')} />
+      <span className="min-w-0 flex-1">
+        {/* read out with what is on it, so a screen reader hears the exercise and the rest too */}
+        <span className="sr-only">{t('Späť do prebiehajúceho tréningu')}: </span>
+        <span className="block truncate text-sm font-semibold">{line}</span>
+        {sub && <span className={['block truncate text-xs', resting || restOver ? 'tnum font-semibold text-accent-text' : 'text-muted'].join(' ')}>{sub}</span>}
       </span>
-    </div>
+      <span className="tnum shrink-0 text-base font-bold text-accent-text">{formatClock((now - startedAt) / 1000)}</span>
+      <ChevronUp className="size-5 shrink-0 text-muted" aria-hidden />
+      {/* how much of the workout is ticked: a thin line along the bottom edge */}
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent transition-transform duration-300 ease-out" style={{ transform: `scaleX(${info.total ? info.done / info.total : 0})` }} />
+    </button>
   )
 }
 

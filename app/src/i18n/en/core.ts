@@ -103,7 +103,10 @@ const part: Part = {
     'Späť do prebiehajúceho tréningu': 'Back to the workout in progress',
     'Hlavná navigácia': 'Main navigation',
     '(zamknuté počas tréningu)': '(locked during a workout)',
-    'Tréning: {client}': 'Workout: {client}',
+    'Zatiaľ bez cvikov': 'No exercises yet',
+    'Všetky série hotové': 'All sets done',
+    '{exercise} · séria {n}/{of}': '{exercise} · set {n}/{of}',
+    'Oddych {time}': 'Rest {time}',
     'Uplynutý čas': 'Elapsed time',
     // shared components
     'Klientov sa nepodarilo pridať, nič sa neuložilo.': 'The clients could not be added, nothing was saved.',

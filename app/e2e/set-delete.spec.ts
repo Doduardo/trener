@@ -246,7 +246,7 @@ test('an exercise opens its detail: pictures, records and history, and how to do
   await expect(page.locator('ol li').first()).toContainText('Tyč polož')
   await expectAccessible(page)
 
-  await page.getByRole('button', { name: 'Späť' }).click()
+  await page.getByRole('button', { name: 'Späť', exact: true }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
 })
 

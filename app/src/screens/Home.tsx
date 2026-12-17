@@ -1,4 +1,4 @@
-import { CalendarPlus, Check, ChevronRight, Play, RotateCcw } from 'lucide-react'
+import { CalendarPlus, Check, ChevronRight, RotateCcw } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -12,7 +12,6 @@ import { Toast } from '../ui/Chrome'
 import { Logo } from '../ui/Logo'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
-import { formatClock, useTick } from '../ui/Workout'
 import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
@@ -32,7 +31,6 @@ export function Home() {
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [todayDay] = useState(() => dayOfDate(new Date()))
-  useTick(1000, active != null)
   const newest = latest?.[0]
 
   return (
@@ -41,17 +39,6 @@ export function Home() {
         <Logo size="sm" />
       </div>
       <h1 className="rule-top mb-4 text-[48px] font-bold leading-[48px]">{t('Prehľad')}</h1>
-
-      {active && (
-        <section className="mb-8 border-l-2 border-accent pl-4" aria-label={t('Prebiehajúci tréning')}>
-          <p className="meta !text-accent-text">{t('Tréning prebieha')}</p>
-          <p className="tnum mb-3 text-[40px] font-bold leading-10">
-            {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length} {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
-          </p>
-          <Link to="/workout" className="cut inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent">
-            <Play className="size-4" aria-hidden />{' '}{t('Pokračovať v tréningu')}</Link>
-        </section>
-      )}
 
       {starter.error && (
         <p role="alert" className="mb-3 rounded-md bg-danger-soft p-3 text-sm text-danger-text" onClick={starter.clearError}>

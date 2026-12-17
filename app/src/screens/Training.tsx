@@ -1,16 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, ClipboardPlus, Dumbbell, Play, Plus, Settings2 } from 'lucide-react'
+import { ChevronRight, ClipboardPlus, Dumbbell, Plus, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ClientError, listClients, setCurrentClient } from '../data/clients'
 import type { Client } from '../data/types'
 import { useActiveWorkout, useStartFor } from '../hooks'
-import { plural } from '../lib/format'
 import { Button, IconLink } from '../ui/Button'
 import { ClientChoiceSheet } from '../ui/ClientChoiceSheet'
 import { ALL_CLIENTS, ClientFilter, TRAINING_FILTER, useClientFilter } from '../ui/ClientFilter'
 import { ClientRoutines } from '../ui/ClientRoutines'
-import { formatClock, useTick } from '../ui/Workout'
 import { t } from '../i18n'
 
 type Asking = 'empty' | 'routine' | null
@@ -24,7 +22,6 @@ export function Training() {
   const starter = useStartFor()
   const [asking, setAsking] = useState<Asking>(null)
   const [note, setNote] = useState<string | null>(null)
-  useTick(1000, active != null)
 
   async function forClient(c: Client, what: Exclude<Asking, null>) {
     setAsking(null)
@@ -49,16 +46,8 @@ export function Training() {
     <main className="pt-4">
       <h1 className="rule-top mb-4 text-[48px] font-bold leading-[48px]">{t('Tréning')}</h1>
 
-      {active ? (
-        <section className="border-l-2 border-accent pl-4" aria-label={t('Prebiehajúci tréning')}>
-          <p className="meta !text-accent-text">{t('Tréning prebieha')}</p>
-          <p className="tnum mb-3 text-[40px] font-bold leading-10">
-            {formatClock((Date.now() - active.workout.started_at) / 1000)} · {active.exercises.length} {plural(active.exercises.length, 'cvik', 'cviky', 'cvikov')}
-          </p>
-          <Link to="/workout" className="cut inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-md bg-accent px-6 font-semibold text-on-accent">
-            <Play className="size-4" aria-hidden />{' '}{t('Pokračovať v tréningu')}</Link>
-        </section>
-      ) : (
+      {/* a running workout is in the strip above the tab bar; another can't start until it ends */}
+      {!active && (
         <Button variant="primary" size="lg" className="w-full justify-start gap-3 text-lg" onClick={() => ask('empty')} loading={starter.busy} disabled={!clients}>
           <Plus className="size-6" aria-hidden />{' '}{t('Začať prázdny tréning')}</Button>
       )}

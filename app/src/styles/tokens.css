@@ -76,8 +76,11 @@
 
   --content-max: 560px;
   --header-h: 52px;
-  /* the floating tab bar: 60 px tall, 12 px above the bottom edge; what sits above it adds this */
-  --tabbar-h: 72px;
+  /* The floating tab bar is 60 px tall. It sits 8 px above the bottom edge, or on an iPhone partly in the home-indicator
+     area: 20 px above the edge, which leaves the swipe strip under it free. --tabbar-h is set so that
+     --tabbar-h + --safe-bottom is the top of the bar, which is what everything fixed above it adds up. */
+  --tabbar-gap: max(8px, calc(var(--safe-bottom) - 14px));
+  --tabbar-h: calc(60px + var(--tabbar-gap) - var(--safe-bottom));
   --tap-min: 44px;
   --set-row-h: 52px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -288,6 +291,14 @@ nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--eas
   35% { transform: scale(var(--stretch, 1.4), 0.82); }
   70% { transform: scale(0.94, 1.06); }
   100% { transform: none; }
+}
+.tab-scrim {
+  height: calc(var(--tabbar-h) + var(--safe-bottom) + var(--rest-h, 0px) + 36px);
+  background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 85%, transparent) 45%, transparent 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to top, #000 60%, transparent);
+  mask-image: linear-gradient(to top, #000 60%, transparent);
 }
 .tab-slide { transition: transform 420ms cubic-bezier(0.3, 1.25, 0.45, 1); }
 .tab-liquid { animation: forge-liquid 460ms cubic-bezier(0.3, 0.9, 0.4, 1); }
