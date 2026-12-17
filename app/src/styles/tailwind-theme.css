@@ -53,6 +53,7 @@
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-sheet: var(--radius-sheet);
+  --radius-float: var(--radius-float);
   --radius-pill: 999px;
 
   --shadow-card: var(--shadow-card);

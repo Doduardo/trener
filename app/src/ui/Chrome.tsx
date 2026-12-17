@@ -40,7 +40,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
     <nav
       aria-label={t('Hlavná navigácia')}
       // floats above the bottom edge; what scrolls under it shows through blurred, so the icons stay readable
-      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] rounded-pill border border-border/70 bg-bg/95 shadow-card supports-[backdrop-filter]:bg-bg/75 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150 lg:hidden"
+      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] glass rounded-pill lg:hidden"
       style={{ bottom: 'var(--tabbar-gap)' }}
     >
       <ul className="relative flex h-[60px] items-stretch px-1.5">
@@ -161,7 +161,7 @@ export function WorkoutDock({
     <button
       type="button"
       onClick={onOpen}
-      className="relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-[22px] border border-border/70 bg-bg/95 py-2 pl-4 pr-3 text-left shadow-card outline-none focus-visible:ring-2 focus-visible:ring-accent supports-[backdrop-filter]:bg-bg/65 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150"
+      className="relative flex min-h-14 w-full items-center gap-3 overflow-hidden glass rounded-float py-2 pl-4 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span aria-hidden className={['size-2 shrink-0 rounded-pill bg-accent', resting ? 'animate-pulse' : ''].join(' ')} />
       <span className="min-w-0 flex-1">
@@ -199,10 +199,10 @@ export function Toast({ message, action }: { message: string | null; action?: { 
       style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 80px)' }}
     >
       {message && (
-        <p className="rise-in flex items-center gap-4 rounded-md bg-text py-3 pl-4 pr-3 text-sm font-medium text-bg shadow-pop">
+        <p className="glass rise-in flex items-center gap-4 rounded-pill py-2.5 pl-5 pr-2 text-sm font-medium text-text">
           <span>{message}</span>
           {action && (
-            <button type="button" onClick={action.onClick} className="pointer-events-auto -my-2 min-h-11 shrink-0 rounded-sm px-3 font-bold uppercase tracking-wide underline-offset-2 active:underline">
+            <button type="button" onClick={action.onClick} className="pointer-events-auto -my-2 min-h-11 shrink-0 rounded-pill px-3 font-bold uppercase tracking-wide text-accent-text underline-offset-2 active:underline">
               {action.label}
             </button>
           )}

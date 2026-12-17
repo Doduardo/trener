@@ -53,7 +53,9 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-sheet: 12px;
+  --radius-sheet: 22px;
+  /* what floats over the page (tab bar strip, rest bar, sheets) is rounder than what sits in it */
+  --radius-float: 22px;
   --radius-pill: 999px;
 
   /* a thin border instead of a shadow */
@@ -291,6 +293,20 @@ nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--eas
   35% { transform: scale(var(--stretch, 1.4), 0.82); }
   70% { transform: scale(0.94, 1.06); }
   100% { transform: none; }
+}
+.glass, .glass-bar {
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
+}
+.glass {
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: var(--shadow-pop);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-bar {
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+  }
 }
 .tab-scrim {
   height: calc(var(--tabbar-h) + var(--safe-bottom) + var(--rest-h, 0px) + 36px);

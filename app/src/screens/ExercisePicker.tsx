@@ -185,7 +185,7 @@ export function ExerciseBrowser({
           className="fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4"
           style={{ bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px + var(--rest-h, 0px))' }}
         >
-          <Button size="lg" className="w-full shadow-pop" onClick={add} loading={busy}>
+          <Button size="lg" className="w-full !rounded-pill shadow-pop ![clip-path:none]" onClick={add} loading={busy}>
             {single ? confirmLabel : `${confirmLabel} (${selected.length})`}
           </Button>
         </div>
