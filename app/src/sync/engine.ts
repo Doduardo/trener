@@ -1,5 +1,6 @@
+import Dexie from 'dexie'
 import type { CoachDb } from '../data/db'
-import { flushSyncQueue, isSyncTable, queueKey, REMOTE_FLAG, SHARED_SETTINGS, SYNC_TABLES } from './queue'
+import { flushSyncQueue, isSyncTable, queueKey, REMOTE_FLAG, saveSyncClock, SHARED_SETTINGS, SYNC_TABLES, syncClock } from './queue'
 import type { QueueEntry, SyncTable } from './queue'
 
 /** One record as the server stores it. `deleted` rows are tombstones: the row no longer exists. */
@@ -77,19 +78,24 @@ export async function pushPending(db: CoachDb, remote: Remote): Promise<number> 
 /** Put server rows into the phone. A row this phone changed more recently stays as it is and goes out with the next push. */
 async function applyRemote(db: CoachDb, rows: RemoteRow[]): Promise<number> {
   let applied = 0
+  const deletedParents: Array<[SyncTable, string]> = []
   await db.transaction('rw', db.tables, async (tx) => {
     ;(tx as unknown as Record<string, unknown>)[REMOTE_FLAG] = true
     for (const r of rows) {
       if (!isSyncTable(r.tbl) || typeof r.id !== 'string' || r.id === '') continue
+      syncClock(db).observe(r.updated_at) // even a row that loses here: the next edit must come after it
       const key = queueKey(r.tbl, r.id)
       const pending = await db.sync_queue.get(key)
-      if (pending && pending.ts >= r.updated_at) continue
+      // A newer change made here wins over the server's, except a deleted workout, routine, plan or client: an edit
+      // inside it here would bring back a parent whose other rows are gone, so the delete wins (deleteOrphans follows)
+      if (pending && pending.ts >= r.updated_at && !(r.deleted && r.tbl in CHILDREN)) continue
       const table = db.table(r.tbl)
       if (r.deleted) {
         if ((await table.get(r.id)) !== undefined) {
           await table.delete(r.id)
           applied++
         }
+        if (r.tbl in CHILDREN) deletedParents.push([r.tbl, r.id])
       } else {
         const data = r.data
         // Do not trust the shape blindly: a row must carry its own key
@@ -101,8 +107,64 @@ async function applyRemote(db: CoachDb, rows: RemoteRow[]): Promise<number> {
       }
       if (pending) await db.sync_queue.delete(key)
     }
+    await saveSyncClock(db)
   })
+  if (deletedParents.length > 0) applied += await deleteOrphans(db, deletedParents)
   return applied
+}
+
+type Keyed = { primaryKeys(): Promise<unknown[]> }
+
+/** The rows that belong to a parent row, per parent table: deleting the parent deletes them too. */
+const CHILDREN: Partial<Record<SyncTable, Array<{ tbl: SyncTable; of: (db: CoachDb, id: string) => Keyed }>>> = {
+  clients: [
+    { tbl: 'workouts', of: (db, id) => db.workouts.where('[client_id+started_at]').between([id, Dexie.minKey], [id, Dexie.maxKey]) },
+    { tbl: 'payments', of: (db, id) => db.payments.where('[client_id+paid_at]').between([id, Dexie.minKey], [id, Dexie.maxKey]) },
+    { tbl: 'plans', of: (db, id) => db.plans.where('client_id').equals(id) },
+    { tbl: 'routines', of: (db, id) => db.routines.where('client_id').equals(id) },
+    { tbl: 'routine_folders', of: (db, id) => db.routine_folders.where('client_id').equals(id) },
+    // a range over a three-part index is refused (as in eraseClient), so these two scan; a delete from elsewhere is rare
+    { tbl: 'body_measurements', of: (db, id) => db.body_measurements.filter((m) => m.client_id === id) },
+  ],
+  workouts: [
+    { tbl: 'workout_exercises', of: (db, id) => db.workout_exercises.where('[workout_id+position]').between([id, Dexie.minKey], [id, Dexie.maxKey]) },
+    { tbl: 'workout_sets', of: (db, id) => db.workout_sets.where('workout_id').equals(id) },
+  ],
+  workout_exercises: [
+    { tbl: 'workout_sets', of: (db, id) => db.workout_sets.where('[workout_exercise_id+position]').between([id, Dexie.minKey], [id, Dexie.maxKey]) },
+  ],
+  routines: [
+    { tbl: 'routine_exercises', of: (db, id) => db.routine_exercises.where('[routine_id+position]').between([id, Dexie.minKey], [id, Dexie.maxKey]) },
+  ],
+  routine_exercises: [
+    { tbl: 'routine_sets', of: (db, id) => db.routine_sets.where('[routine_exercise_id+position]').between([id, Dexie.minKey], [id, Dexie.maxKey]) },
+  ],
+  plans: [
+    { tbl: 'plan_items', of: (db, id) => db.plan_items.filter((i) => i.plan_id === id) },
+  ],
+}
+
+/**
+ * A row deleted on another device takes the rows under it along. Its own delete already did that there, but a row
+ * edited here after that delete (a set corrected offline) won over its tombstone and would live on without a parent.
+ * These deletes are ordinary local ones, so they are sent too and the server and other devices lose the orphans as well.
+ */
+async function deleteOrphans(db: CoachDb, parents: Array<[SyncTable, string]>): Promise<number> {
+  let removed = 0
+  await db.transaction('rw', db.tables, async () => {
+    const todo = [...parents]
+    for (let next = todo.pop(); next; next = todo.pop()) {
+      const [tbl, id] = next
+      for (const child of CHILDREN[tbl] ?? []) {
+        const ids = (await child.of(db, id).primaryKeys()) as string[]
+        if (ids.length === 0) continue
+        await db.table(child.tbl).bulkDelete(ids)
+        removed += ids.length
+        if (child.tbl in CHILDREN) for (const cid of ids) todo.push([child.tbl, cid])
+      }
+    }
+  })
+  return removed
 }
 
 /** Fetch everything new from the server. Returns how many rows changed here. */
@@ -140,7 +202,7 @@ export async function hasUserData(db: CoachDb): Promise<boolean> {
 
 /** Queue every row for sending (as if it had just been edited). */
 export async function markAllDirty(db: CoachDb): Promise<void> {
-  const ts = Date.now()
+  const ts = syncClock(db).next()
   for (const tbl of SYNC_TABLES) {
     const ids = (await db.table(tbl).toCollection().primaryKeys()) as string[]
     const entries: QueueEntry[] = ids
@@ -207,13 +269,17 @@ async function reconcileDeletes(db: CoachDb, remote: Remote): Promise<void> {
     const rows = await remote.pull(since, PAGE)
     if (rows.length === 0) break
     for (const r of rows) {
+      syncClock(db).observe(r.updated_at)
       if (r.deleted || !isSyncTable(r.tbl)) continue
-      if ((await db.table(r.tbl).get(r.id)) === undefined) gone.push({ tbl: r.tbl, id: r.id, data: {}, updated_at: Date.now(), deleted: true })
+      if ((await db.table(r.tbl).get(r.id)) === undefined) gone.push({ tbl: r.tbl, id: r.id, data: {}, updated_at: 0, deleted: true })
     }
     const last = rows[rows.length - 1]!.synced_at
     if (!last || rows.length < PAGE) break
     since = last
   }
+  // later than every server row, or the server would keep them
+  const ts = syncClock(db).next()
+  for (const g of gone) g.updated_at = ts
   for (let i = 0; i < gone.length; i += PUSH_BATCH) await remote.push(gone.slice(i, i + PUSH_BATCH))
 }
 
@@ -235,8 +301,11 @@ export function syncOnce(db: CoachDb, remote: Remote): Promise<SyncResult> {
       await reconcileDeletes(db, remote)
       await setState(db, 'reconcile', false)
     }
-    const pushed = await pushPending(db, remote)
+    // Fetch first: a row deleted elsewhere is then gone here before this phone could send an edit that revives it.
+    // What changed here and is not sent yet stays (applyRemote), and goes out right after.
     const pulled = await pullChanges(db, remote)
+    await flushSyncQueue(db) // the rows deleteOrphans removed go out in this same round
+    const pushed = await pushPending(db, remote)
     await setState(db, 'last_sync_at', Date.now())
     return { pushed, pulled }
   })()

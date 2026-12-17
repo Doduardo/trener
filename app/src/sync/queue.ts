@@ -29,7 +29,10 @@ export interface QueueEntry {
   key: string
   tbl: SyncTable
   id: string
-  /** When it changed on this device (UTC epoch ms). Decides who wins against another device. */
+  /**
+   * When it changed (UTC epoch ms, from syncClock): this device's clock, but never earlier than any change it has
+   * already seen. Decides who wins against another device.
+   */
   ts: number
 }
 
@@ -53,13 +56,43 @@ export function installSyncHooks(db: Dexie): void {
 
   const store = () => db.table<QueueEntry, string>('sync_queue')
 
+  // A hybrid clock: the phone's time, but always later than every change this phone has seen or made.
+  // A phone whose clock is behind would otherwise lose to the very edit it is correcting, without a sign.
+  let floor = 0
+  const clock: SyncClock = {
+    next: () => (floor = Math.max(Date.now(), floor + 1)),
+    observe: (ts) => {
+      if (Number.isFinite(ts) && ts > floor) floor = ts
+    },
+    get latest() {
+      return floor
+    },
+  }
+  ;(db as unknown as { syncClock: SyncClock }).syncClock = clock
+  // what was seen before the app last closed (sync_state exists from v3; a fresh database has nothing yet)
+  db.on('ready', async () => {
+    try {
+      clock.observe(Number((await db.table('sync_state').get(CLOCK_KEY))?.value ?? 0))
+    } catch {
+      // older database without sync_state: starts from the phone's time
+    }
+  })
+
   const flush = () => {
     timer = null
     if (pending.size === 0) return
     const batch = [...pending.values()]
     pending.clear()
+    const seen = floor
     inflight = inflight
-      .then(() => Dexie.ignoreTransaction(() => store().bulkPut(batch)))
+      .then(() =>
+        Dexie.ignoreTransaction(() =>
+          db.transaction('rw', ['sync_queue', 'sync_state'], async () => {
+            await store().bulkPut(batch)
+            await db.table('sync_state').put({ key: CLOCK_KEY, value: seen })
+          }),
+        ),
+      )
       .then(
         () => undefined,
         () => undefined, // database closed or deleted meanwhile
@@ -71,7 +104,7 @@ export function installSyncHooks(db: Dexie): void {
     if (id == null) return
     const sid = String(id)
     if (tbl === 'settings' && !SHARED_SETTINGS.has(sid)) return
-    pending.set(queueKey(tbl, sid), { key: queueKey(tbl, sid), tbl, id: sid, ts: Date.now() })
+    pending.set(queueKey(tbl, sid), { key: queueKey(tbl, sid), tbl, id: sid, ts: clock.next() })
     timer ??= setTimeout(flush, 0)
   }
 
@@ -92,6 +125,26 @@ export function installSyncHooks(db: Dexie): void {
     }
     await inflight
   }
+}
+
+const CLOCK_KEY = 'clock'
+
+export interface SyncClock {
+  /** A time for a change made now. */
+  next(): number
+  /** A change made elsewhere at this time was seen: later changes here must be later than it. */
+  observe(ts: number): void
+  readonly latest: number
+}
+
+/** The database's sync clock (see installSyncHooks). */
+export function syncClock(db: Dexie): SyncClock {
+  return (db as unknown as { syncClock: SyncClock }).syncClock
+}
+
+/** Keep what the clock has seen, so it outlives a restart. Call inside a transaction that includes sync_state. */
+export async function saveSyncClock(db: Dexie): Promise<void> {
+  await db.table('sync_state').put({ key: CLOCK_KEY, value: syncClock(db).latest })
 }
 
 export async function flushSyncQueue(db: Dexie): Promise<void> {

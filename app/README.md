@@ -33,8 +33,10 @@ runs on the phone alone, with no login.
 - `.env.production` holds the project address and the **publishable (anon)** key. Both are public by design.
   Never put the `service_role` / secret key anywhere in this repository.
 - How it works: every change to a synced store is noted in a local queue (`src/sync/queue.ts`); a round
-  (`src/sync/engine.ts`) sends the queue, then fetches what is new. The newer change to a row wins; a delete is
-  sent as a marked-deleted record. The first sign-in on a device decides how phone and server meet
+  (`src/sync/engine.ts`) fetches what is new, then sends the queue. The newer change to a row wins; a delete is
+  sent as a marked-deleted record. "Newer" uses a hybrid clock (`src/sync/queue.ts`): the phone's time, but never
+  earlier than a change it has already seen, so a phone whose clock is behind still wins with an edit it makes later.
+  A deleted workout, routine, plan or client wins over an edit inside it made elsewhere, and takes its rows along. The first sign-in on a device decides how phone and server meet
   (upload, download, or ask which side to keep).
 - Tests: `src/sync/sync.test.ts` (two devices against an in-memory server) and `e2e/sync.spec.ts`
   (the signed-in build against a fake server). Not covered by tests: the real server's row level security with a

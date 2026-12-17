@@ -3,11 +3,12 @@ import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { importBackup, buildBackup } from '../data/backup'
 import { addPayment, createClient, deletePayment, updateClient } from '../data/clients'
-import { initData, setSetting, starterId } from '../data/core'
+import { initData, listExercises, setSetting, starterId } from '../data/core'
 import { CoachDb, useDatabase } from '../data/db'
 import { bootstrap, getSyncStatus, markAllDirty, pullChanges, pushPending, resolveConflict, syncOnce } from './engine'
 import type { Remote, RemoteRow } from './engine'
 import { flushSyncQueue } from './queue'
+import { addExercises, deleteWorkout, finishWorkout, setCompleted, startWorkout, updatePastSet, updateSet } from '../data/workouts'
 
 /** The server in memory: keeps the newest write per row, as the real trigger does. */
 class FakeRemote implements Remote {
@@ -207,6 +208,73 @@ describe('two devices edit the same row', () => {
     await settle(b, server)
     await settle(a, server)
     expect((await a.clients.get(id))?.name).toBe('Filip from B')
+  })
+})
+
+describe('clocks and deletes across devices', () => {
+  it('an edit on a phone whose clock is behind still wins over the older edit it has seen', async () => {
+    const server = new FakeRemote()
+    const a = await started(server)
+    as(a)
+    const id = await createClient({ name: 'Pôvodné' })
+    await settle(a, server)
+    const b = await started(server)
+    as(b)
+    await settle(b, server)
+
+    vi.setSystemTime(new Date('2030-03-01T12:00:00Z')) // B's clock is right
+    await updateClient(id, { name: 'Z telefónu B' })
+    await settle(b, server)
+
+    vi.setSystemTime(new Date('2030-03-01T11:10:00Z')) // A's clock is 50 minutes behind
+    await settle(a, server) // A sees B's edit
+    // and the app restarts before the next edit: what A has seen must outlive the restart
+    a.close()
+    const a2 = new CoachDb(a.name)
+    opened.push(a2)
+    as(a2)
+    await updateClient(id, { name: 'Z telefónu A' })
+    await settle(a2, server)
+    await settle(b, server)
+
+    expect(server.live('clients').find((r) => r.id === id)?.data.name).toBe('Z telefónu A')
+    expect((await b.clients.get(id))?.name).toBe('Z telefónu A')
+  })
+
+  it('a workout deleted on one phone does not come back through a set edited on another', async () => {
+    const server = new FakeRemote()
+    const a = await started(server)
+    as(a)
+    const self = (await a.clients.toArray()).find((c) => c.is_self)!
+    const wid = await startWorkout(self.id)
+    await addExercises(wid, [(await listExercises({ query: 'Kliky' }))[0]!.id])
+    const set = (await a.workout_sets.where('workout_id').equals(wid).first())!
+    await updateSet(set.id, { reps: 10 })
+    await setCompleted(set.id, true)
+    await finishWorkout(wid, { title: 'Ráno', notes: '' })
+    await settle(a, server)
+    const b = await started(server)
+    await settle(b, server)
+    expect(await b.workout_sets.get(set.id)).toBeDefined()
+
+    vi.setSystemTime(new Date('2030-03-01T10:10:00Z'))
+    as(a)
+    await deleteWorkout(wid)
+    await settle(a, server)
+
+    vi.setSystemTime(new Date('2030-03-01T10:20:00Z')) // B, offline, corrects the set later
+    as(b)
+    await updatePastSet(set.id, { weight_kg: null, reps: 12, duration_s: null })
+    await settle(b, server) // sends the edit, then learns of the delete
+    await settle(b, server)
+    await settle(a, server)
+
+    expect(server.live('workout_sets').filter((r) => r.data.workout_id === wid)).toEqual([])
+    expect(server.live('workout_exercises').filter((r) => r.data.workout_id === wid)).toEqual([])
+    for (const d of [a, b]) {
+      expect(await d.workout_sets.where('workout_id').equals(wid).count()).toBe(0)
+      expect(await d.workouts.get(wid)).toBeUndefined()
+    }
   })
 })
 
