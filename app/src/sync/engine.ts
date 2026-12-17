@@ -153,7 +153,9 @@ export async function markAllDirty(db: CoachDb): Promise<void> {
 /** Empty the synced stores and the bookkeeping. */
 export async function wipeData(db: CoachDb): Promise<void> {
   await flushSyncQueue(db)
-  await db.transaction('rw', db.tables, async () => {
+  await db.transaction('rw', db.tables, async (tx) => {
+    // Emptying the phone is not a delete: without the flag every row would go to the server as one
+    ;(tx as unknown as Record<string, unknown>)[REMOTE_FLAG] = true
     for (const tbl of SYNC_TABLES) await db.table(tbl).clear()
     await db.sync_queue.clear()
     await db.sync_state.clear()

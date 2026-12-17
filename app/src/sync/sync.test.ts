@@ -328,6 +328,39 @@ describe('first sync', () => {
     expect(await b.clients.get(mine)).toBeUndefined()
   })
 
+  it('emptying the phone for the server data deletes nothing on the server', async () => {
+    const server = new FakeRemote()
+    const a = await started(server)
+    as(a)
+    await setSetting('unit', 'lb')
+    await a.exercises.update(starterId('Tlak na rovnej lavičke'), { name: 'Môj tlak' })
+    await settle(a, server)
+    const alive = server.live('exercises').length + server.live('settings').length
+    vi.setSystemTime(new Date('2030-03-01T11:00:00Z')) // the phone's wipe is newer than every server row
+
+    // a new phone: only the app's own rows, so it takes the server data
+    const b = await device()
+    await initData()
+    expect(await bootstrap(b, server, USER)).toBe('ready')
+    await settle(b, server)
+
+    // a phone with data of its own, where the person keeps the server
+    const c = await device()
+    await initData()
+    await createClient({ name: 'Ola' })
+    await flushSyncQueue(c)
+    expect(await bootstrap(c, server, USER)).toBe('conflict')
+    await resolveConflict(c, USER, 'server')
+    await settle(c, server)
+
+    expect([...server.rows.values()].filter((r) => r.deleted)).toEqual([])
+    expect(server.live('exercises').length + server.live('settings').length).toBe(alive)
+    for (const d of [b, c]) {
+      expect((await d.settings.get('unit'))?.value).toBe('lb')
+      expect((await d.exercises.get(starterId('Tlak na rovnej lavičke')))?.name).toBe('Môj tlak')
+    }
+  })
+
   it('does not mix in the data of another account', async () => {
     const server = new FakeRemote()
     const a = await started(server)
