@@ -17,7 +17,7 @@ import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { TextArea, useDraft } from '../ui/Inputs'
 import { WheelPicker } from '../ui/WheelPicker'
-import { ExerciseCard, formatClock, RpePicker, SetRow, SetTypePicker, Tick, useTick } from '../ui/Workout'
+import { ElapsedClock, ExerciseCard, RpePicker, SetRow, SetTypePicker, Tick } from '../ui/Workout'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
@@ -228,7 +228,6 @@ export function WorkoutScreen() {
   const [toast, setToast] = useState<string | null>(null)
   /** What was just removed, until it is too late to take back. */
   const [undo, setUndo] = useState<{ text: string; restore: () => Promise<void> } | null>(null)
-  useTick(1000)
   // the sets shown so far; the first draw of the screen animates nothing, a set added later comes in
   const known = useRef<Set<string> | null>(null)
   const setIds = active ? active.exercises.flatMap((e) => e.sets.map((s) => s.id)) : null
@@ -324,9 +323,7 @@ export function WorkoutScreen() {
           <div>
             <dt className="meta">{t('Trvanie')}</dt>
             <dd className="text-[34px] font-bold leading-9 text-accent-text">
-              <span role="timer" aria-label={t('Uplynutý čas')}>
-                {formatClock((Date.now() - workout.started_at) / 1000)}
-              </span>
+              <ElapsedClock startedAt={workout.started_at} />
             </dd>
           </div>
           <div>

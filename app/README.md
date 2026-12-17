@@ -17,7 +17,7 @@ npm run build      # production build in dist/
 3. In the repository, Settings, Pages, Source: GitHub Actions. The workflow in `.github/workflows/pages.yml` runs the tests, builds and publishes. The address appears in the workflow run and in Settings, Pages.
 4. On the phone open the address, then Share, Add to Home Screen (Android: menu, Install app).
 
-Updating: push to `main`. The installed app picks up the new version the next time it opens. Data is not touched.
+Updating: push to `main`. The installed app downloads the new version in the background and switches to it when that interrupts nothing: right after it opens, or while it is in the background, and never during a workout (`src/lib/update.ts`). Data is not touched.
 
 ## Sign-in and sync (Supabase)
 

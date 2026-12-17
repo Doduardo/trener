@@ -1,30 +1,37 @@
-import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import { lazy, useEffect, useState } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { initData } from './data/core'
 import { useLang } from './i18n'
 import { AuthGate } from './sync/SyncProvider'
-import { DesignPage } from './DesignPage'
 import { Layout } from './Layout'
-import { ClientDetail } from './screens/ClientDetail'
-import { ClientReport } from './screens/ClientReport'
-import { PlanEditor } from './screens/PlanEditor'
-import { Clients } from './screens/Clients'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { ExercisePicker } from './screens/ExercisePicker'
 import { Finish } from './screens/Finish'
-import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Profile } from './screens/Profile'
-import { ProfileBackup, ProfileApproval, ProfileImport, ProfileSettings } from './screens/ProfilePages'
-import { RoutineEditor } from './screens/RoutineEditor'
 import { RoutineView } from './screens/RoutineView'
-import { Routines } from './screens/Routines'
 import { Training } from './screens/Training'
-import { WorkoutDetail } from './screens/WorkoutDetail'
 import { WorkoutScreen } from './screens/Workout'
 import { useRole } from './lib/role'
 import { t } from './i18n'
+
+// Screens a phone that only logs sets rarely opens load on first use (they are still kept for offline use)
+const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })))
+const DesignPage = named(() => import('./DesignPage'), 'DesignPage')
+const ClientDetail = named(() => import('./screens/ClientDetail'), 'ClientDetail')
+const ClientReport = named(() => import('./screens/ClientReport'), 'ClientReport')
+const PlanEditor = named(() => import('./screens/PlanEditor'), 'PlanEditor')
+const Clients = named(() => import('./screens/Clients'), 'Clients')
+const History = named(() => import('./screens/History'), 'History')
+const RoutineEditor = named(() => import('./screens/RoutineEditor'), 'RoutineEditor')
+const Routines = named(() => import('./screens/Routines'), 'Routines')
+const WorkoutDetail = named(() => import('./screens/WorkoutDetail'), 'WorkoutDetail')
+const ProfileBackup = named(() => import('./screens/ProfilePages'), 'ProfileBackup')
+const ProfileApproval = named(() => import('./screens/ProfilePages'), 'ProfileApproval')
+const ProfileImport = named(() => import('./screens/ProfilePages'), 'ProfileImport')
+const ProfileSettings = named(() => import('./screens/ProfilePages'), 'ProfileSettings')
 
 type Boot = 'loading' | 'ready' | 'failed'
 

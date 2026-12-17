@@ -7,10 +7,12 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { startTheme } from './lib/theme'
+import { applyUpdateWhenSafe } from './lib/update'
 import './index.css'
 
-// Keeps the app working offline and installs updates in the background.
-registerSW({ immediate: true })
+// Keeps the app working offline. A new version is downloaded in the background and switched to
+// only when that cannot interrupt anything (see lib/update.ts), never in the middle of a workout.
+const updateSW = registerSW({ immediate: true, onNeedRefresh: applyUpdateWhenSafe(() => void updateSW(true)) })
 startTheme()
 
 createRoot(document.getElementById('root')!).render(

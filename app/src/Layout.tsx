@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { adjustRest, skipRest } from './data/workouts'
 import { useActiveWorkout, useCurrentClient, useKeepScreenOn } from './hooks'
@@ -118,7 +118,9 @@ export function Layout() {
         </Link>
       )}
       <div key={pathname} className={kind}>
-        <Outlet />
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
       </div>
       </div>
       <SideSummary />

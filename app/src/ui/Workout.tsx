@@ -447,6 +447,16 @@ export function useTick(ms: number, enabled = true) {
   }, [ms, enabled])
 }
 
+/** The workout's running time. Ticks on its own, so the rest of the workout screen is not redrawn every second. */
+export function ElapsedClock({ startedAt }: { startedAt: number }) {
+  useTick(1000)
+  return (
+    <span role="timer" aria-label={t('Uplynutý čas')}>
+      {formatClock((Date.now() - startedAt) / 1000)}
+    </span>
+  )
+}
+
 /**
  * Shows endsAt - now. Never counts ticks, so it stays right after the phone
  * was locked or the tab was frozen. The interval only forces a re-render.

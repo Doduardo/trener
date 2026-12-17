@@ -11,7 +11,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': the new version waits until main.tsx decides it is a good moment to switch
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon-180x180.png', 'favicon.ico'],
       manifest: {
         name: 'Forge',
@@ -34,6 +35,8 @@ export default defineConfig({
       workbox: {
         // Everything the app needs, so it opens with no network.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // the fonts' Cyrillic, Greek and Vietnamese letters: the browser fetches them online if a name ever needs them
+        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
         navigateFallback: 'index.html',
         // exercise pictures: fetched once when first shown, then kept for offline
         runtimeCaching: [
