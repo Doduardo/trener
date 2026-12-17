@@ -1,6 +1,6 @@
 import { ChevronDown, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
 import { useApproval } from '../sync/approval'
@@ -24,39 +24,61 @@ export function useTabs() {
 export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab) => void }) {
   const shown = useTabs()
   const waiting = useApproval().pending
+  const index = shown.findIndex((s) => s.id === current)
+  // how far the pill travels this time: a longer way stretches it more
+  const last = useRef(index)
+  const hops = Math.abs(index - last.current)
+  useEffect(() => {
+    last.current = index
+  }, [index])
   return (
     <nav
       aria-label={t('Hlavná navigácia')}
-      className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-border bg-bg lg:hidden"
-      style={{ paddingBottom: 'var(--safe-bottom)' }}
+      // floats above the bottom edge; what scrolls under it shows through blurred, so the icons stay readable
+      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] rounded-pill border border-border/70 bg-bg/95 shadow-card supports-[backdrop-filter]:bg-bg/65 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150 lg:hidden"
+      style={{ bottom: 'calc(var(--safe-bottom) + 12px)' }}
     >
-      <ul className="mx-auto flex h-[60px] max-w-[560px] items-stretch">
+      <ul className="relative flex h-[60px] items-stretch px-1.5">
+        {index >= 0 && (
+          // one pill for the open tab, sliding under the icons (they are drawn above it)
+          <li
+            aria-hidden
+            className="tab-slide pointer-events-none absolute inset-y-0 left-1.5 flex items-center justify-center"
+            style={{ width: `calc((100% - 0.75rem) / ${shown.length})`, transform: `translateX(${index * 100}%)` }}
+          >
+            <span
+              key={index}
+              className={['tab-glass h-10 w-14 rounded-pill', hops > 0 ? 'tab-liquid' : ''].join(' ')}
+              style={{ '--stretch': String(1 + Math.min(hops, 3) * 0.18) } as CSSProperties}
+            />
+          </li>
+        )}
         {shown.map(({ id, label, Icon }) => {
           const on = id === current
           return (
-            <li key={id} className="flex-1">
+            <li key={id} className="relative flex-1">
               <button
                 type="button"
                 aria-current={on ? 'page' : undefined}
+                aria-label={t(label)}
+                title={t(label)}
                 onClick={() => onChange(id)}
                 className={[
-                  'group flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] outline-none transition-colors',
-                  on ? 'font-semibold text-accent-text' : 'font-medium text-muted hover:text-text focus-visible:text-accent-text',
+                  'group flex h-full w-full items-center justify-center outline-none transition-colors',
+                  on ? 'text-accent-text' : 'text-muted hover:text-text focus-visible:text-accent-text',
                 ].join(' ')}
               >
-                <span className="relative">
+                {/* icons only: the open tab sits in the sliding pill so it reads without a label */}
+                <span className="relative flex h-10 w-14 items-center justify-center">
                 <Icon
                   className="tab-icon size-6 transition-transform group-active:scale-90"
-                  strokeWidth={on ? 2 : 1.75}
-                  fill={on ? 'currentColor' : 'none'}
-                  fillOpacity={on ? 0.2 : 0}
+                  strokeWidth={on ? 2.25 : 1.75}
                   aria-hidden
                 />
                 {id === 'profile' && waiting > 0 && (
-                  <span className="absolute -right-1 -top-0.5 size-2.5 rounded-pill bg-danger ring-2 ring-bg" role="img" aria-label={t('Čaká na schválenie: {n}', { n: waiting })} />
+                  <span className="absolute right-3 top-1.5 size-2.5 rounded-pill bg-danger ring-2 ring-bg" role="img" aria-label={t('Čaká na schválenie: {n}', { n: waiting })} />
                 )}
                 </span>
-                {t(label)}
               </button>
             </li>
           )
