@@ -12,7 +12,7 @@ import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, rem
 import { primeAudio } from '../lib/device'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkout, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
-import { fmtSet, fmtSetTime, fmtVolume, parseSetTime } from '../lib/format'
+import { fmtDate, fmtSet, fmtSetTime, fmtTime, fmtVolume, parseSetTime } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { TextArea, useDraft } from '../ui/Inputs'
@@ -346,6 +346,14 @@ export function WorkoutScreen() {
           </div>
         )}
       </div>
+
+      {active.othersActive.length > 0 && (
+        <p role="status" className="mb-4 rounded-md bg-warning-soft p-3 text-sm text-warning">
+          {t('Beží ešte ďalší tréning, asi začatý na inom zariadení ({when}). Zobrazí sa, keď tento dokončíš alebo zahodíš.', {
+            when: active.othersActive.map((w) => fmtDate(w.started_at) + ' ' + fmtTime(w.started_at)).join(', '),
+          })}
+        </p>
+      )}
 
       {exercises.length === 0 ? (
         <EmptyState

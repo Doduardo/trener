@@ -1,6 +1,7 @@
 import Dexie from 'dexie'
 
-// Which stores are mirrored on the server. Same list as the backup.
+// Which stores are mirrored on the server, and what a backup holds. The only list: the server's own
+// `check (tbl in …)` must name the same stores (tables.test.ts compares them).
 export const SYNC_TABLES = [
   'clients',
   'exercises',

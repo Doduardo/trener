@@ -300,6 +300,21 @@ describe('rest timer', () => {
   })
 })
 
+describe('two workouts in progress (each started on its own device before they synced)', () => {
+  it('shows the one started last, says another is running, and the other comes up after finishing', async () => {
+    const id = await startWorkout(selfId)
+    // a second active workout, as it arrives from another phone
+    await db.workouts.put({ ...(await db.workouts.get(id))!, id: 'from-tablet', started_at: Date.now() - 60_000 })
+    const first = (await getActiveWorkout())!
+    expect(first.workout.id).toBe(id)
+    expect(first.othersActive.map((w) => w.id)).toEqual(['from-tablet'])
+    await discardWorkout(id)
+    const next = (await getActiveWorkout())!
+    expect(next.workout.id).toBe('from-tablet')
+    expect(next.othersActive).toEqual([])
+  })
+})
+
 describe('finish with sets that were filled in but not ticked', () => {
   it('ticks only the sets whose own numbers are enough, and starts no rest', async () => {
     const id = await startWorkout(selfId)

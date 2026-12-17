@@ -2,6 +2,7 @@ import { initData, setSetting } from './core'
 import { db, now } from './db'
 import type { Client, Exercise, Workout, WorkoutExercise, WorkoutSet } from './types'
 import { t } from '../i18n'
+import { SYNC_TABLES } from '../sync/queue'
 
 /** Thrown for problems the screen should explain in words. `code` is stable. */
 export class BackupError extends Error {
@@ -20,22 +21,8 @@ const SCHEMA_VERSION = 2
 const PBKDF2_ITERATIONS = 600_000
 
 /** Every store that holds the user's data. Order matters only for readability. */
-export const TABLES = [
-  'clients',
-  'exercises',
-  'routine_folders',
-  'routines',
-  'routine_exercises',
-  'routine_sets',
-  'plans',
-  'plan_items',
-  'workouts',
-  'workout_exercises',
-  'workout_sets',
-  'body_measurements',
-  'payments',
-  'settings',
-] as const
+// The stores a backup holds are the stores the server mirrors: one list, in sync/queue.ts
+export const TABLES = SYNC_TABLES
 export type TableName = (typeof TABLES)[number]
 type Row = Record<string, unknown>
 

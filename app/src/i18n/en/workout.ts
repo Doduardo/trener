@@ -16,6 +16,7 @@ const part: Part = {
     'Názov tréningu': 'Workout name',
     'Uložiť tréning': 'Save workout',
     'Späť do tréningu': 'Back to the workout',
+    'Beží ešte ďalší tréning, asi začatý na inom zariadení ({when}). Zobrazí sa, keď tento dokončíš alebo zahodíš.': 'Another workout is in progress, probably started on another device ({when}). It shows once you finish or discard this one.',
     'Odškrtnúť vyplnené série ({n})': 'Tick the filled-in sets ({n})',
     // History
     Zobrazenie: 'View',

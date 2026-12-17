@@ -33,6 +33,8 @@ export interface ActiveExercise {
 export interface ActiveWorkout {
   workout: Workout
   exercises: ActiveExercise[]
+  /** Other workouts in progress: one device allows only one, but two devices can each start one before they sync. */
+  othersActive: Workout[]
 }
 
 // ---------- reading ----------
@@ -118,7 +120,9 @@ export function suggestionFor(sets: WorkoutSet[], index: number, previous: Previ
 }
 
 export async function getActiveWorkout(): Promise<ActiveWorkout | null> {
-  const workout = await db.workouts.where('status').equals('active').first()
+  // the one started last is shown; the others come up one by one as each is finished or thrown away
+  const all = (await db.workouts.where('status').equals('active').toArray()).sort((a, b) => b.started_at - a.started_at || (a.id < b.id ? -1 : 1))
+  const workout = all[0]
   if (!workout) return null
   const wes = await db.workout_exercises
     .where('[workout_id+position]')
@@ -139,7 +143,7 @@ export async function getActiveWorkout(): Promise<ActiveWorkout | null> {
       prSetId: prSetOf(own, await bestBefore(workout.client_id, exercise.id, workout.started_at, fieldsOf(exercise.type)), fieldsOf(exercise.type)),
     })
   }
-  return { workout, exercises: out }
+  return { workout, exercises: out, othersActive: all.slice(1) }
 }
 
 export interface HistoryItem {
