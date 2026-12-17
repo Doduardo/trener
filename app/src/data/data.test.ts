@@ -65,6 +65,9 @@ import {
   setScore,
   updatePastSet,
   updateSet,
+  addToSuperset,
+  filledUnticked,
+  tickFilledSets,
 } from './workouts'
 
 let n = 0
@@ -271,6 +274,52 @@ describe('rest timer', () => {
     await setCompleted(set.id, true)
     await skipRest(id)
     expect((await db.workouts.get(id))!.rest_ends_at).toBeNull()
+  })
+
+  it('in a superset starts only when the round is done, whichever exercise comes last', async () => {
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Kliky')).id, (await exercise('Zhyby')).id])
+    let [a, b] = (await getActiveWorkout())!.exercises
+    await addToSuperset(b.we.id, a.we.id)
+    await addSet(a.we.id)
+    await addSet(b.we.id)
+    ;[a, b] = (await getActiveWorkout())!.exercises
+    expect(a.sets).toHaveLength(2)
+    const rest = async () => (await db.workouts.get(id))!.rest_ends_at
+    for (const s of [...a.sets, ...b.sets]) await updateSet(s.id, { reps: 8 })
+
+    await setCompleted(a.sets[0].id, true) // A1: B1 still to do
+    expect(await rest()).toBeNull()
+    await setCompleted(b.sets[0].id, true) // B1 ends round 1
+    expect(await rest()).toBeGreaterThan(Date.now())
+
+    await setCompleted(b.sets[1].id, true) // round 2 the other way round: B2 first
+    expect(await rest()).toBeNull()
+    await setCompleted(a.sets[1].id, true)
+    expect(await rest()).toBeGreaterThan(Date.now())
+  })
+})
+
+describe('finish with sets that were filled in but not ticked', () => {
+  it('ticks only the sets whose own numbers are enough, and starts no rest', async () => {
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Kliky')).id])
+    const we = (await getActiveWorkout())!.exercises[0].we
+    await addSet(we.id)
+    await addSet(we.id)
+    const [typed, done, empty] = (await getActiveWorkout())!.exercises[0].sets
+    await updateSet(typed.id, { reps: 12 })
+    await updateSet(done.id, { reps: 10 })
+    await setCompleted(done.id, true)
+    await skipRest(id)
+
+    expect(filledUnticked((await getActiveWorkout())!).map((s) => s.id)).toEqual([typed.id])
+    expect(await tickFilledSets(id)).toBe(1)
+    const sets = (await getActiveWorkout())!.exercises[0].sets
+    expect(sets.find((s) => s.id === typed.id)).toMatchObject({ completed: true, reps: 12 })
+    expect(sets.find((s) => s.id === empty.id)?.completed).toBe(false)
+    expect((await db.workouts.get(id))!.rest_ends_at).toBeNull()
+    expect(await tickFilledSets(id)).toBe(0)
   })
 })
 

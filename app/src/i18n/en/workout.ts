@@ -16,6 +16,7 @@ const part: Part = {
     'Názov tréningu': 'Workout name',
     'Uložiť tréning': 'Save workout',
     'Späť do tréningu': 'Back to the workout',
+    'Odškrtnúť vyplnené série ({n})': 'Tick the filled-in sets ({n})',
     // History
     Zobrazenie: 'View',
     Kalendár: 'Calendar',

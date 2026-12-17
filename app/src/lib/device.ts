@@ -2,7 +2,20 @@ import { useEffect } from 'react'
 
 let audio: AudioContext | null = null
 
-/** Two short beeps. Works only while the app is open; the first tap of the session unlocks audio. */
+/**
+ * Unlock sound for the rest beep. iOS keeps an AudioContext silent unless it was created or
+ * resumed inside a tap, and the beep itself comes from a timer, so call this from a tap handler.
+ */
+export function primeAudio() {
+  try {
+    audio ??= new AudioContext()
+    if (audio.state !== 'running') void audio.resume()
+  } catch {
+    // no audio available: the visual timer is still there
+  }
+}
+
+/** Two short beeps. Works only while the app is open and after primeAudio ran in a tap. */
 export function playBeep() {
   try {
     audio ??= new AudioContext()

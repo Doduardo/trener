@@ -9,6 +9,7 @@ import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
 import { allowExtraWeight } from '../data/exercises'
 import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
+import { primeAudio } from '../lib/device'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkout, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
 import { fmtSet, fmtSetTime, fmtVolume, parseSetTime } from '../lib/format'
@@ -285,6 +286,7 @@ export function WorkoutScreen() {
       await setCompleted(set.id, false)
       return
     }
+    primeAudio() // still inside the tap, so the rest beep can play later (iOS)
     const result = await setCompleted(set.id, true)
     if (!result.ok) {
       const field = result.reason === 'weight_missing' ? 'weight' : result.reason === 'duration_missing' ? 'time' : 'reps'

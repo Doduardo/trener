@@ -647,10 +647,54 @@ export async function setCompleted(setId: string, done: boolean): Promise<Comple
 
     const t = now()
     await db.workout_sets.update(setId, { weight_kg: weight, reps, duration_s: duration, completed: true, completed_at: t })
+    // In a superset the rest comes after the round: only once no other exercise of the group still has a set of this round to do
+    if (we.superset_group != null && !(await roundDone(we, siblings.findIndex((s) => s.id === set.id)))) {
+      await db.workouts.update(workout.id, { rest_ends_at: null, updated_at: t })
+      return { ok: true }
+    }
     const rest = we.rest_seconds ?? Number((await db.settings.get('default_rest_seconds'))?.value ?? DEFAULT_REST_SECONDS)
     // 0 means this exercise has no rest timer
     await db.workouts.update(workout.id, { rest_ends_at: rest > 0 ? t + rest * 1000 : null, updated_at: t })
     return { ok: true }
+  })
+}
+
+/** Whether every other exercise of this one's superset has done its sets up to the given round (0-based; a missing set counts as done). */
+async function roundDone(we: WorkoutExercise, round: number): Promise<boolean> {
+  const group = (await db.workout_exercises.where('workout_id').equals(we.workout_id).toArray()).filter(
+    (e) => e.id !== we.id && e.superset_group === we.superset_group,
+  )
+  for (const other of group) {
+    const sets = (await db.workout_sets.where('workout_exercise_id').equals(other.id).toArray()).sort((a, b) => a.position - b.position)
+    if (sets.slice(0, round + 1).some((s) => !s.completed)) return false
+  }
+  return true
+}
+
+/** The unticked sets of a running workout whose own typed numbers are enough to count (placeholders do not count). Same rule as tickFilledSets. */
+export function filledUnticked(active: ActiveWorkout): WorkoutSet[] {
+  return active.exercises.flatMap(({ exercise, sets }) => sets.filter((s) => !s.completed && s.timer_started_at == null && missingValue(fieldsOf(exercise.type), s) == null))
+}
+
+/** Tick, in one go, the sets that were filled in but not ticked (on the finish screen). No rest timer starts. Returns how many. */
+export async function tickFilledSets(workoutId: string): Promise<number> {
+  return db.transaction('rw', [db.workouts, db.workout_exercises, db.workout_sets, db.exercises], async () => {
+    await activeOrThrow(workoutId)
+    const t = now()
+    let n = 0
+    for (const we of await db.workout_exercises.where('workout_id').equals(workoutId).toArray()) {
+      const exercise = await db.exercises.get(we.exercise_id)
+      if (!exercise) continue
+      const f = fieldsOf(exercise.type)
+      for (const s of await db.workout_sets.where('workout_exercise_id').equals(we.id).toArray()) {
+        // a set still on the stopwatch is not done yet
+        if (s.completed || s.timer_started_at != null || missingValue(f, s) != null) continue
+        await db.workout_sets.update(s.id, { completed: true, completed_at: t })
+        n++
+      }
+    }
+    if (n > 0) await db.workouts.update(workoutId, { updated_at: t })
+    return n
   })
 }
 

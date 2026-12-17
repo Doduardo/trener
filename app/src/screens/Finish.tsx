@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { db } from '../data/db'
-import { finishWorkout, saveWorkoutText, volumeOf, WorkoutError } from '../data/workouts'
+import { filledUnticked, finishWorkout, saveWorkoutText, tickFilledSets, volumeOf, WorkoutError } from '../data/workouts'
 import { useActiveWorkout, useCredit, useUnit } from '../hooks'
 import { fmtDuration, fmtMoney, fmtSessions, fmtVolume, plural, suggestedTitle } from '../lib/format'
 import { Button } from '../ui/Button'
@@ -45,6 +45,8 @@ export function Finish() {
   const all = active.exercises.flatMap((e) => e.sets)
   const done = all.filter((s) => s.completed)
   const dropped = all.length - done.length
+  // numbers typed in but never ticked: one tap keeps them instead of losing them
+  const filled = filledUnticked(active).length
   const exerciseCount = new Set(done.map((s) => s.workout_exercise_id)).size
   const durationMs = Date.now() - active.workout.started_at
 
@@ -84,6 +86,11 @@ export function Finish() {
       )}
       {done.length === 0 && (
         <p role="alert" className="mb-4 rounded-md bg-danger-soft p-3 text-sm text-danger-text">{t('Zatiaľ nie je odškrtnutá žiadna séria, takže nie je čo uložiť.')}</p>
+      )}
+      {filled > 0 && (
+        <Button variant="secondary" className="mb-4 w-full" onClick={() => void tickFilledSets(active.workout.id)}>
+          {t('Odškrtnúť vyplnené série ({n})', { n: filled })}
+        </Button>
       )}
 
       {credit && credit.priceCents > 0 && done.length > 0 && (() => {

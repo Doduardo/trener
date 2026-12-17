@@ -276,3 +276,21 @@ test('with many clients the filter is one row that opens a searchable list', asy
   await expect(picker).toHaveAccessibleName('Čie rutiny zobraziť: Hugo Ôsmy')
   await expectAccessible(page)
 })
+
+test('sets that were filled in but not ticked can be ticked on the finish screen', async ({ page }) => {
+  await addClient(page, 'Filip Test')
+  await addRoutine(page, 'Drep B')
+  await page.goto('/#/training')
+  await page.getByRole('link', { name: /Drep B/ }).first().click()
+  await page.getByRole('button', { name: 'Spustiť tréning' }).click()
+  await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill('60')
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('8')
+  await page.getByRole('button', { name: 'Dokončiť' }).click()
+
+  await expect(page.getByRole('button', { name: 'Uložiť tréning' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Odškrtnúť vyplnené série (1)' }).click()
+  await expect(page.getByRole('button', { name: /^Odškrtnúť vyplnené/ })).toBeHidden()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Uložiť tréning' }).click()
+  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 })
+})
