@@ -62,6 +62,18 @@ export function fmtSet(
   return f.weight && s.weight_kg != null ? toDisplay(s.weight_kg, unit) + '×' + s.reps : String(s.reps)
 }
 
+/** A record set as words: "100×5 kg", "14 opakovaní" or "1:30". */
+export function fmtRecord(
+  s: { weight_kg: number | null; reps: number | null; duration_s: number | null },
+  unit: Unit,
+  f: { weight: boolean; reps: boolean; duration: boolean },
+): string {
+  const text = fmtSet(s, unit, f)
+  if (f.weight && s.weight_kg != null) return text + ' ' + unit
+  if (!f.duration && s.reps != null) return text + ' ' + plural(s.reps, 'opakovanie', 'opakovania', 'opakovaní')
+  return text
+}
+
 /** Default title for a workout that has none, by time of day. */
 export function suggestedTitle(ms: number): string {
   const h = new Date(ms).getHours()

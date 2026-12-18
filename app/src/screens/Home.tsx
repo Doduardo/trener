@@ -6,7 +6,8 @@ import { Link } from 'react-router-dom'
 import { listClients } from '../data/clients'
 import { weekdayOfDay } from '../data/plans'
 import { listAllWorkouts } from '../data/workouts'
-import { useActiveWorkout, useCoachOverview, useStartFor, useToday, useUnit, useUpcoming, useWorkoutNumbers } from '../hooks'
+import { useActiveWorkout, useCoachOverview, useStartFor, useToday, useUnit, useUpcoming, useWeek, useWorkoutNumbers } from '../hooks'
+import { WeekCard } from '../ui/WeekCard'
 import { fmtDate, fmtDayMonth, fmtDuration, fmtNo, fmtTime, fmtVolume, plural, weekdayShort } from '../lib/format'
 import { reasonText, reasonTone } from '../lib/when'
 import { Toast } from '../ui/Chrome'
@@ -29,6 +30,7 @@ export function Home() {
   const latest = useLiveQuery(() => listAllWorkouts(3), [])
   const names = useLiveQuery(async () => new Map((await listClients(true)).map((c) => [c.id, clientName(c)])), [])
   const numbers = useWorkoutNumbers()
+  const week = useWeek()
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const todayDay = useDay()
@@ -46,6 +48,8 @@ export function Home() {
           {starter.error}
         </p>
       )}
+
+      {week && <WeekCard week={week.week} who={coach ? clientName(week.client) : undefined} />}
 
       {today && (
         <section aria-labelledby="plan-title">

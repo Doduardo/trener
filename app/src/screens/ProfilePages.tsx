@@ -10,7 +10,8 @@ import { fmtSetTime, parseRest } from '../lib/format'
 import { setLang, t, useLang } from '../i18n'
 import type { Lang } from '../i18n'
 import { BackupSection } from '../ui/Backup'
-import { Field, SegmentedControl } from '../ui/Inputs'
+import { Field, SegmentedControl, SelectField } from '../ui/Inputs'
+import { MAX_WEEKLY_GOAL, weeklyGoal } from '../data/week'
 import { BulkClientsSection } from '../ui/BulkClients'
 import { WorkoutImportSection } from '../ui/WorkoutImport'
 import { disableRestPush, enableRestPush, restPushState, testRestPush } from '../lib/restPush'
@@ -45,6 +46,22 @@ function RestField({ seconds, onSaved }: { seconds: number; onSaved: () => void 
       error={invalid ? t('Zadaj čas od 0:10 do 10:00, napríklad 1:30 alebo 90.') : undefined}
       helper={t('Po odškrtnutí série sa spustí odpočet. Čas môžeš zadať ako 1:30 alebo 90 sekúnd.')}
     />
+  )
+}
+
+function GoalField({ onSaved }: { onSaved: () => void }) {
+  const goal = useLiveQuery(() => weeklyGoal(), [])
+  if (goal === undefined) return null
+  return (
+    <div>
+      <SelectField
+        label={t('Cieľ tréningov za týždeň')}
+        value={String(goal)}
+        onChange={(e) => void setSetting('weekly_goal', e.target.value).then(onSaved)}
+        options={Array.from({ length: MAX_WEEKLY_GOAL }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+      />
+      <p className="mt-1 text-sm text-muted">{t('Na prehľade sa ukáže, koľko tréningov je tento týždeň hotových a koľko týždňov po sebe bol cieľ splnený.')}</p>
+    </div>
   )
 }
 
@@ -263,6 +280,7 @@ export function ProfileSettings() {
         <h2 id="rest-title" className="meta slash mb-2">{t('Tréning')}</h2>
         <div className="flex flex-col gap-4 rounded-lg bg-surface p-4">
           <RestField seconds={rest} onSaved={saved} />
+          <GoalField onSaved={saved} />
           <label className="flex items-start gap-3">
             <input
               type="checkbox"

@@ -350,6 +350,7 @@ test('a payment dated in the past pays for the workouts done since, and the cred
   await page.getByRole('button', { name: 'Upraviť klienta' }).click()
   await page.getByLabel('Cena za 1 tréning (€)').fill('25')
   await page.getByRole('button', { name: 'Uložiť', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0) // the new price is saved before the payment counts with it
 
   await page.getByRole('tab', { name: 'Platby' }).click()
   await page.getByRole('button', { name: 'Pridať platbu' }).click()

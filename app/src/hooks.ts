@@ -10,6 +10,7 @@ import { listRoutines } from './data/routines'
 import { getActiveWorkoutBase, getExerciseHistory, startFromWorkout, withHistory, startWorkout, WorkoutError, workoutNumbers } from './data/workouts'
 import { t } from './i18n'
 import { useDay } from './lib/day'
+import { weekSummary } from './data/week'
 
 /** undefined while loading, null when no workout is in progress. */
 /** The running workout as it is now (no history: see useActiveWorkoutWithHistory). */
@@ -182,4 +183,13 @@ export function useClientBoard() {
 /** The running number of each finished workout (see workoutNumbers). Empty while loading. */
 export function useWorkoutNumbers(): Map<string, number> {
   return useLiveQuery(() => workoutNumbers(), [], new Map<string, number>()) as Map<string, number>
+}
+
+/** This week of the open client (workouts against the goal, streak, muscles of 7 days), with its name. undefined while loading. */
+export function useWeek() {
+  const day = useDay()
+  return useLiveQuery(async () => {
+    const client = await getCurrentClient()
+    return { client, week: await weekSummary(client.id) }
+  }, [day], undefined)
 }

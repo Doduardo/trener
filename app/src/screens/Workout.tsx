@@ -9,10 +9,10 @@ import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
 import { allowExtraWeight } from '../data/exercises'
 import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
-import { primeAudio } from '../lib/device'
+import { buzz, primeAudio } from '../lib/device'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkoutWithHistory, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
-import { fmtDate, fmtSet, fmtSetTime, fmtTime, fmtVolume, parseSetTime } from '../lib/format'
+import { fmtDate, fmtRecord, fmtSet, fmtSetTime, fmtTime, fmtVolume, parseSetTime } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { TextArea, useDraft } from '../ui/Inputs'
@@ -267,6 +267,27 @@ export function WorkoutScreen() {
     return () => clearTimeout(id)
   }, [toast])
 
+  // A set ticked here that turns out to beat everything before: say so at once, with a short buzz. Records that were
+  // already there when the screen opened (or that come with the history loading) stay quiet.
+  const ticked = useRef(new Set<string>())
+  const announced = useRef(new Set<string>())
+  const prKey = active ? active.exercises.map((e) => e.prSetId ?? '').join(',') : ''
+  useEffect(() => {
+    if (!active) return
+    for (const ae of active.exercises) {
+      const id = ae.prSetId
+      if (!id || announced.current.has(id) || !ticked.current.has(id)) continue
+      announced.current.add(id)
+      const set = ae.sets.find((s) => s.id === id)
+      if (!set) continue
+      buzz()
+      // the record comes from the database after the save, not from the tap itself
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setToast(t('Nový rekord: {exercise} · {value}', { exercise: exName(ae.exercise.name), value: fmtRecord(set, unit, fieldsOf(ae.exercise.type)) }))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- prKey stands for the records of the workout
+  }, [prKey])
+
   useEffect(() => {
     if (!undo) return
     const id = setTimeout(() => setUndo(null), 6000)
@@ -303,7 +324,9 @@ export function WorkoutScreen() {
       return
     }
     primeAudio() // still inside the tap, so the rest beep can play later (iOS)
+    ticked.current.add(set.id) // before the save: the record can show up before this call returns
     const result = await setCompleted(set.id, true)
+    if (!result.ok) ticked.current.delete(set.id)
     if (result.ok) requestAnimationFrame(() => showNextSet(set.id))
     if (!result.ok) {
       const field = result.reason === 'weight_missing' ? 'weight' : result.reason === 'duration_missing' ? 'time' : 'reps'

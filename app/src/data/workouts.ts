@@ -42,7 +42,10 @@ export interface ActiveWorkoutBase<E extends ActiveExerciseBase = ActiveExercise
 }
 
 /** The running workout with each exercise's history (last time, best so far). */
-export type ActiveWorkout = ActiveWorkoutBase<ActiveExercise>
+export type ActiveWorkout = ActiveWorkoutBase<ActiveExercise> & {
+  /** false while the earlier workouts are still being read: no "previous" values or records yet */
+  historyLoaded: boolean
+}
 
 /** Per exercise: last session's sets and the best score before this workout. Depends only on rows before it started. */
 export type ExerciseHistory = Map<string, { previous: PreviousSet[]; best: { count: number; best: number } }>
@@ -170,6 +173,7 @@ export async function getExerciseHistory(clientId: string, before: number, exerc
 export function withHistory(base: ActiveWorkoutBase, history: ExerciseHistory | undefined): ActiveWorkout {
   return {
     ...base,
+    historyLoaded: history !== undefined,
     exercises: base.exercises.map((ae) => {
       const h = history?.get(ae.exercise.id)
       const f = fieldsOf(ae.exercise.type)

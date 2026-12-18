@@ -5,7 +5,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { db } from '../data/db'
 import { filledUnticked, finishWorkout, saveWorkoutText, tickFilledSets, volumeOf, WorkoutError } from '../data/workouts'
 import { useActiveWorkoutWithHistory, useCredit, useUnit } from '../hooks'
-import { fmtDuration, fmtMoney, fmtSessions, fmtSet, fmtVolume, plural, suggestedTitle } from '../lib/format'
+import { fmtDuration, fmtMoney, fmtRecord, fmtSessions, fmtVolume, plural, suggestedTitle } from '../lib/format'
 import { fieldsOf } from '../data/exercises'
 import { exName } from '../i18n/exercises'
 import { Button } from '../ui/Button'
@@ -42,6 +42,8 @@ export function Finish() {
   if (saved.current) return null
   if (active === undefined) return null
   if (active === null) return <Navigate to="/" replace />
+  // everything at once: the credit and the records showing up a moment later would push the save button away from a tap
+  if (!active.historyLoaded || credit === undefined) return null
   const title = typedTitle ?? (active.workout.title || routineName || suggestedTitle(active.workout.started_at))
   const notes = typedNotes ?? active.workout.notes
 
@@ -57,7 +59,7 @@ export function Finish() {
     const set = ae.sets.find((s) => s.id === ae.prSetId)
     if (!set) return []
     const f = fieldsOf(ae.exercise.type)
-    return [{ id: set.id, name: exName(ae.exercise.name), value: fmtSet(set, unit, f) + (f.weight && set.weight_kg != null ? ' ' + unit : !f.duration && set.reps != null ? ' ' + plural(set.reps, 'opakovanie', 'opakovania', 'opakovaní') : '') }]
+    return [{ id: set.id, name: exName(ae.exercise.name), value: fmtRecord(set, unit, f) }]
   })
 
   async function save() {

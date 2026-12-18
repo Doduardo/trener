@@ -39,6 +39,11 @@ export function vibrate() {
   navigator.vibrate?.([200, 100, 200])
 }
 
+/** One short buzz, for a small good moment (a new record). Not available on iOS Safari. */
+export function buzz() {
+  navigator.vibrate?.(60)
+}
+
 /** Keep the screen on while `enabled`. The browser drops the lock when the page is hidden, so ask again on return. */
 export function useWakeLock(enabled: boolean) {
   useEffect(() => {
