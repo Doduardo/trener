@@ -294,3 +294,42 @@ test('sets that were filled in but not ticked can be ticked on the finish screen
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 })
 })
+
+test.describe('past midnight', () => {
+  test.use({ timezoneId: 'Europe/Bratislava' })
+
+  test('Home moves on to the new day while it stays open, and when the phone wakes up', async ({ page }) => {
+    // Wednesday 13 January 2027, ten minutes before midnight
+    await page.clock.install({ time: new Date('2027-01-13T23:50:00+01:00') })
+    await addClient(page, 'Ema Polnoc')
+    await addRoutine(page, 'Nočná B')
+    await page.goto('/#/clients')
+    await page.getByRole('link', { name: /Ema Polnoc/ }).click()
+    await page.getByRole('tab', { name: 'Rutiny' }).click()
+    await page.getByRole('link', { name: 'Nový plán' }).click()
+    await page.getByLabel('Názov plánu').fill('Noc')
+    await page.getByLabel('Začiatok plánu').fill('2027-01-13')
+    await page.getByRole('button', { name: /^Štvrtok, týždeň 1/ }).click()
+    await page.getByRole('dialog').getByRole('checkbox', { name: /Nočná B/ }).check()
+    await page.getByRole('dialog').getByRole('button', { name: 'Hotovo' }).click()
+    await page.getByRole('button', { name: 'Uložiť' }).click()
+    await expect(page.getByRole('heading', { name: 'Plán', level: 1, exact: true })).toBeVisible()
+
+    await page.goto('/#/')
+    const todayLink = page.getByRole('link', { name: /Ema Polnoc.*Nočná B.*Noc, týždeň 1/ })
+    await expect(page.getByText('Dnes nie je nič naplánované.')).toBeVisible()
+    await expect(page.getByText('Zajtra', { exact: true })).toBeVisible()
+    await expect(todayLink).toHaveCount(0)
+
+    // the screen stays open across midnight: Thursday's session is now today's, without reopening anything
+    await page.clock.fastForward('15:00')
+    await expect(todayLink).toBeVisible()
+    await expect(page.getByText('Dnes nie je nič naplánované.')).toHaveCount(0)
+
+    // a locked phone runs no timers: the clock jumps to Friday, and waking the app up is enough
+    await page.clock.setSystemTime(new Date('2027-01-15T07:00:00+01:00'))
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(page.getByText('Dnes nie je nič naplánované.')).toBeVisible()
+    await expect(todayLink).toHaveCount(0)
+  })
+})

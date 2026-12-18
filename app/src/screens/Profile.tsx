@@ -1,3 +1,4 @@
+import { useDay } from '../lib/day'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, HardDriveDownload, SlidersHorizontal, Upload, UserCheck } from 'lucide-react'
 import { useState } from 'react'
@@ -47,7 +48,7 @@ function MyTraining({ coach }: { coach: boolean }) {
       }),
     [],
   )
-  const [today] = useState(() => dayOfDate(new Date()))
+  const today = useDay()
   const [shown, setShown] = useState(() => {
     const d = new Date()
     return { year: d.getFullYear(), month: d.getMonth() }
@@ -56,8 +57,8 @@ function MyTraining({ coach }: { coach: boolean }) {
   const counts = new Map<number, number>()
   for (const d of days) counts.set(d, (counts.get(d) ?? 0) + 1)
   const weekStart = today - (weekdayOfDay(today) - 1)
-  const now = new Date()
-  const monthStart = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), 1) / 86_400_000)
+  const now = new Date(today * 86_400_000) // a day number is a UTC midnight
+  const monthStart = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) / 86_400_000)
   const week = days.filter((d) => d >= weekStart).length
   const month = days.filter((d) => d >= monthStart).length
   return (

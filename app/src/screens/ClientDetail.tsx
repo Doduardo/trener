@@ -1,3 +1,4 @@
+import { useDay } from '../lib/day'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarPlus, ChevronLeft, Dumbbell, FileText, MoreHorizontal, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -17,7 +18,7 @@ import {
 } from '../data/clients'
 import type { LedgerEntry } from '../data/clients'
 import { db } from '../data/db'
-import { dayOfDate, getAgenda, listPlans, listSessions, PlanError, planFromHistory, weekdayOfDay } from '../data/plans'
+import { getAgenda, listPlans, listSessions, PlanError, planFromHistory, weekdayOfDay } from '../data/plans'
 import { listRoutines } from '../data/routines'
 import type { PlanStatus } from '../data/plans'
 import { listWorkouts } from '../data/workouts'
@@ -242,18 +243,15 @@ export function ClientDetail() {
   const unit = useUnit()
   const stats = useLiveQuery(() => getClientStats(id), [id])
   const [histLimit, setHistLimit] = useState(50)
-  const scheduled = useLiveQuery(async () => {
-    const today = dayOfDate(new Date())
-    return (await listSessions(id, today, today + 365)).filter((x) => x.single)
-  }, [id])
+  const today = useDay()
+  const scheduled = useLiveQuery(async () => (await listSessions(id, today, today + 365)).filter((x) => x.single), [id, today])
   const next = useLiveQuery(
     () =>
       db.transaction('r', db.tables, async () => {
-        const today = dayOfDate(new Date())
         const agenda = await getAgenda(id, today)
         return agenda.today.find((s) => !s.done) ?? agenda.next?.sessions[0] ?? null
       }),
-    [id],
+    [id, today],
   )
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const asked = params.get('tab') ?? ''
@@ -365,7 +363,7 @@ export function ClientDetail() {
               {next === undefined ? null : next ? (
                 <Link to={'/routines/' + next.routine_id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 py-3">
                   <span className="w-20 shrink-0 text-sm font-semibold text-accent-text">
-                    {dayLabel(next.day, dayOfDate(new Date()))}
+                    {dayLabel(next.day, today)}
                     {next.time && <span className="block text-sm font-normal text-muted">{next.time}</span>}
                   </span>
                   <span className="item-title min-w-0 truncate">{next.routine_name}</span>

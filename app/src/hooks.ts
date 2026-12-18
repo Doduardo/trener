@@ -9,6 +9,7 @@ import { getAgenda } from './data/plans'
 import { listRoutines } from './data/routines'
 import { getActiveWorkoutBase, getExerciseHistory, startFromWorkout, withHistory, startWorkout, WorkoutError, workoutNumbers } from './data/workouts'
 import { t } from './i18n'
+import { useDay } from './lib/day'
 
 /** undefined while loading, null when no workout is in progress. */
 /** The running workout as it is now (no history: see useActiveWorkoutWithHistory). */
@@ -86,7 +87,8 @@ export function useStartRoutine(clientId: string | undefined) {
 
 /** What the client is meant to train today and next, from their scheduled plans. undefined while loading. */
 export function useAgenda(clientId: string | undefined) {
-  return useLiveQuery(() => (clientId ? getAgenda(clientId) : undefined), [clientId], undefined)
+  const day = useDay()
+  return useLiveQuery(() => (clientId ? getAgenda(clientId, day) : undefined), [clientId, day], undefined)
 }
 
 /**
@@ -140,7 +142,8 @@ export function useStartFor() {
 
 /** What every client is meant to train today. undefined while loading. */
 export function useToday() {
-  return useLiveQuery(() => todayForAll(), [], undefined)
+  const day = useDay()
+  return useLiveQuery(() => todayForAll(), [day], undefined)
 }
 
 /** The clients who trained most recently, for quick switching. undefined while loading. */
@@ -150,7 +153,8 @@ export function useRecentClients() {
 
 /** What is planned after today for every client, soonest first. undefined while loading. */
 export function useUpcoming() {
-  return useLiveQuery(() => upcomingForAll(), [], undefined)
+  const day = useDay()
+  return useLiveQuery(() => upcomingForAll(), [day], undefined)
 }
 
 /** The gym's name and address as one line, the place of calendar events. Empty when neither is set. */
@@ -165,12 +169,14 @@ export function useGymPlace(): string {
 
 /** Who needs a look, and the week in numbers. undefined while loading. */
 export function useCoachOverview() {
-  return useLiveQuery(() => coachOverview(), [], undefined)
+  const day = useDay()
+  return useLiveQuery(() => coachOverview(), [day], undefined)
 }
 
 /** Every client with credit, last training, next session and what needs a look. undefined while loading. */
 export function useClientBoard() {
-  return useLiveQuery(() => clientBoard(), [])
+  const day = useDay()
+  return useLiveQuery(() => clientBoard(), [day])
 }
 
 /** The running number of each finished workout (see workoutNumbers). Empty while loading. */

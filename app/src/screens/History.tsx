@@ -1,3 +1,4 @@
+import { useDay } from '../lib/day'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, History as HistoryIcon, List, Search } from 'lucide-react'
 import { useState } from 'react'
@@ -48,7 +49,7 @@ export function History() {
     const d = new Date()
     return { year: d.getFullYear(), month: d.getMonth() }
   })
-  const [today] = useState(() => dayOfDate(new Date()))
+  const today = useDay()
   const needle = foldName(query)
   const wide = view === 'calendar' || needle !== ''
   const clients = useLiveQuery(() => listClients(), [])

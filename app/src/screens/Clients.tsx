@@ -1,3 +1,4 @@
+import { useDay } from '../lib/day'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarPlus, Plus, Search, Users } from 'lucide-react'
 import { useState } from 'react'
@@ -60,7 +61,7 @@ export function Clients() {
   const [scheduleFor, setScheduleFor] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [tab, setTab] = useState<'active' | 'archived'>('active')
-  const [today] = useState(() => dayOfDate(new Date()))
+  const today = useDay()
   const rows = useClientBoard()
   const archived = useLiveQuery(() => listArchivedClients(), [])
 

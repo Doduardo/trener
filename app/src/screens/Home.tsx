@@ -1,9 +1,10 @@
+import { useDay } from '../lib/day'
 import { CalendarPlus, Check, ChevronRight, RotateCcw } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listClients } from '../data/clients'
-import { dayOfDate, weekdayOfDay } from '../data/plans'
+import { weekdayOfDay } from '../data/plans'
 import { listAllWorkouts } from '../data/workouts'
 import { useActiveWorkout, useCoachOverview, useStartFor, useToday, useUnit, useUpcoming, useWorkoutNumbers } from '../hooks'
 import { fmtDate, fmtDayMonth, fmtDuration, fmtNo, fmtTime, fmtVolume, plural, weekdayShort } from '../lib/format'
@@ -30,7 +31,7 @@ export function Home() {
   const numbers = useWorkoutNumbers()
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const [todayDay] = useState(() => dayOfDate(new Date()))
+  const todayDay = useDay()
   const newest = latest?.[0]
 
   return (
