@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, GripVertical, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
 import { baseName } from '../data/starterNames'
 import type { ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -8,8 +8,8 @@ import type { Unit } from '../data/core'
 import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
 import { allowExtraWeight } from '../data/exercises'
-import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
-import { buzz, primeAudio } from '../lib/device'
+import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, moveExerciseTo, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
+import { buzz, primeAudio, tap } from '../lib/device'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkoutWithHistory, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
 import { fmtDate, fmtRecord, fmtSet, fmtSetTime, fmtTime, fmtVolume, parseSetTime } from '../lib/format'
@@ -580,19 +580,7 @@ export function WorkoutScreen() {
       </BottomSheet>
 
       <BottomSheet open={sheet?.kind === 'reorder'} onClose={() => setSheet(null)} title={t('Zmeniť poradie cvikov')}>
-        <ul className="mb-3 overflow-hidden rounded-lg bg-surface-2">
-          {exercises.map((e, i) => (
-            <li key={e.we.id} className="flex items-center gap-2 border-b border-border px-3 last:border-b-0">
-              <span className="min-w-0 flex-1 truncate py-3 font-medium">{exName(e.exercise.name)}</span>
-              <Button variant="ghost" size="icon" disabled={i === 0} aria-label={t('Posunúť vyššie, ') + exName(e.exercise.name)} onClick={() => void moveExercise(e.we.id, -1)}>
-                <ArrowUp className="size-5" aria-hidden />
-              </Button>
-              <Button variant="ghost" size="icon" disabled={i === exercises.length - 1} aria-label={t('Posunúť nižšie, ') + exName(e.exercise.name)} onClick={() => void moveExercise(e.we.id, 1)}>
-                <ArrowDown className="size-5" aria-hidden />
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <ReorderList exercises={exercises} />
         <Button className="w-full" onClick={() => setSheet(null)}>{t('Hotovo')}</Button>
       </BottomSheet>
 
@@ -624,5 +612,123 @@ export function WorkoutScreen() {
         </div>
       </BottomSheet>
     </main>
+  )
+}
+
+/**
+ * The exercises in order, each movable by its grip (drag it; the others step aside and close up behind it) or by the
+ * arrows, which work from the keyboard and a screen reader too.
+ */
+function ReorderList({ exercises }: { exercises: ActiveExercise[] }) {
+  const list = useRef<HTMLUListElement>(null)
+  const drag = useRef<{ id: string; from: number; to: number; y0: number; h: number; dy: number } | null>(null)
+  const [held, setHeld] = useState<string | null>(null)
+  // where the held row lands, once the new order is drawn: it settles from where it was let go
+  const settle = useRef<{ id: string; to: number; dy: number } | null>(null)
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const rows = () => [...(list.current?.children ?? [])] as HTMLElement[]
+  const show = () => {
+    const d = drag.current
+    if (!d) return
+    rows().forEach((row, i) => {
+      if (i === d.from) {
+        row.style.transition = 'none'
+        row.style.transform = `translateY(${d.dy}px) scale(1.03)`
+        return
+      }
+      // a row between where the held one was and where it is now steps one place towards the gap
+      const shift = d.from < d.to && i > d.from && i <= d.to ? -d.h : d.from > d.to && i < d.from && i >= d.to ? d.h : 0
+      row.style.transition = calm() ? 'none' : 'transform 200ms cubic-bezier(0.2, 0.85, 0.25, 1)'
+      row.style.transform = shift ? `translateY(${shift}px)` : ''
+    })
+  }
+
+  useLayoutEffect(() => {
+    // a redraw while a row is held keeps the rows where the drag put them
+    if (drag.current) return show()
+    const s = settle.current
+    // after the drop, wait for the new order to come from the data before letting the rows go
+    if (!s || exercises.findIndex((e) => e.we.id === s.id) !== s.to) return
+    settle.current = null
+    rows().forEach((row) => {
+      row.style.transition = 'none'
+      row.style.transform = ''
+    })
+    if (calm()) return
+    const row = rows().find((r) => r.dataset.id === s.id)
+    if (!row) return
+    row.style.transform = `translateY(${s.dy}px) scale(1.03)`
+    void row.offsetWidth
+    row.style.transition = 'transform 260ms cubic-bezier(0.3, 1.3, 0.5, 1)'
+    row.style.transform = ''
+  })
+
+  const done = () => {
+    const d = drag.current
+    drag.current = null
+    setHeld(null)
+    if (!d) return
+    if (d.to === d.from) {
+      // put back where it was: nothing changes in the data
+      rows().forEach((row) => {
+        row.style.transition = calm() ? 'none' : 'transform 260ms cubic-bezier(0.3, 1.3, 0.5, 1)'
+        row.style.transform = ''
+      })
+      return
+    }
+    settle.current = { id: d.id, to: d.to, dy: d.dy - (d.to - d.from) * d.h }
+    void moveExerciseTo(d.id, d.to)
+  }
+
+  return (
+    <ul ref={list} className="mb-3 rounded-lg bg-surface-2">
+      {exercises.map((e, i) => (
+        <li
+          key={e.we.id}
+          data-id={e.we.id}
+          className={['relative flex items-center gap-1 border-b border-border bg-surface-2 pl-1 pr-3 first:rounded-t-lg last:rounded-b-lg last:border-b-0', held === e.we.id ? 'z-10 rounded-md shadow-pop' : ''].join(' ')}
+        >
+          <span
+            aria-hidden
+            data-no-sheet-drag
+            className="flex size-11 shrink-0 cursor-grab touch-none items-center justify-center text-muted active:cursor-grabbing"
+            onPointerDown={(ev) => {
+              const row = ev.currentTarget.parentElement!
+              const next = row.nextElementSibling ?? row.previousElementSibling
+              const h = next ? Math.abs(next.getBoundingClientRect().top - row.getBoundingClientRect().top) : row.offsetHeight
+              drag.current = { id: e.we.id, from: i, to: i, y0: ev.clientY, h, dy: 0 }
+              ev.currentTarget.setPointerCapture(ev.pointerId)
+              setHeld(e.we.id)
+              tap()
+              show()
+            }}
+            onPointerMove={(ev) => {
+              const d = drag.current
+              if (!d) return
+              // the row stays inside the list
+              d.dy = Math.max(-d.from * d.h, Math.min((exercises.length - 1 - d.from) * d.h, ev.clientY - d.y0))
+              const to = d.from + Math.round(d.dy / d.h)
+              if (to !== d.to) {
+                d.to = to
+                tap()
+              }
+              show()
+            }}
+            onPointerUp={done}
+            onPointerCancel={done}
+          >
+            <GripVertical className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1 truncate py-3 font-medium">{exName(e.exercise.name)}</span>
+          <Button variant="ghost" size="icon" disabled={i === 0} aria-label={t('Posunúť vyššie, ') + exName(e.exercise.name)} onClick={() => void moveExercise(e.we.id, -1)}>
+            <ArrowUp className="size-5" aria-hidden />
+          </Button>
+          <Button variant="ghost" size="icon" disabled={i === exercises.length - 1} aria-label={t('Posunúť nižšie, ') + exName(e.exercise.name)} onClick={() => void moveExercise(e.we.id, 1)}>
+            <ArrowDown className="size-5" aria-hidden />
+          </Button>
+        </li>
+      ))}
+    </ul>
   )
 }

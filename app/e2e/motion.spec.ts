@@ -65,6 +65,65 @@ test('a sheet can be pulled down by its handle', { tag: '@safari' }, async ({ pa
   await expect(sheet).toHaveCount(0)
 })
 
+test('a sheet can be pulled down from its middle, a short pull springs back', { tag: '@safari' }, async ({ page }) => {
+  await page.goto('/#/exercises')
+  await page.getByRole('button', { name: 'Vlastný' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toBeVisible()
+  await page.waitForTimeout(400) // let it finish sliding up
+  const title = (await sheet.getByRole('heading').first().boundingBox())!
+  // a short pull from the title: the sheet comes back
+  await page.mouse.move(title.x + 20, title.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(title.x + 20, title.y + 48, { steps: 8 })
+  await page.waitForTimeout(150) // slow, not a flick
+  await page.mouse.move(title.x + 20, title.y + 49)
+  await page.mouse.up()
+  await page.waitForTimeout(500)
+  await expect(sheet).toBeVisible()
+  expect(await sheet.evaluate((d) => d.style.transform)).toBe('')
+  // a long pull closes it
+  await page.mouse.move(title.x + 20, title.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(title.x + 20, title.y + 400, { steps: 8 })
+  await page.mouse.up()
+  await expect(sheet).toHaveCount(0)
+})
+
+test('exercises fly into the add button, which counts them as they land; a grip drags an exercise to a new place', async ({ page }) => {
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('drep s činkou')
+  await page.getByRole('checkbox', { name: /Drep s činkou/ }).first().click()
+  await page.getByLabel('Hľadať cvik').fill('plank')
+  await page.getByRole('checkbox', { name: /^Plank/ }).first().click()
+  await page.getByLabel('Hľadať cvik').fill('kliky')
+  await page.getByRole('checkbox', { name: /^Kliky/ }).first().click()
+  await expect(page.getByRole('button', { name: /^Pridať \(3\)/ })).toBeVisible()
+  // the squares are gone once they land
+  await expect.poll(() => page.evaluate(() => [...document.body.children].filter((e) => (e as HTMLElement).style.zIndex === '30').length)).toBe(0)
+  await page.getByRole('button', { name: /^Pridať \(3\)/ }).click()
+  const names = () => page.getByRole('heading', { level: 3 }).allTextContents()
+  await expect.poll(names).toEqual(['Drep s činkou', 'Plank', 'Kliky'])
+
+  await page.getByRole('button', { name: /^Možnosti, Drep/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Zmeniť poradie cvikov' }).click()
+  const rows = page.getByRole('dialog').locator('li[data-id]')
+  await expect(rows).toHaveCount(3)
+  await page.waitForTimeout(400)
+  const grip = (await rows.first().locator('[data-no-sheet-drag]').boundingBox())!
+  const step = (await rows.nth(1).boundingBox())!.y - (await rows.first().boundingBox())!.y
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + step * 2, { steps: 10 })
+  await page.mouse.up()
+  // dragging the grip moved the exercise, and did not pull the sheet down
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect.poll(names).toEqual(['Plank', 'Kliky', 'Drep s činkou'])
+})
+
 test('a finished set lights its row and fills its segment, a new set comes in, a refused set shakes', async ({ page }) => {
   await page.goto('/#/training')
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()

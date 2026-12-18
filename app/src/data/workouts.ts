@@ -529,6 +529,24 @@ export async function moveExercise(workoutExerciseId: string, delta: -1 | 1): Pr
   })
 }
 
+/** Moves an exercise to the place `index` (0-based) in the running workout; the ones between shift by one. */
+export async function moveExerciseTo(workoutExerciseId: string, index: number): Promise<void> {
+  await db.transaction('rw', db.workouts, db.workout_exercises, async () => {
+    const we = await db.workout_exercises.get(workoutExerciseId)
+    if (!we) return
+    const all = (await db.workout_exercises.where('workout_id').equals(we.workout_id).toArray()).sort((a, b) => a.position - b.position)
+    const from = all.findIndex((x) => x.id === we.id)
+    const to = Math.max(0, Math.min(all.length - 1, index))
+    if (from < 0 || from === to) return
+    const slots = all.map((x) => x.position)
+    const [moved] = all.splice(from, 1)
+    all.splice(to, 0, moved)
+    // the same positions as before, handed out in the new order: only the ones that moved are written
+    for (let i = 0; i < all.length; i++) if (all[i].position !== slots[i]) await db.workout_exercises.update(all[i].id, { position: slots[i] })
+    await db.workouts.update(we.workout_id, { updated_at: now() })
+  })
+}
+
 /**
  * Swaps the exercise for another one and keeps the number of sets. What was typed and ticked belongs to the old
  * exercise, so the sets start empty again.

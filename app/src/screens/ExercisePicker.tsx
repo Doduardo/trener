@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, EyeOff, Pencil, Plus, SearchX } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { Roll } from '../ui/Roll'
+import { tap } from '../lib/device'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { listExercises } from '../data/core'
 import { archiveExercise, createExercise, fieldsOf, listArchivedExercises, restoreExercise, updateExercise } from '../data/exercises'
@@ -48,8 +50,29 @@ export function ExerciseBrowser({
   const hidden = useLiveQuery(() => listArchivedExercises(), [])
   const [restoreError, setRestoreError] = useState('')
 
-  const toggle = (id: string) =>
+  // A ticked exercise sends a small square from its picture into the add button; the count goes up as it lands
+  const [flying, setFlying] = useState(0)
+  const addBox = useRef<HTMLDivElement>(null)
+  const toggle = (id: string, from?: HTMLElement | null) => {
+    const adding = !selected.includes(id)
     setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : single ? [id] : [...cur, id]))
+    if (!adding || single || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    tap()
+    setFlying((n) => n + 1)
+    // the button may only now appear (the first tick): find it once it is drawn
+    requestAnimationFrame(() => {
+      const box = addBox.current
+      if (!box) return setFlying((n) => Math.max(0, n - 1))
+      void flyInto(from, box).then(() => {
+        setFlying((n) => Math.max(0, n - 1))
+        box.classList.remove('add-bump')
+        void box.offsetWidth
+        box.classList.add('add-bump')
+      })
+    })
+  }
+  // what the button says: the squares still in the air are not counted yet, but it never says 0
+  const counted = Math.max(1, selected.length - flying)
 
   async function add() {
     if (busy || selected.length === 0) return
@@ -123,7 +146,9 @@ export function ExerciseBrowser({
             const on = selected.includes(e.id)
             const body = (
               <>
-                <MuscleIcon muscle={e.muscle_primary} name={baseName(e)} />
+                <span data-pic className="shrink-0">
+                  <MuscleIcon muscle={e.muscle_primary} name={baseName(e)} />
+                </span>
                 <span className="min-w-0 flex-1 text-left">
                   <span className="block break-words text-base font-semibold">{exName(e.name)}</span>
                   <span className="block text-sm text-muted">
@@ -152,7 +177,7 @@ export function ExerciseBrowser({
                     type="button"
                     role="checkbox"
                     aria-checked={on}
-                    onClick={() => toggle(e.id)}
+                    onClick={(ev) => toggle(e.id, ev.currentTarget.querySelector<HTMLElement>('[data-pic]'))}
                     className={['flex min-h-14 min-w-0 flex-1 items-center gap-3 border-b border-border px-1 py-2', on ? 'bg-accent-soft' : ''].join(' ')}
                   >
                     {body}
@@ -182,11 +207,19 @@ export function ExerciseBrowser({
 
       {picking && selected.length > 0 && (
         <div
+          ref={addBox}
           className="fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4"
           style={{ bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px + var(--rest-h, 0px))' }}
         >
-          <Button size="lg" className="w-full !rounded-pill shadow-pop ![clip-path:none]" onClick={add} loading={busy}>
-            {single ? confirmLabel : `${confirmLabel} (${selected.length})`}
+          <Button
+            size="lg"
+            className="w-full !rounded-pill shadow-pop ![clip-path:none]"
+            onClick={add}
+            loading={busy}
+            // read out with the real count at once, while the one drawn waits for the squares to land
+            aria-label={single ? undefined : `${confirmLabel} (${selected.length})`}
+          >
+            {single ? confirmLabel : <span>{confirmLabel} (<Roll text={String(counted)} />)</span>}
           </Button>
         </div>
       )}
@@ -298,4 +331,30 @@ export function ExercisePicker() {
       }}
     />
   )
+}
+
+/** A small square in the accent colour flies on an arc from the exercise's picture into the add button. */
+function flyInto(from: HTMLElement, into: HTMLElement): Promise<void> {
+  const a = from.getBoundingClientRect()
+  const b = into.getBoundingClientRect()
+  const size = Math.min(a.width, a.height, 40) || 40
+  const sq = document.createElement('div')
+  sq.setAttribute('aria-hidden', 'true')
+  Object.assign(sq.style, { position: 'fixed', left: '0', top: '0', width: size + 'px', height: size + 'px', background: 'var(--accent)', zIndex: '30', pointerEvents: 'none', borderRadius: '6px' })
+  document.body.appendChild(sq)
+  const x0 = a.left + (a.width - size) / 2
+  const y0 = a.top + (a.height - size) / 2
+  const x1 = b.left + b.width / 2 - size / 2
+  const y1 = b.top + b.height / 2 - size / 2
+  const run = sq.animate(
+    [
+      { transform: `translate(${x0}px, ${y0}px) scale(1)`, opacity: 0.95, borderRadius: '6px' },
+      { transform: `translate(${(x0 + x1) / 2 + 30}px, ${Math.min(y0, y1) - 40}px) scale(0.7)`, opacity: 0.9, offset: 0.45 },
+      { transform: `translate(${x1}px, ${y1}px) scale(0.25)`, opacity: 0.6, borderRadius: '50%' },
+    ],
+    { duration: 460, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+  )
+  // a page sent to the background stops animating: the square must not stay hanging there, nor the count wait for it
+  const late = new Promise<void>((r) => setTimeout(r, 900))
+  return Promise.race([run.finished.then(() => undefined, () => undefined), late]).then(() => sq.remove())
 }

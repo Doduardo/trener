@@ -277,6 +277,9 @@ h1 { text-transform: uppercase; }
 .page-fade { animation: forge-fade var(--dur-2) ease-out; }
 /* a screen sliding in from beside the page must not widen it (a phone would zoom out); clip, unlike hidden, keeps sticky headers */
 .app-shell { overflow-x: clip; }
+/* the add button catches a ticked exercise flying in */
+.add-bump > * { animation: forge-bump 300ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes forge-bump { 40% { transform: scale(1.04); } }
 /* a tab switch: a short slide in the order of the tabs, cross-fading with the old screen (lib/pageMotion) */
 .page-tab-r { animation: forge-tab-r 320ms var(--ease-page); }
 .page-tab-l { animation: forge-tab-l 320ms var(--ease-page); }
@@ -296,6 +299,8 @@ h1 { text-transform: uppercase; }
 .sheet { overscroll-behavior: contain; box-shadow: var(--shadow-pop), 0 24px 0 var(--surface); }
 .sheet[open] { animation: forge-sheet var(--dur-sheet) cubic-bezier(0.3, 0.9, 0.4, 1); }
 .sheet[open]::backdrop { animation: forge-fade var(--dur-sheet-out) ease-out; }
+/* the backdrop lightens as the sheet is pulled down (where the browser lets it follow the sheet's value) */
+.sheet::backdrop { opacity: var(--fade, 1); }
 .sheet-handle { width: calc(2.5rem + var(--pull, 0) * 1.5rem); transition: width 420ms cubic-bezier(0.3, 1.25, 0.45, 1); }
 .sheet.closing { animation: forge-sheet-out var(--dur-sheet-out) var(--ease-in) forwards; }
 .sheet.closing::backdrop { animation: forge-fade-out var(--dur-sheet-out) ease-in forwards; }
@@ -441,7 +446,7 @@ nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--eas
 .set-nudge { animation: forge-nudge 600ms ease-in-out 3; }
 @keyframes forge-nudge { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); color: var(--accent-text); } }
 @media (prefers-reduced-motion: reduce) {
-  .page-push, .page-back, .page-fade, .page-tab-r, .page-tab-l, .page-cover, .page-cover::before, .page-uncover, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .rest-beat, .rest-done, .rest-done path, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .cal-pick, .chart-pick, .set-nudge, .ex-done, .ex-done path, .row-new, .row-new-lit::after, .save-ok, .save-ok path, .name-flip, .splash path, .splash-word, .splash-out, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card, .pr-stamp { animation: none !important; }
+  .page-push, .page-back, .page-fade, .page-tab-r, .page-tab-l, .page-cover, .page-cover::before, .page-uncover, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .rest-beat, .rest-done, .rest-done path, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .cal-pick, .chart-pick, .set-nudge, .add-bump > *, .ex-done, .ex-done path, .row-new, .row-new-lit::after, .save-ok, .save-ok path, .name-flip, .splash path, .splash-word, .splash-out, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card, .pr-stamp { animation: none !important; }
   .tab-slide { transition: none !important; }
   .splash path { fill-opacity: 1; stroke-opacity: 0; }
   /* still say where to go on, without the blinking */

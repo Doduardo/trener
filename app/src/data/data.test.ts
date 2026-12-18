@@ -53,6 +53,7 @@ import {
   listWorkouts,
   previewFinish,
   removeExercise,
+  moveExerciseTo,
   removeSet,
   restoreExercise as restoreRemovedExercise,
   restoreSet,
@@ -170,6 +171,20 @@ describe('workout lifecycle', () => {
     await removeExercise(view.exercises[0].we.id)
     expect((await getActiveWorkout())!.exercises).toHaveLength(1)
     expect(await db.workout_sets.count()).toBe(1)
+  })
+
+  it('moves an exercise to any place, the ones between shift by one', async () => {
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Kliky')).id, (await exercise('Zhyby nadhmatom')).id, (await exercise('Drep s činkou')).id])
+    const names = async () => (await getActiveWorkout())!.exercises.map((e) => e.exercise.name)
+    const ids = (await getActiveWorkout())!.exercises.map((e) => e.we.id)
+    await moveExerciseTo(ids[0], 2)
+    expect(await names()).toEqual(['Zhyby nadhmatom', 'Drep s činkou', 'Kliky'])
+    await moveExerciseTo(ids[0], 0)
+    expect(await names()).toEqual(['Kliky', 'Zhyby nadhmatom', 'Drep s činkou'])
+    // past the end is the last place
+    await moveExerciseTo(ids[1], 9)
+    expect(await names()).toEqual(['Kliky', 'Drep s činkou', 'Zhyby nadhmatom'])
   })
 
   it('survives the app being killed: a reopened database still has the workout in progress', async () => {

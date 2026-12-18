@@ -253,6 +253,124 @@ function unlockPageScroll() {
   document.body.style.overflow = ''
 }
 
+const SPRING = 'transform 420ms cubic-bezier(0.3, 1.35, 0.5, 1)'
+
+/**
+ * Pulling an open sheet down with a finger or the mouse, from anywhere on it. It starts once the move is clearly
+ * downwards (or upwards, where it gives a little like rubber) and not where the move means something else: a field,
+ * a list that scrolls by itself (a wheel picker), or a sheet whose own content is scrolled down. Returns the clean-up.
+ */
+function sheetDrag(d: HTMLDialogElement, close: () => void): () => void {
+  type G = { x0: number; y0: number; on: boolean; off: number; trail: [number, number][]; mouse: boolean }
+  let g: G | null = null
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const allowed = (target: EventTarget | null) => {
+    const el = target instanceof Element ? target : null
+    if (!el || !d.contains(el)) return false
+    if (el.closest('input, textarea, select, [contenteditable="true"], [data-no-sheet-drag]')) return false
+    for (let n: Element | null = el; n && n !== d; n = n.parentElement) {
+      const oy = getComputedStyle(n).overflowY
+      if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return false
+    }
+    return true
+  }
+  const place = (off: number, how = 'none') => {
+    d.style.transition = how
+    d.style.transform = off ? 'translateY(' + off + 'px)' : ''
+    // where the closing slide starts from, when the pull ends in closing
+    d.style.setProperty('--drag', off > 0 ? 'translateY(' + off + 'px)' : 'none')
+    // the handle stretches a little as the sheet is pulled, and springs back on release
+    d.style.setProperty('--pull', String(Math.min(Math.max(off, 0), 120) / 120))
+    d.style.setProperty('--fade', String(1 - Math.min(Math.max(off, 0) / d.offsetHeight, 1)))
+  }
+  const begin = (x: number, y: number, t: number, target: EventTarget | null, mouse: boolean) => {
+    // on the handle a drag is always meant; elsewhere only where nothing else takes the move
+    const grip = target instanceof Element && target.closest('.sheet-grip') != null
+    g = grip || allowed(target) ? { x0: x, y0: y, on: grip, off: 0, trail: [[t, y]], mouse } : null
+  }
+  /** True when this move is the sheet's: the caller then keeps it from scrolling or clicking anything. */
+  const move = (x: number, y: number, t: number): boolean => {
+    if (!g) return false
+    const dy = y - g.y0
+    if (!g.on) {
+      if (Math.abs(dy) < 8 && Math.abs(x - g.x0) < 8) return false
+      // sideways, or up in a sheet that scrolls (it scrolls instead): not a pull
+      if (Math.abs(dy) <= Math.abs(x - g.x0) || (dy < 0 && d.scrollHeight > d.clientHeight + 1) || d.scrollTop > 0) {
+        g = null
+        return false
+      }
+      g.on = true
+    }
+    g.off = dy >= 0 ? dy : -18 * (1 - Math.exp(dy / 60))
+    place(g.off)
+    g.trail.push([t, y])
+    if (g.trail.length > 5) g.trail.shift()
+    return true
+  }
+  const end = (): boolean => {
+    const was = g
+    g = null
+    if (!was?.on) return false
+    const [t0, y0] = was.trail[0]
+    const [t1, y1] = was.trail[was.trail.length - 1]
+    const speed = t1 > t0 ? (y1 - y0) / (t1 - t0) : 0 // px per ms
+    if (was.off > 20 && (was.off > d.offsetHeight * 0.35 || speed > 0.6)) {
+      d.style.transition = ''
+      close()
+    } else {
+      place(0, calm() ? 'none' : SPRING)
+    }
+    return true
+  }
+
+  // a touch: native listeners, so the move can be kept from scrolling (touchmove must not be passive)
+  const ts = (e: TouchEvent) => {
+    if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp, e.target, false)
+  }
+  const tm = (e: TouchEvent) => {
+    if (g && !g.mouse && move(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp) && e.cancelable) e.preventDefault()
+  }
+  const te = () => {
+    if (g && !g.mouse) end()
+  }
+  // the mouse (and a pen): pointer events
+  const pd = (e: PointerEvent) => {
+    if (e.pointerType === 'touch' || e.button !== 0) return
+    begin(e.clientX, e.clientY, e.timeStamp, e.target, true)
+  }
+  const pm = (e: PointerEvent) => {
+    if (g?.mouse && move(e.clientX, e.clientY, e.timeStamp)) e.preventDefault()
+  }
+  const pu = () => {
+    if (!g?.mouse) return
+    if (!end()) return
+    // a pull that ended over a button is not a click on it (the click comes right after the release, if at all)
+    const stop = (e: MouseEvent) => {
+      e.stopPropagation()
+      e.preventDefault()
+    }
+    window.addEventListener('click', stop, { capture: true, once: true })
+    setTimeout(() => window.removeEventListener('click', stop, true), 0)
+  }
+  d.addEventListener('touchstart', ts, { passive: true })
+  d.addEventListener('touchmove', tm, { passive: false })
+  d.addEventListener('touchend', te)
+  d.addEventListener('touchcancel', te)
+  d.addEventListener('pointerdown', pd)
+  window.addEventListener('pointermove', pm)
+  window.addEventListener('pointerup', pu)
+  return () => {
+    d.removeEventListener('touchstart', ts)
+    d.removeEventListener('touchmove', tm)
+    d.removeEventListener('touchend', te)
+    d.removeEventListener('touchcancel', te)
+    d.removeEventListener('pointerdown', pd)
+    window.removeEventListener('pointermove', pm)
+    window.removeEventListener('pointerup', pu)
+  }
+}
+
 /** Bottom sheet on the native <dialog>: focus trap, Esc and the back gesture come for free. */
 export function BottomSheet({
   open,
@@ -279,6 +397,9 @@ export function BottomSheet({
     if (open) {
       d.classList.remove('closing')
       d.style.transform = ''
+      d.style.transition = ''
+      d.style.removeProperty('--drag')
+      d.style.removeProperty('--fade')
       if (!d.open) {
         d.showModal()
         // showModal puts the focus on the first field or button, which then wears a focus ring and on a phone can
@@ -293,6 +414,9 @@ export function BottomSheet({
     const done = () => {
       d.classList.remove('closing')
       d.style.transform = ''
+      d.style.removeProperty('--drag')
+      d.style.removeProperty('--pull')
+      d.style.removeProperty('--fade')
       if (!openNow.current && d.open) d.close()
     }
     if (getComputedStyle(d).animationName === 'none') return done()
@@ -307,15 +431,17 @@ export function BottomSheet({
     lockPageScroll()
     return unlockPageScroll
   }, [open])
-  // Pull the sheet down by its handle to close it
-  const drag = useRef<{ y: number; id: number } | null>(null)
-  const pull = (dy: number) => {
+  // The sheet can be pulled down from anywhere on it (lib: sheetDrag): it follows the finger, closes when pulled far or
+  // flicked, and otherwise springs back
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
+  useEffect(() => {
     const d = ref.current
-    if (d) d.style.setProperty('--drag', dy > 0 ? 'translateY(' + dy + 'px)' : 'none')
-    if (d) d.style.transform = dy > 0 ? 'translateY(' + dy + 'px)' : ''
-    // the handle stretches a little as the sheet is pulled, and springs back on release
-    if (d) d.style.setProperty('--pull', String(Math.min(Math.max(dy, 0), 120) / 120))
-  }
+    if (!d || !open) return
+    return sheetDrag(d, () => onCloseRef.current())
+  }, [open])
   return (
     <dialog
       ref={ref}
@@ -330,28 +456,7 @@ export function BottomSheet({
       style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}
     >
       <div className="mx-auto max-w-[560px]">
-        <div
-          className="-mt-4 mb-1 flex h-8 cursor-grab touch-none items-center justify-center pt-4"
-          aria-hidden
-          onPointerDown={(e) => {
-            drag.current = { y: e.clientY, id: e.pointerId }
-            e.currentTarget.setPointerCapture(e.pointerId)
-          }}
-          onPointerMove={(e) => {
-            if (drag.current) pull(e.clientY - drag.current.y)
-          }}
-          onPointerUp={(e) => {
-            const d = drag.current
-            drag.current = null
-            if (!d) return
-            if (e.clientY - d.y > 90) onClose()
-            else pull(0)
-          }}
-          onPointerCancel={() => {
-            drag.current = null
-            pull(0)
-          }}
-        >
+        <div className="sheet-grip -mt-4 mb-1 flex h-8 cursor-grab touch-none items-center justify-center pt-4" aria-hidden>
           <div className="sheet-handle h-1 rounded-pill bg-border" />
         </div>
         <h2 id={titleId} ref={titleRef} tabIndex={-1} className="mb-3 text-lg font-semibold">
