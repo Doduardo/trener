@@ -369,6 +369,8 @@ test('rest notification for a locked phone: turned on in settings, scheduled whe
   const ahead = Date.parse(alarm.fire_at) - Date.now()
   expect(ahead).toBeGreaterThan(85_000) // the default 1:30 rest, plus a few seconds of grace
   expect(ahead).toBeLessThan(97_000)
+  // the alarm row and the call that schedules it are two requests: wait for the second too
+  await expect.poll(() => server.pushCalls.some((c) => c.alarm_id === alarm.id)).toBe(true)
   const call = server.pushCalls.find((c) => c.alarm_id === alarm.id)!
   expect(call.fire_at).toBe(alarm.fire_at)
   expect(call.body).toBe('Oddych skončil. Môžeš ísť na ďalšiu sériu.')

@@ -39,11 +39,14 @@ test('when the rest is over the phone beeps and vibrates, and the bar says so', 
   await expect(bar).toContainText(/0:\d\d/)
   expect(await page.evaluate(() => (window as unknown as { __beeps: number }).__beeps)).toBe(0)
 
-  // when it ends: two beeps, one vibration pattern, and the bar says it is over
+  // when it ends: two beeps, a light tap with each of the last seconds, one vibration pattern, and the bar says it is over
   await expect(bar).toContainText('Oddych skončil', { timeout: 15000 })
   if (await page.evaluate(() => (window as unknown as { __hasAudio: boolean }).__hasAudio)) {
     await expect.poll(() => page.evaluate(() => (window as unknown as { __beeps: number }).__beeps)).toBe(2)
   }
   const vib = await page.evaluate(() => (window as unknown as { __vibrations: number[][] }).__vibrations)
-  expect(vib).toEqual([[200, 100, 200]])
+  const taps = vib.filter((p) => p.length === 1 && p[0] === 15)
+  expect(taps.length).toBeGreaterThan(0)
+  expect(taps.length).toBeLessThanOrEqual(3)
+  expect(vib.filter((p) => !taps.includes(p))).toEqual([[200, 100, 200]])
 })

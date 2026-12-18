@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
+import { takeFlight } from './lib/flight'
 import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { adjustRest, skipRest } from './data/workouts'
 import { useActiveWorkout, useCurrentClient, useKeepScreenOn } from './hooks'
@@ -33,7 +34,9 @@ export function Layout() {
   // decided once per screen, so a later redraw does not restart the animation
   const seen = useRef({ path: pathname, kind: 'page-fade' })
   if (seen.current.path !== pathname) {
-    seen.current = { path: pathname, kind: TAB_ROOTS.has(pathname) && navType !== 'POP' ? 'page-fade' : navType === 'POP' ? 'page-back' : 'page-push' }
+    // a workout flying to or from its detail is the animation itself (lib/flight): no slide on top of it
+    const flew = takeFlight()
+    seen.current = { path: pathname, kind: flew ? '' : TAB_ROOTS.has(pathname) && navType !== 'POP' ? 'page-fade' : navType === 'POP' ? 'page-back' : 'page-push' }
   }
   const kind = seen.current.kind
   const navigate = useNavigate()

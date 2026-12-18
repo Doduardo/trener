@@ -287,6 +287,37 @@ h1 { text-transform: uppercase; }
 .flash-ok { position: relative; }
 .flash-ok::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: inherit; pointer-events: none; animation: forge-ring 200ms var(--ease-out) forwards; }
 .set-enter { animation: forge-enter 160ms var(--ease-out); }
+/* A set row unfolds when it comes (added, or brought back) and folds away when it goes: the rows below slide instead of jumping */
+@keyframes forge-unfold { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes forge-fold { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
+.set-box { display: grid; grid-template-rows: 1fr; }
+/* the calendar: another month slides in from its side, training days pop in week by week the first time */
+@keyframes forge-cal-next { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes forge-cal-prev { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+.cal-next { animation: forge-cal-next var(--dur-3) var(--ease-out); }
+.cal-prev { animation: forge-cal-prev var(--dur-3) var(--ease-out); }
+.cal-day { animation: forge-pop 280ms var(--ease-out) both; }
+/* a workout flying between the history and its detail (lib/flight): the same soft ease as a screen sliding in */
+::view-transition-group(*) { animation-duration: 340ms; animation-timing-function: var(--ease-page); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+/* the week card: the bars of the workouts fill one by one, a goal met lands like a stamp */
+@keyframes forge-fill { from { transform: scaleX(0); } to { transform: none; } }
+.week-fill { animation: forge-fill 420ms var(--ease-out) both; }
+@keyframes forge-met { 0% { opacity: 0; transform: scale(1.5) rotate(-3deg); } 60% { opacity: 1; transform: scale(0.96); } 100% { transform: none; } }
+.week-met { animation: forge-met 460ms var(--ease-out) both; }
+/* the muscle map: each worked part comes on in turn, the list beside it rises along */
+@keyframes forge-muscle { from { fill: var(--border); } }
+.muscle-on { animation: forge-muscle 360ms var(--ease-out) both; }
+.muscle-row { animation: forge-enter 320ms var(--ease-out) both; }
+/* the rest's last seconds: the clock beats once a second */
+@keyframes forge-beat { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.rest-beat { animation: forge-beat 420ms var(--ease-out); transform-origin: left center; }
+/* the rest is over: the ring snaps shut and the tick draws in */
+@keyframes forge-snap { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+.rest-done { animation: forge-snap 360ms var(--ease-out); }
+.rest-done path { stroke-dasharray: 1; animation: forge-draw 300ms 140ms var(--ease-out) both; }
+.set-unfold { animation: forge-unfold 240ms var(--ease-out); }
+.set-fold { animation: forge-fold 220ms var(--ease-in) forwards; }
 .rest-in { animation: forge-rest-in 200ms var(--ease-out); }
 .rest-out { animation: forge-rest-out 140ms var(--ease-in) forwards; }
 /* a note leaving: the same slide down and fade as the rest bar; with reduced motion it still ends (0.01 ms), so it goes */
@@ -350,7 +381,7 @@ nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--eas
 .pr-stamp { animation: forge-stamp 420ms 160ms var(--ease-out) both; }
 @keyframes forge-stamp { 0% { transform: scale(0.2) rotate(-20deg); } 70% { transform: scale(1.12) rotate(4deg); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .page-push, .page-back, .page-fade, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card, .pr-stamp { animation: none !important; }
+  .page-push, .page-back, .page-fade, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .rest-beat, .rest-done, .rest-done path, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card, .pr-stamp { animation: none !important; }
   .tab-slide { transition: none !important; }
   .set-row::before, .set-row::after, .segs > i::before, .glide, .tab-slide, .sheet-handle { transition: none !important; }
 }

@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { flightFound, flightStyle, flyClick } from '../lib/flight'
 import { fieldsOf } from '../data/exercises'
 import type { HistoryItem } from '../data/workouts'
 import { fmtDate, fmtDuration, fmtMonth, fmtNo, fmtSet, fmtTime, fmtVolume, plural } from '../lib/format'
@@ -11,11 +12,13 @@ import { exName } from '../i18n/exercises'
 function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'; clientName?: string }) {
   const { workout, exercises } = item
   const shown = exercises.slice(0, 4)
+  const navigate = useNavigate()
+  const to = '/history/' + workout.id
   return (
-    <Link to={'/history/' + workout.id} className="block rounded-lg bg-surface px-4 py-3">
+    <Link to={to} onClick={(e) => flyClick(e, () => navigate(to), () => flightFound(workout.id, 'h1'))} className="block rounded-lg bg-surface px-4 py-3">
       {clientName && <p className="mb-0.5 text-base font-bold text-accent-text">{clientName}</p>}
-      <h3 className="item-title break-words">{workout.title || t('Tréning')}</h3>
-      <p className="nums text-[15px] text-muted">
+      <h3 className="item-title break-words" data-flight={workout.id} style={flightStyle(workout.id, 'title')}>{workout.title || t('Tréning')}</h3>
+      <p className="nums text-[15px] text-muted" style={flightStyle(workout.id, 'when')}>
         {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} ·{' '}
         {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
       </p>
@@ -51,16 +54,18 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
   const [open, setOpen] = useState(false)
   const { workout, exercises } = item
   const no = useWorkoutNumbers().get(workout.id)
+  const navigate = useNavigate()
+  const to = '/history/' + workout.id
   return (
     <div className="border-b border-border last:border-b-0">
       <div className="flex items-stretch">
-        <Link to={'/history/' + workout.id} className="block min-w-0 flex-1 py-3">
+        <Link to={to} onClick={(e) => flyClick(e, () => navigate(to), () => flightFound(workout.id, 'h1'))} className="block min-w-0 flex-1 py-3">
           <p className="nums flex items-baseline gap-2 truncate">
             {no != null && <span className="meta tnum text-accent-text">{fmtNo(no)}</span>}
             {clientName && <span className="truncate text-base font-bold text-accent-text">{clientName}</span>}
           </p>
-          <h3 className="item-title truncate">{workout.title || t('Tréning')}</h3>
-          <p className="nums truncate text-[15px] text-muted">
+          <h3 className="item-title truncate" data-flight={workout.id} style={flightStyle(workout.id, 'title')}>{workout.title || t('Tréning')}</h3>
+          <p className="nums truncate text-[15px] text-muted" style={flightStyle(workout.id, 'when')}>
             {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} · {fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}
           </p>
           <p className="nums truncate text-[15px]">

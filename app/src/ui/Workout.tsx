@@ -1,4 +1,5 @@
 import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, StickyNote, Timer, TimerOff, Trash2 } from 'lucide-react'
+import { tap } from '../lib/device'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './Button'
@@ -99,8 +100,10 @@ type SetRowProps = {
   invalid?: 'weight' | 'reps' | 'time' | null
   /** Counts failed attempts to finish the set, so the field shakes again each time. */
   invalidTick?: number
-  /** The row was added just now: it comes in instead of appearing. */
+  /** The row was added just now (or brought back): it unfolds instead of appearing. */
   enter?: boolean
+  /** The row is being removed: it folds away, so the rows below slide up instead of jumping. */
+  leaving?: boolean
   done: boolean
   pr?: boolean
   onToggle: () => void
@@ -131,6 +134,7 @@ export function SetRow({
   invalid,
   invalidTick,
   enter,
+  leaving,
   done,
   pr,
   onToggle,
@@ -180,7 +184,8 @@ export function SetRow({
   }
 
   return (
-    <div className={['relative overflow-hidden', enter ? 'set-enter' : ''].join(' ')}>
+    <div className={['set-box', enter ? 'set-unfold' : '', leaving ? 'set-fold' : ''].join(' ')} inert={leaving || undefined}>
+    <div className="relative min-h-0 overflow-hidden">
       {onRemove && (
         <button
           type="button"
@@ -311,6 +316,7 @@ export function SetRow({
           {rpe != null && <Badge tone="neutral">{t('RPE {p0}', { p0: String(rpe).replace('.', decimalMark()) })}</Badge>}
         </span>
       )}
+    </div>
     </div>
     </div>
   )
@@ -491,6 +497,16 @@ function RestRing({ ratio }: { ratio: number }) {
   )
 }
 
+/** The rest is over: the ring snaps shut and a tick draws in it. */
+function RestDone() {
+  return (
+    <svg viewBox="0 0 32 32" className="rest-done relative -ml-2 mr-1 size-8 shrink-0" aria-hidden>
+      <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="3.5" />
+      <path d="M10 16.5l4 4 8-8.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
+    </svg>
+  )
+}
+
 export function RestTimerBar({
   endsAt,
   onAdd,
@@ -515,9 +531,16 @@ export function RestTimerBar({
     const id = setTimeout(() => skip.current(), Math.max(0, endsAt + REST_OVER_SHOWN_MS - Date.now()))
     return () => clearTimeout(id)
   }, [endsAt])
+  // a light tap with each of the last three seconds, along with the beat of the clock
+  const beatNow = endsAt != null ? Math.ceil((endsAt - Date.now()) / 1000) : 0
+  const lastBeat = beatNow > 0 && beatNow <= 3 ? beatNow : 0
+  useEffect(() => {
+    if (lastBeat > 0) tap()
+  }, [lastBeat])
   if (endsAt == null) return null
   const left = (endsAt - Date.now()) / 1000
   const over = left <= 0
+  const secs = Math.ceil(left)
   const ratio = over || span.current.total <= 0 ? 0 : Math.min(1, (left * 1000) / span.current.total)
   const ghost = over ? '!text-on-accent' : ''
   return (
@@ -526,8 +549,11 @@ export function RestTimerBar({
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent transition-opacity duration-[120ms] ease-out" style={{ opacity: over ? 1 : 0 }} />
       {/* what is left of the rest: a thin line that shortens towards the right */}
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent transition-transform duration-[250ms] ease-linear" style={{ transform: 'scaleX(' + ratio + ')' }} />
-      {!over && <RestRing ratio={ratio} />}
-      <span className="tnum relative text-xl font-bold">{over ? t('Oddych skončil') : formatClock(Math.ceil(left))}</span>
+      {over ? <RestDone /> : <RestRing ratio={ratio} />}
+      {/* the last three seconds beat once each, so the end is felt coming without watching the clock */}
+      <span key={over ? 'over' : secs <= 3 ? secs : 'run'} className={['tnum relative inline-block text-xl font-bold', !over && secs <= 3 ? 'rest-beat' : ''].join(' ')}>
+        {over ? t('Oddych skončil') : formatClock(secs)}
+      </span>
       <span className="flex-1" />
       <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>
         -15

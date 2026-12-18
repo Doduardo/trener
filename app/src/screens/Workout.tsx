@@ -53,6 +53,7 @@ function SetLine({
   onToggle,
   onMenu,
   onRemove,
+  leaving,
 }: {
   set: WorkoutSet
   index: number
@@ -66,6 +67,8 @@ function SetLine({
   onToggle: (set: WorkoutSet) => void
   onMenu: (set: WorkoutSet, position: number) => void
   onRemove: (set: WorkoutSet) => void
+  /** The set is folding away before it is removed. */
+  leaving: boolean
 }) {
   const f = fieldsOf(ae.exercise.type)
   const previous = ae.previous[index]
@@ -102,6 +105,7 @@ function SetLine({
       invalid={invalid[set.id]?.field ?? null}
       invalidTick={invalid[set.id]?.n}
       enter={enter}
+      leaving={leaving}
       done={set.completed}
       pr={set.completed && ae.prSetId === set.id}
       setId={set.id}
@@ -243,6 +247,8 @@ export function WorkoutScreen() {
   const [sheet, setSheet] = useState<Sheet>(null)
   const [invalid, setInvalid] = useState<Invalid>({})
   const [toast, setToast] = useState<string | null>(null)
+  /** Sets folding away just before they are removed. */
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set())
   /** What was just removed, until it is too late to take back. */
   const [undo, setUndo] = useState<{ text: string; restore: () => Promise<void> } | null>(null)
   // the sets shown so far; the first draw of the screen animates nothing, a set added later comes in
@@ -309,7 +315,18 @@ export function WorkoutScreen() {
     })
 
   async function deleteSet(set: WorkoutSet) {
+    // the row folds away first (see .set-fold), then the set goes; with reduced motion it goes at once
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setLeaving((cur) => new Set(cur).add(set.id))
+      await new Promise((r) => setTimeout(r, 220))
+    }
     const gone = await removeSet(set.id)
+    setLeaving((cur) => {
+      if (!cur.has(set.id)) return cur
+      const next = new Set(cur)
+      next.delete(set.id)
+      return next
+    })
     if (gone) setUndo({ text: t('Séria odstránená'), restore: () => restoreSet(gone) })
   }
 
@@ -440,6 +457,7 @@ export function WorkoutScreen() {
                   onToggle={(s) => void toggle(s)}
                   onMenu={(s, position) => setSheet({ kind: 'set', setId: s.id, position, exercise: exName(ae.exercise.name) })}
                   onRemove={(s) => void deleteSet(s)}
+                  leaving={leaving.has(set.id)}
                 />
               ))}
             </ExerciseCard>

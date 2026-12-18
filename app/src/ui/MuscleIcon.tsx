@@ -25,12 +25,19 @@ export function MuscleIcon({ muscle, name, className = 'size-12' }: { muscle: st
 }
 
 /** The flat body of the muscle figure, front or back, each part painted by `paint` (a fill colour). */
-export function BodyShapes({ back, paint }: { back: boolean; paint: (p: Part) => string }) {
+export function BodyShapes({ back, paint, lightUp }: { back: boolean; paint: (p: Part) => string; lightUp?: (p: Part) => number | null }) {
   return (
     <>
       {shapesOf(back).map((s, i) => {
         const fill = s.part ? paint(s.part) : 'var(--border)'
-        return s.kind === 'circle' ? <circle key={i} cx={s.cx} cy={s.cy} r={s.r} fill={fill} /> : <rect key={i} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.rx} fill={fill} />
+        // a part that lights up comes on after its delay (ms), from the colour of an untrained part
+        const delay = s.part && lightUp ? lightUp(s.part) : null
+        const anim = delay != null ? { className: 'muscle-on', style: { animationDelay: delay + 'ms' } } : {}
+        return s.kind === 'circle' ? (
+          <circle key={i} cx={s.cx} cy={s.cy} r={s.r} fill={fill} {...anim} />
+        ) : (
+          <rect key={i} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.rx} fill={fill} {...anim} />
+        )
       })}
     </>
   )

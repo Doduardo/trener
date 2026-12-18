@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { fly, flightFound, flightStyle } from '../lib/flight'
 import { baseName } from '../data/starterNames'
 import { ChevronLeft, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -213,16 +214,16 @@ export function WorkoutDetail() {
   return (
     <main className="pt-4">
       <header className="mb-3 flex items-center gap-1">
-        <Button variant="ghost" size="icon" aria-label={t('Späť na históriu')} onClick={() => navigate('/history')}>
+        <Button variant="ghost" size="icon" aria-label={t('Späť na históriu')} onClick={() => fly(() => navigate('/history'), () => flightFound(w.id, 'h3'))}>
           <ChevronLeft className="size-6" aria-hidden />
         </Button>
-        <h1 className="min-w-0 flex-1 break-words text-[34px] font-bold uppercase leading-9">{w.title || t('Tréning')}</h1>
+        <h1 className="min-w-0 flex-1 break-words text-[34px] font-bold uppercase leading-9" data-flight={w.id} style={flightStyle(w.id, 'title')}>{w.title || t('Tréning')}</h1>
         <Button variant="secondary" size="icon" aria-label={t('Upraviť tréning')} onClick={() => setSheet('edit')}>
           <Pencil className="size-5" aria-hidden />
         </Button>
       </header>
 
-      <p className="tnum text-sm text-muted">
+      <p className="tnum text-sm text-muted" style={flightStyle(w.id, 'when')}>
         {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
       </p>
       <p className="tnum mt-1 text-sm">

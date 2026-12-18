@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { CountUp } from '../ui/CountUp'
 import { MuscleMap } from '../ui/BodyMap'
 import { Trophy } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -13,14 +14,19 @@ import { Button } from '../ui/Button'
 import { Field, TextArea } from '../ui/Inputs'
 import { t } from '../i18n'
 
-function Stat({ label, value }: { label: string; value: string }) {
+/** A figure of the workout; it runs up from zero when the screen opens. */
+function Stat({ label, value, format }: { label: string; value: number; format: (v: number) => string }) {
   return (
     <div className="rounded-lg bg-surface p-4">
       <dt className="text-xs font-medium text-muted">{label}</dt>
-      <dd className="tnum text-lg font-semibold">{value}</dd>
+      <dd className="tnum text-lg font-semibold">
+        <CountUp to={value} format={format} run />
+      </dd>
     </div>
   )
 }
+
+const whole = (v: number) => String(Math.round(v))
 
 /** S08: name the workout and save it. Sets that are not ticked are dropped, and the screen says so. */
 export function Finish() {
@@ -93,10 +99,10 @@ export function Finish() {
       <h1 className="mb-4 text-xl font-bold">{t('Dokončiť tréning')}</h1>
 
       <dl className="mb-4 grid grid-cols-2 gap-2">
-        <Stat label={t('Cviky')} value={String(exerciseCount)} />
-        <Stat label={t('Série')} value={String(done.length)} />
-        <Stat label={t('Objem')} value={fmtVolume(volumeOf(done), unit)} />
-        <Stat label={t('Trvanie')} value={fmtDuration(durationMs)} />
+        <Stat label={t('Cviky')} value={exerciseCount} format={whole} />
+        <Stat label={t('Série')} value={done.length} format={whole} />
+        <Stat label={t('Objem')} value={volumeOf(done)} format={(v) => fmtVolume(v, unit)} />
+        <Stat label={t('Trvanie')} value={durationMs} format={(v) => fmtDuration(v)} />
       </dl>
 
       {records.length > 0 && (
@@ -120,7 +126,7 @@ export function Finish() {
       {done.length > 0 && (
         <section aria-labelledby="muscles-title" className="mb-4 rounded-lg bg-surface p-4">
           <h2 id="muscles-title" className="meta slash mb-2">{t('Svaly v tomto tréningu')}</h2>
-          <MuscleMap muscles={muscles} empty={t('Len zahrievacie série.')} />
+          <MuscleMap muscles={muscles} empty={t('Len zahrievacie série.')} animate />
         </section>
       )}
 

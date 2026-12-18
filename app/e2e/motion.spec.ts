@@ -77,7 +77,7 @@ test('a finished set lights its row and fills its segment, a new set comes in, a
 
   await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
   await expect(rows).toHaveCount(2)
-  await expect(page.locator('.set-enter')).toHaveCount(1)
+  await expect(page.locator('.set-unfold')).toHaveCount(1)
 })
 
 /** The indicator's box against the box of the element it should sit under, once it has settled. */
@@ -85,7 +85,7 @@ async function settledUnder(page: import('@playwright/test').Page, indicator: im
   await expect.poll(async () => {
     const [a, b] = [await indicator.boundingBox(), await target.boundingBox()]
     return a && b ? Math.round(Math.abs(a.x - b.x) + Math.abs(a.width - b.width)) : 99
-  }, { timeout: 3000 }).toBeLessThanOrEqual(2)
+  }, { timeout: 8000 }).toBeLessThanOrEqual(2) // a busy machine draws the glide late
 }
 
 /** Note every animation a tab panel starts: a 200 ms slide can be over before a check could look at it. */

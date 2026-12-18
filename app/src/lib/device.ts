@@ -39,6 +39,11 @@ export function vibrate() {
   navigator.vibrate?.([200, 100, 200])
 }
 
+/** A barely felt tap, for a count coming to its end. Not available on iOS Safari. */
+export function tap() {
+  navigator.vibrate?.(15)
+}
+
 /** One short buzz, for a small good moment (a new record). Not available on iOS Safari. */
 export function buzz() {
   navigator.vibrate?.(60)

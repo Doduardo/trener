@@ -1,5 +1,5 @@
 import { Flame, Share2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Unit } from '../data/core'
 import { dayOfDate } from '../data/plans'
@@ -11,6 +11,9 @@ import { fmtDayMonth, plural } from '../lib/format'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
 import { MuscleMap } from './BodyMap'
+
+/** What the week card last showed (see `animate` in WeekCard). */
+let shownWeek: string | null = null
 
 /** Local midnight of a calendar day number (a day number is a UTC midnight). */
 const localStart = (day: number) => {
@@ -33,6 +36,13 @@ async function shareWeek(client: Client, week: WeekSummary, unit: Unit) {
 /** This week of the open client: workouts against the weekly goal, the streak, and the muscles of the last 7 days. */
 export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?: string; client: Client; unit: Unit }) {
   const met = week.done >= week.goal
+  // The week fills in when it is first shown in this run of the app, and again after a new workout; coming back to
+  // Prehľad otherwise shows it as it is.
+  const key = client.id + ':' + week.done + ':' + Object.values(week.muscles).join(',')
+  const [animate] = useState(() => shownWeek !== key)
+  useEffect(() => {
+    shownWeek = key
+  }, [key])
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   async function share() {
@@ -73,7 +83,13 @@ export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?:
           <p>
             <span className="tnum font-heading text-[40px] font-bold leading-none">{week.done}</span>
             <span className="tnum font-heading text-2xl font-bold text-muted"> / {week.goal}</span>
-            <span className="block text-sm text-muted">{met ? t('Cieľ týždňa splnený') : t('tréningov zo cieľa')}</span>
+            {met ? (
+              <span className={['block origin-left text-sm font-semibold text-accent-text', animate ? 'week-met' : ''].join(' ')} style={animate ? { animationDelay: 120 + week.done * 130 + 'ms' } : undefined}>
+                {t('Cieľ týždňa splnený')}
+              </span>
+            ) : (
+              <span className="block text-sm text-muted">{t('tréningov zo cieľa')}</span>
+            )}
           </p>
           {week.streak > 0 && (
             <p className="inline-flex items-center gap-1.5 rounded-sm bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent-text">
@@ -89,12 +105,14 @@ export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?:
           aria-label={t('{done} z {goal} tréningov tento týždeň', { done: week.done, goal: week.goal })}
         >
           {Array.from({ length: Math.max(week.goal, week.done) }, (_, i) => (
-            <span key={i} className={['h-2 rounded-sm', i < week.done ? 'bg-accent' : 'bg-surface-2'].join(' ')} />
+            <span key={i} className="relative h-2 overflow-hidden rounded-sm bg-surface-2">
+              {i < week.done && <span className={['absolute inset-0 origin-left bg-accent', animate ? 'week-fill' : ''].join(' ')} style={animate ? { animationDelay: 120 + i * 130 + 'ms' } : undefined} />}
+            </span>
           ))}
         </div>
 
         <h3 className="meta mb-2 mt-5">{t('Svaly za posledných 7 dní')}</h3>
-        <MuscleMap muscles={week.muscles} empty={t('Za posledných 7 dní nie je žiadny tréning.')} />
+        <MuscleMap muscles={week.muscles} empty={t('Za posledných 7 dní nie je žiadny tréning.')} animate={animate} />
       </div>
     </section>
   )
