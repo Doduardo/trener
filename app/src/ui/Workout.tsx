@@ -9,6 +9,7 @@ import { fmtSetTime } from '../lib/format'
 import { decimalMark, t } from '../i18n'
 import { muscleLabel } from '../i18n/exercises'
 import { MuscleIcon } from './MuscleIcon'
+import { Roll } from './Roll'
 
 export function Badge({
   tone = 'neutral',
@@ -117,6 +118,7 @@ type SetRowProps = {
 }
 
 const SWIPE_OPEN = 88 // px the row slides to show the delete button
+const SWIPE_DELETE = 0.55 // a swipe past this share of the row deletes the set when it is let go
 
 export function SetRow({
   position,
@@ -152,13 +154,15 @@ export function SetRow({
   const [offset, setOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [popped, setPopped] = useState(false)
-  const drag = useRef<{ x: number; y: number; from: number; active: boolean } | null>(null)
+  // a swipe past most of the row deletes the set on release, with no tap on the button
+  const [armed, setArmed] = useState(false)
+  const drag = useRef<{ x: number; y: number; from: number; active: boolean; width: number } | null>(null)
   const open = offset <= -SWIPE_OPEN / 2
   const justDragged = useRef(false) // the click the browser sends after a drag must not close the row again
 
   function down(e: React.PointerEvent) {
     if (!onRemove || (e.pointerType === 'mouse' && e.button !== 0)) return
-    drag.current = { x: e.clientX, y: e.clientY, from: offset, active: false }
+    drag.current = { x: e.clientX, y: e.clientY, from: offset, active: false, width: (e.currentTarget as HTMLElement).offsetWidth }
   }
   function move(e: React.PointerEvent) {
     const d = drag.current
@@ -171,7 +175,13 @@ export function SetRow({
       setDragging(true)
       ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     }
-    setOffset(Math.max(-SWIPE_OPEN, Math.min(0, d.from + dx)))
+    const next = Math.max(-d.width, Math.min(0, d.from + dx))
+    setOffset(next)
+    const far = -next > d.width * SWIPE_DELETE
+    if (far !== armed) {
+      setArmed(far)
+      if (far) tap()
+    }
   }
   function up() {
     const d = drag.current
@@ -180,6 +190,11 @@ export function SetRow({
     justDragged.current = true
     setTimeout(() => (justDragged.current = false), 0)
     setDragging(false)
+    if (armed && onRemove) {
+      setOffset(-d.width) // the row slides out of the way, then folds
+      onRemove()
+      return
+    }
     setOffset((o) => (o <= -SWIPE_OPEN / 2 ? -SWIPE_OPEN : 0))
   }
 
@@ -193,8 +208,8 @@ export function SetRow({
           tabIndex={open ? 0 : -1}
           aria-hidden={!open}
           aria-label={t('Odstrániť sériu ') + position}
-          style={{ width: SWIPE_OPEN, visibility: offset === 0 && !dragging ? 'hidden' : 'visible' }}
-          className="absolute inset-y-0 right-0 flex flex-col items-center justify-center gap-0.5 bg-danger text-xs font-semibold text-on-danger"
+          style={{ width: Math.max(SWIPE_OPEN, -offset), visibility: offset === 0 && !dragging ? 'hidden' : 'visible' }}
+          className={['swipe-bin absolute inset-y-0 right-0 flex flex-col items-center justify-center gap-0.5 bg-danger text-xs font-semibold text-on-danger', armed ? 'swipe-armed' : ''].join(' ')}
         >
           <Trash2 className="size-5" aria-hidden />
           {t('Zmazať')}
@@ -339,6 +354,7 @@ export function ExerciseCard({
   onDetail,
   index,
   anchor,
+  done = false,
 }: {
   name: string
   muscle?: string
@@ -362,7 +378,12 @@ export function ExerciseCard({
   index?: number
   /** An id that finds this card on the screen again, for going back to it after a detail. */
   anchor?: string
+  /** Every set of the exercise is ticked: a badge with a tick says so. */
+  done?: boolean
 }) {
+  // the badge pops in only when the exercise is finished here, not when the screen opens on one that already was
+  const [pops, setPops] = useState(!done)
+  if (!done && !pops) setPops(true)
   return (
     <section data-anchor={anchor} className={['border-t border-border pt-5', superset ? 'border-l-2 border-l-accent pl-3' : ''].join(' ')}>
       <header className="mb-3 flex items-center justify-between gap-2">
@@ -385,6 +406,13 @@ export function ExerciseCard({
             <div className="flex min-w-0 items-center gap-3">{body}</div>
           )
         })()}
+        {done && (
+          <span role="img" aria-label={t('Cvik hotový')} className={['flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent', pops ? 'ex-done' : ''].join(' ')}>
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} />
+            </svg>
+          </span>
+        )}
         <button
           type="button"
           onClick={onMenu}
@@ -425,21 +453,6 @@ export function ExerciseCard({
   )
 }
 
-/** A figure that changes (not the first draw) comes in from a few pixels below. Re-draws with the same value do not restart it. */
-export function Tick({ value, className }: { value: ReactNode; className?: string }) {
-  const prev = useRef(value)
-  const changed = useRef(false)
-  if (prev.current !== value) changed.current = true
-  useEffect(() => {
-    prev.current = value
-  })
-  return (
-    <span key={String(value)} className={[className ?? '', changed.current ? 'tick inline-block' : ''].join(' ')}>
-      {value}
-    </span>
-  )
-}
-
 export function formatClock(totalSeconds: number) {
   const s = Math.max(0, Math.floor(totalSeconds))
   const h = Math.floor(s / 3600)
@@ -463,7 +476,7 @@ export function ElapsedClock({ startedAt }: { startedAt: number }) {
   useTick(1000)
   return (
     <span role="timer" aria-label={t('Uplynutý čas')}>
-      {formatClock((Date.now() - startedAt) / 1000)}
+      <Roll text={formatClock((Date.now() - startedAt) / 1000)} />
     </span>
   )
 }
@@ -552,7 +565,7 @@ export function RestTimerBar({
       {over ? <RestDone /> : <RestRing ratio={ratio} />}
       {/* the last three seconds beat once each, so the end is felt coming without watching the clock */}
       <span key={over ? 'over' : secs <= 3 ? secs : 'run'} className={['tnum relative inline-block text-xl font-bold', !over && secs <= 3 ? 'rest-beat' : ''].join(' ')}>
-        {over ? t('Oddych skončil') : formatClock(secs)}
+        {over ? t('Oddych skončil') : <Roll text={formatClock(secs)} />}
       </span>
       <span className="flex-1" />
       <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>

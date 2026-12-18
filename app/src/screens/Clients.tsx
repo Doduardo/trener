@@ -17,6 +17,7 @@ import { ClientForm } from '../ui/ClientForm'
 import { CreditBadge } from '../ui/Credit'
 import { TabPanel, Tabs } from '../ui/Tabs'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
+import { PullToSync } from '../ui/PullToSync'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
 import { SketchPose } from '../ui/ExerciseSketch'
@@ -91,6 +92,7 @@ export function Clients() {
 
   return (
     <main className="pt-4">
+      <PullToSync>
       <header className="mb-4 flex items-center justify-between gap-2">
         <h1 className="rule-top text-[48px] font-bold leading-[48px]">{t('Klienti')}</h1>
         <Button size="icon" aria-label={t('Pridať')} title={t('Pridať')} onClick={() => setAdding(true)}>
@@ -243,6 +245,7 @@ export function Clients() {
           />
         )}
       </BottomSheet>
+      </PullToSync>
     </main>
   )
 }

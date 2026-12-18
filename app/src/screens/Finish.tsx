@@ -5,6 +5,7 @@ import { Trophy } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { db } from '../data/db'
+import { markFresh } from '../lib/flight'
 import { filledUnticked, finishWorkout, saveWorkoutText, tickFilledSets, volumeOf, WorkoutError } from '../data/workouts'
 import { useActiveWorkoutWithHistory, useCredit, useUnit } from '../hooks'
 import { fmtDuration, fmtMoney, fmtRecord, fmtSessions, fmtVolume, plural, suggestedTitle } from '../lib/format'
@@ -31,7 +32,10 @@ const whole = (v: number) => String(Math.round(v))
 /** S08: name the workout and save it. Sets that are not ticked are dropped, and the screen says so. */
 export function Finish() {
   const navigate = useNavigate()
-  const active = useActiveWorkoutWithHistory()
+  const current = useActiveWorkoutWithHistory()
+  // while the button shows its tick the workout is already saved (no longer active): the screen keeps showing it
+  const [kept, setKept] = useState<typeof current>(undefined)
+  const active = current === null && kept ? kept : current
   const unit = useUnit()
   // what was typed is kept on the workout itself (see saveWorkoutText); until then the name is the routine's, or a time of day
   const [typedTitle, setTypedTitle] = useState<string | null>(null)
@@ -41,6 +45,7 @@ export function Finish() {
     return id ? (await db.routines.get(id))?.name ?? '' : ''
   }, [active?.workout.routine_id], '')
   const [busy, setBusy] = useState(false)
+  const [stored, setStored] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [charge, setCharge] = useState(true)
   const credit = useCredit(active?.workout.client_id)
@@ -81,7 +86,15 @@ export function Finish() {
     setBusy(true)
     setError(null)
     try {
+      setKept(active)
       await finishWorkout(active.workout.id, { title, notes, charge })
+      markFresh(active.workout.id)
+      // the button turns into a tick for a moment, then the history greets the workout
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (!calm) {
+        setStored(true)
+        await new Promise((r) => setTimeout(r, 450))
+      }
       saved.current = true
       navigate('/history', { replace: true })
     } catch (e) {
@@ -171,7 +184,18 @@ export function Finish() {
       )}
 
       <div className="mt-6 flex flex-col gap-2">
-        <Button size="lg" onClick={save} loading={busy} disabled={done.length === 0}>{t('Uložiť tréning')}</Button>
+        <Button size="lg" onClick={save} loading={busy && !stored} disabled={done.length === 0} className={stored ? 'save-ok' : undefined}>
+          {stored ? (
+            <>
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} />
+              </svg>
+              {t('Uložené')}
+            </>
+          ) : (
+            t('Uložiť tréning')
+          )}
+        </Button>
         <Button variant="secondary" size="lg" onClick={() => navigate('/workout')}>{t('Späť do tréningu')}</Button>
       </div>
     </main>

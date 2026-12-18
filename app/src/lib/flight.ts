@@ -39,3 +39,17 @@ export function flyClick(e: MouseEvent, go: () => void, landed: () => boolean) {
   e.preventDefault()
   fly(go, landed)
 }
+
+// The workout just saved on the finish screen: the history opens a place for it at the top and lights it for a moment.
+let fresh: { id: string; at: number } | null = null
+const FRESH_MS = 2500
+
+/** Remember the workout that was just saved, for the history to greet it. */
+export function markFresh(id: string) {
+  fresh = { id, at: Date.now() }
+}
+
+/** Was this workout saved a moment ago? Read while the history first draws it. */
+export function isFresh(id: string): boolean {
+  return fresh != null && fresh.id === id && Date.now() - fresh.at < FRESH_MS && !matchMedia('(prefers-reduced-motion: reduce)').matches
+}

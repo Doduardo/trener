@@ -36,12 +36,13 @@ const bulgarian: Sketch = {
 // Hanging from a bar: the body turns about the bar until its centre of mass is right under it (a resting pendulum)
 const BAR: Pt = [0, -214]
 function hang(p: Params): Joints {
-  const G = add(BAR, [0, ARM - 0.3]) // shoulder joint under the bar, arms straight
+  // up: how far the shoulders are pulled up toward the bar (a pull-up); 0 is a hang on straight arms
+  const G = add(BAR, [0, ARM - 0.3 - (p.up ?? 0)]) // shoulder joint under the bar
   const T = add(G, [0, p.el ?? 0]) // el: how far the trunk hangs below it (shoulders shrugged to the ears)
   const Hp = add(T, dir(p.tr), -L.trunk)
   const K = add(Hp, dir(p.th), L.thigh), A = add(K, dir(p.sh), L.shin)
   const lg: Leg = { Hp, K, A, rot: p.sh - 180 + 22 }
-  const a: Arm = { S: G, E: add(G, [0, -L.upper]), W: BAR }
+  const a: Arm = p.up ? arm(G, BAR, 1, 1) : { S: G, E: add(G, [0, -L.upper]), W: BAR }
   const j: Joints = { Hp, T, N: head(T, p.tr * 0.4), leg: lg, legF: shiftLeg(lg), arm: a, armF: shiftArm(a) }
   const c = sub(com(j), BAR), phi = 90 - (Math.atan2(c[1], c[0]) * 180) / Math.PI
   const R = (q: Pt) => rot(q, BAR, phi)
@@ -168,6 +169,19 @@ const deadHang: Sketch = {
     { d: 800, tr: 0, th: 180, sh: 181, el: 0 },
     { d: 1600, tr: 0, th: 180, sh: 181, el: 0 },
     { d: 800, tr: 0, th: 180, sh: 181, el: 7 },
+  ],
+  build: hang,
+}
+
+// 6) Pull-up, for the pull to refresh: from a hang the body rises until the chin is over the bar, knees a little bent
+export const pullUp: Sketch = {
+  view: '-44 -232 88 236',
+  lit: [],
+  still: 1,
+  frames: [
+    // a repetition starts and ends hanging, so a loop of them can stop at any whole one
+    { d: 450, tr: 4, th: 166, sh: 196, el: 0, up: ARM * 0.76 },
+    { d: 450, tr: 0, th: 178, sh: 184, el: 0, up: 0 },
   ],
   build: hang,
 }

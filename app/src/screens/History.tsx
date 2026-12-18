@@ -14,6 +14,7 @@ import { ClientFilter } from '../ui/ClientFilter'
 import { EmptyState } from '../ui/Chrome'
 import { firstDayOf, MonthCalendar } from '../ui/MonthCalendar'
 import { WorkoutList } from '../ui/WorkoutList'
+import { PullToSync } from '../ui/PullToSync'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
@@ -86,6 +87,7 @@ export function History() {
 
   return (
     <main className="pt-4">
+      <PullToSync>
       <header className="mb-3 flex items-center justify-between gap-2">
         <h1 className="rule-top text-[48px] font-bold leading-[48px]">{t('História')}</h1>
         <div role="group" aria-label={t('Zobrazenie')} className="inline-flex rounded-md bg-surface-2 p-1">
@@ -155,6 +157,7 @@ export function History() {
           )}
         </>
       )}
+      </PullToSync>
     </main>
   )
 }

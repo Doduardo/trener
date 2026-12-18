@@ -623,3 +623,28 @@ test.describe('approval of new accounts', () => {
     await expect(page.getByRole('link', { name: /Schvaľovanie registrácií/ })).toHaveCount(0)
   })
 })
+
+test('with an account, pulling the history down from the top syncs now, with the figure doing pull-ups meanwhile', async ({ page }) => {
+  await attach(page, newServer())
+  await page.goto('/')
+  await signIn(page)
+  await expect(page.getByRole('heading', { name: 'Prehľad', level: 1 })).toBeVisible()
+  await page.goto('/#/history')
+  await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible()
+  // a finger pulls the list down from its top and lets go
+  await page.evaluate(async () => {
+    const el = document.querySelector('main')!.firstElementChild!
+    const at = (y: number) => [new Touch({ identifier: 1, target: el, clientX: 180, clientY: y })]
+    const fire = (type: string, y: number) =>
+      el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : at(y), changedTouches: at(y) }))
+    fire('touchstart', 200)
+    for (let y = 210; y <= 500; y += 30) {
+      fire('touchmove', y)
+      await new Promise((r) => requestAnimationFrame(r))
+    }
+    fire('touchend', 500)
+  })
+  const status = page.getByRole('status').filter({ hasText: /Synchronizujem|Hotovo/ })
+  await expect(status).toHaveText(/Synchronizujem…|Hotovo/)
+  await expect(page.getByRole('status').filter({ hasText: /Synchronizujem|Hotovo/ })).toHaveCount(0, { timeout: 5000 }) // the room closes again
+})

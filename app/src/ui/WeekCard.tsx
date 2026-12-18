@@ -1,4 +1,5 @@
 import { Flame, Share2 } from 'lucide-react'
+import { FlipName } from './Roll'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Unit } from '../data/core'
@@ -61,7 +62,7 @@ export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?:
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 id="week-title" className="meta slash">
           {t('Tento týždeň')}
-          {who && <span className="ml-1 normal-case text-muted">· {who}</span>}
+          {who && <span className="ml-1 normal-case text-muted">· <FlipName name={who} /></span>}
         </h2>
         <span className="flex items-center">
           <Link to="/profile/settings" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Zmeniť cieľ')}</Link>

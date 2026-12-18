@@ -141,9 +141,9 @@ test('a workout in progress shows its volume and how many sets are done', async 
   await page.getByRole('link', { name: /Metrika Klient.*Plán A/ }).click()
   await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
-  await expect(page.getByText('0/3', { exact: true })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Hotové série: 0 z 3' })).toBeVisible() // the figures roll, their text is for screen readers
   await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
-  await expect(page.getByText('1/3', { exact: true })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Hotové série: 1 z 3' })).toBeVisible() // the figures roll, their text is for screen readers
   await expect(page.getByText('600 kg')).toBeVisible()
   await expectAccessible(page)
 })

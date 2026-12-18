@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { flightFound, flightStyle, flyClick } from '../lib/flight'
+import { flightFound, flightStyle, flyClick, isFresh } from '../lib/flight'
 import { fieldsOf } from '../data/exercises'
 import type { HistoryItem } from '../data/workouts'
 import { fmtDate, fmtDuration, fmtMonth, fmtNo, fmtSet, fmtTime, fmtVolume, plural } from '../lib/format'
@@ -14,8 +14,10 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
   const shown = exercises.slice(0, 4)
   const navigate = useNavigate()
   const to = '/history/' + workout.id
+  const [fresh] = useState(() => isFresh(workout.id))
   return (
-    <Link to={to} onClick={(e) => flyClick(e, () => navigate(to), () => flightFound(workout.id, 'h1'))} className="block rounded-lg bg-surface px-4 py-3">
+    <div className={fresh ? 'row-new' : undefined}>
+    <Link to={to} onClick={(e) => flyClick(e, () => navigate(to), () => flightFound(workout.id, 'h1'))} className={['block rounded-lg bg-surface px-4 py-3', fresh ? 'row-new-lit' : ''].join(' ')}>
       {clientName && <p className="mb-0.5 text-base font-bold text-accent-text">{clientName}</p>}
       <h3 className="item-title break-words" data-flight={workout.id} style={flightStyle(workout.id, 'title')}>{workout.title || t('Tréning')}</h3>
       <p className="nums text-[15px] text-muted" style={flightStyle(workout.id, 'when')}>
@@ -46,6 +48,7 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
       {exercises.length > shown.length && <p className="mt-1 text-sm text-muted">{t('+ ďalšie ({p0})', { p0: exercises.length - shown.length })}</p>}
       {workout.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{workout.notes}</p>}
     </Link>
+    </div>
   )
 }
 
@@ -56,9 +59,10 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
   const no = useWorkoutNumbers().get(workout.id)
   const navigate = useNavigate()
   const to = '/history/' + workout.id
+  const [fresh] = useState(() => isFresh(workout.id))
   return (
-    <div className="border-b border-border last:border-b-0">
-      <div className="flex items-stretch">
+    <div className={['border-b border-border last:border-b-0', fresh ? 'row-new' : ''].join(' ')}>
+      <div className={['flex items-stretch', fresh ? 'row-new-lit -mx-4 rounded-md px-4' : ''].join(' ')}>
         <Link to={to} onClick={(e) => flyClick(e, () => navigate(to), () => flightFound(workout.id, 'h1'))} className="block min-w-0 flex-1 py-3">
           <p className="nums flex items-baseline gap-2 truncate">
             {no != null && <span className="meta tnum text-accent-text">{fmtNo(no)}</span>}

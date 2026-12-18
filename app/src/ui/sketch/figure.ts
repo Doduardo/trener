@@ -97,9 +97,9 @@ export const leg = (Hp: Pt, A: Pt, footRot: number): Leg => {
   const [K, A2] = ik(Hp, A, L.thigh, L.shin, -1)
   return { Hp, K, A: A2, rot: footRot }
 }
-/** scale shortens the upper arm where it points toward or away from the viewer */
-export const arm = (S: Pt, W: Pt, scale = 1): Arm => {
-  const [E, W2] = ik(S, W, L.upper * scale, L.fore, 1)
+/** scale shortens the upper arm where it points toward or away from the viewer; side -1 bends the elbow forward */
+export const arm = (S: Pt, W: Pt, scale = 1, side = 1): Arm => {
+  const [E, W2] = ik(S, W, L.upper * scale, L.fore, side)
   return { S, E, W: W2 }
 }
 /** the far side of the body sits a little behind the near side */

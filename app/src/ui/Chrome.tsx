@@ -1,4 +1,5 @@
 import { Check, ChevronDown, ChevronUp, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
+import { FlipName } from './Roll'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useIsCoach } from '../lib/role'
@@ -106,7 +107,7 @@ export function ClientSwitcher({
   single?: boolean
   onOpen: () => void
 }) {
-  if (single) return <p className="text-lg font-semibold">{name}</p>
+  if (single) return <p className="text-lg font-semibold"><FlipName name={name} /></p>
   return (
     <button
       type="button"
@@ -116,7 +117,7 @@ export function ClientSwitcher({
       className="flex min-h-11 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-base font-semibold disabled:opacity-70"
     >
       {locked && <Lock className="size-4 text-muted" aria-hidden />}
-      {name}
+      <FlipName name={name} />
       {!locked && <ChevronDown className="size-4 text-muted" aria-hidden />}
       {locked && <span className="sr-only">{' '}{t('(zamknuté počas tréningu)')}</span>}
     </button>

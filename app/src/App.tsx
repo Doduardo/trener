@@ -1,4 +1,5 @@
 import { lazy, useEffect, useState } from 'react'
+import { Splash } from './ui/Splash'
 import type { ComponentType, ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { initData } from './data/core'
@@ -60,22 +61,35 @@ export default function App() {
   )
 }
 
+const SPLASH_MS = 900 // the drawn F, its fill and the word take this long; a quicker start still lets them finish
+const SPLASH_OUT_MS = 220
+
 function Main() {
   const [boot, setBoot] = useState<Boot>('loading')
+  const [splash, setSplash] = useState<'on' | 'out' | 'off'>('on')
   const lang = useLang()
 
   useEffect(() => {
+    const t0 = performance.now()
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     initData()
       .then(() => {
         // Ask the browser not to clear our data when space is low. Not guaranteed; backups matter.
         void navigator.storage?.persist?.()
         setBoot('ready')
         preloadScreens()
+        // the app draws under the mark, which then fades away over it
+        const wait = calm ? 0 : Math.max(0, SPLASH_MS - (performance.now() - t0))
+        setTimeout(() => setSplash('out'), wait)
+        setTimeout(() => setSplash('off'), wait + (calm ? 0 : SPLASH_OUT_MS))
       })
-      .catch(() => setBoot('failed'))
+      .catch(() => {
+        setBoot('failed')
+        setSplash('off')
+      })
   }, [])
 
-  if (boot === 'loading') return <p className="p-6 text-muted">{t('Načítavam…')}</p>
+  if (boot === 'loading') return <Splash />
   if (boot === 'failed')
     return (
       <main className="mx-auto max-w-[560px] p-6">
@@ -85,6 +99,8 @@ function Main() {
     )
 
   return (
+    <>
+    {splash !== 'off' && <Splash leaving={splash === 'out'} />}
     <HashRouter key={lang}>
       <Routes>
         <Route element={<Layout />}>
@@ -117,5 +133,6 @@ function Main() {
         </Route>
       </Routes>
     </HashRouter>
+    </>
   )
 }

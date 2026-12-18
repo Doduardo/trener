@@ -212,6 +212,9 @@ const part: Part = {
     'Účet sa nedá vytvoriť v appke. Ak si zabudol heslo, zmeníš ho v správe projektu.': 'An account cannot be created in the app. If you forgot the password, change it in the project settings.',
     // Profile, settings
     'Tento týždeň': 'This week',
+    'Cvik hotový': 'Exercise done',
+    'Pusti a synchronizuje sa': 'Let go to sync',
+    'Potiahni a synchronizuje sa': 'Pull to sync',
     'Zdieľať týždeň ako obrázok': 'Share the week as a picture',
     'Obrázok sa nepodarilo pripraviť. Skús to znova.': 'The picture could not be made. Try again.',
     'Týždeň': 'Week',

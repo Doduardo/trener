@@ -17,7 +17,8 @@ import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { TextArea, useDraft } from '../ui/Inputs'
 import { WheelPicker } from '../ui/WheelPicker'
-import { ElapsedClock, ExerciseCard, RpePicker, SetRow, SetTypePicker, Tick } from '../ui/Workout'
+import { ElapsedClock, ExerciseCard, RpePicker, SetRow, SetTypePicker } from '../ui/Workout'
+import { Roll } from '../ui/Roll'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
@@ -386,12 +387,12 @@ export function WorkoutScreen() {
           </div>
           <div>
             <dt className="meta">{t('Objem')}</dt>
-            <dd className="text-[34px] font-bold leading-9">{fmtVolume(volumeOf(allSets), unit)}</dd>
+            <dd className="text-[34px] font-bold leading-9"><Roll text={fmtVolume(volumeOf(allSets), unit)} /></dd>
           </div>
           <div>
             <dt className="meta">{t('Série')}</dt>
             <dd className="text-[34px] font-bold leading-9">
-              <Tick value={allSets.filter((x) => x.completed).length} />
+              <Roll text={String(allSets.filter((x) => x.completed).length)} />
               <span className="text-muted">/{allSets.length}</span>
             </dd>
           </div>
@@ -437,6 +438,7 @@ export function WorkoutScreen() {
               onAddSet={() => void addSet(ae.we.id)}
               imageName={baseName(ae.exercise)}
               anchor={ae.we.id}
+              done={ae.sets.length > 0 && ae.sets.every((x) => x.completed)}
               onDetail={() => { rememberScrollSpot(workout.id, ae.we.id); navigate('/exercises/' + ae.exercise.id + '?client=' + workout.client_id) }}
               onNote={() => setSheet({ kind: 'note', weId: ae.we.id, name: exName(ae.exercise.name) })}
               superset={ae.we.superset_group != null ? t('Superset {letter}', { letter: String.fromCharCode(65 + Math.max(0, supersets.indexOf(ae.we.superset_group))) }) : undefined}

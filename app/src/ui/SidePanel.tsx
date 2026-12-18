@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { FlipName } from './Roll'
 import { Link } from 'react-router-dom'
 import { listClients } from '../data/clients'
 import { db } from '../data/db'
@@ -67,7 +68,7 @@ export function SideSummary() {
     <aside aria-label={t('Súhrn')} className="no-print sticky top-6 hidden w-[300px] shrink-0 self-start xl:block">
       <div className="border-t border-border pt-4">
         <p className="meta slash">{coach ? t('Teraz otvorené') : t('Môj tréning')}</p>
-        {coach && <p className="mt-1 text-lg font-semibold">{client ? clientName(client) : '…'}</p>}
+        {coach && <p className="mt-1 text-lg font-semibold"><FlipName name={client ? clientName(client) : '…'} /></p>}
         <dl className={['mt-4 grid gap-3 text-center', coach ? 'grid-cols-2' : 'grid-cols-1'].join(' ')}>
           <div className="rounded-md bg-surface-2 py-2">
             <dd className="tnum text-xl font-bold">{numbers?.workouts ?? '–'}</dd>

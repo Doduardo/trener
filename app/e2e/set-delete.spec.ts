@@ -35,6 +35,17 @@ test('a set added in a running workout can be removed: swipe the row, or tap its
   await rows.last().getByRole('button', { name: /možnosti/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Odstrániť sériu' }).click()
   await expect(rows).toHaveCount(before)
+
+  // a swipe across most of the row deletes the set when it is let go, with no tap on the button
+  await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
+  await expect(rows).toHaveCount(before + 1)
+  const far = (await rows.last().boundingBox())!
+  await page.mouse.move(far.x + far.width - 10, far.y + far.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(far.x + far.width - 60, far.y + far.height / 2, { steps: 5 })
+  await page.mouse.move(far.x + far.width * 0.2, far.y + far.height / 2, { steps: 10 })
+  await page.mouse.up()
+  await expect(rows).toHaveCount(before)
 })
 
 async function startWith(page: import('@playwright/test').Page, exercise: RegExp, search: string) {
