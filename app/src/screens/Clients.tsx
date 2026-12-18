@@ -195,7 +195,7 @@ export function Clients() {
       )}
 
       {mine && (
-        <section aria-label={t('Môj tréning')} className={shown.length > 0 ? 'mt-3' : ''}>
+        <section aria-label={t('Môj tréning')} className="mt-3">
           <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface px-4 py-3">
             <span className="min-w-0">
               <span className="block truncate text-base font-semibold">
