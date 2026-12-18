@@ -1,5 +1,5 @@
 import { useDay } from '../lib/day'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKeptQuery } from '../lib/kept'
 import { ChevronRight, HardDriveDownload, SlidersHorizontal, Upload, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -38,7 +38,8 @@ function Row({ to, icon, title, hint, warn }: { to: string; icon: ReactNode; tit
 
 /** Your own training: this week, this month, all time, and the calendar. "Ja" is a client like any other. */
 function MyTraining({ coach }: { coach: boolean }) {
-  const days = useLiveQuery(
+  const days = useKeptQuery(
+    'my-days',
     () =>
       db.transaction('r', [db.clients, db.workouts], async () => {
         const me = (await listClients()).find((c) => c.is_self)
@@ -93,7 +94,7 @@ function MyTraining({ coach }: { coach: boolean }) {
 export function Profile() {
   const unit = useUnit()
   const rest = useRestSeconds()
-  const backup = useLiveQuery(() => getBackupStatus(), [])
+  const backup = useKeptQuery('backup-status', () => getBackupStatus(), [])
   const synced = useSync() != null
   const coach = useIsCoach()
   const ap = useApproval()

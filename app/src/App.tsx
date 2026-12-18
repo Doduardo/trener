@@ -17,8 +17,17 @@ import { useRole } from './lib/role'
 import { t } from './i18n'
 
 // Screens a phone that only logs sets rarely opens load on first use (they are still kept for offline use)
-const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
-  lazy(() => load().then((m) => ({ default: m[name] })))
+const loaders: (() => Promise<unknown>)[] = []
+const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => {
+  loaders.push(load)
+  return lazy(() => load().then((m) => ({ default: m[name] })))
+}
+/** Fetch the screens loaded on first use once the app is quiet, so opening one later does not wait for the network. */
+function preloadScreens() {
+  const run = () => loaders.forEach((l) => void l().catch(() => {}))
+  if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 4000 })
+  else setTimeout(run, 2000)
+}
 const DesignPage = named(() => import('./DesignPage'), 'DesignPage')
 const ClientDetail = named(() => import('./screens/ClientDetail'), 'ClientDetail')
 const ClientReport = named(() => import('./screens/ClientReport'), 'ClientReport')
@@ -61,6 +70,7 @@ function Main() {
         // Ask the browser not to clear our data when space is low. Not guaranteed; backups matter.
         void navigator.storage?.persist?.()
         setBoot('ready')
+        preloadScreens()
       })
       .catch(() => setBoot('failed'))
   }, [])

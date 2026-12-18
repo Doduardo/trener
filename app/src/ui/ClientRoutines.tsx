@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKeptQuery } from '../lib/kept'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { listClients } from '../data/clients'
@@ -19,7 +19,7 @@ function preview(s: RoutineSummary): string {
  * it to look through and start; nothing starts from the list itself.
  */
 export function ClientRoutines({ clientId }: { clientId: string | null }) {
-  const items = useLiveQuery(async () => {
+  const items = useKeptQuery('client-routines:' + clientId, async () => {
     const clients = (await listClients()).filter((c) => clientId == null || c.id === clientId)
     // clients as the client list has them (you first); inside a client, as they are kept
     const groups = await Promise.all(clients.map(async (c) => ({ client: c, routines: (await listRoutines(c.id)).routines })))

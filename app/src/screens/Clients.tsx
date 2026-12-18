@@ -1,5 +1,5 @@
 import { useDay } from '../lib/day'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKeptQuery } from '../lib/kept'
 import { CalendarPlus, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -64,7 +64,7 @@ export function Clients() {
   const [tab, setTab] = useState<'active' | 'archived'>('active')
   const today = useDay()
   const rows = useClientBoard()
-  const archived = useLiveQuery(() => listArchivedClients(), [])
+  const archived = useKeptQuery('clients-archived', () => listArchivedClients(), [])
 
   // the tabs appear once someone is archived; without anyone archived there is only the active list
   const hasArchived = (archived?.length ?? 0) > 0

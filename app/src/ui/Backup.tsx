@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { forgetKept } from '../lib/kept'
 import { AlertTriangle, Download, FileSpreadsheet, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { BackupError, backupFileName, buildBackup, buildCsv, getBackupStatus, importBackup, isEncrypted, markBackedUp, parseBackup, previewImport, serializeBackup } from '../data/backup'
@@ -159,6 +160,7 @@ export function BackupSection() {
     setRestoreError(undefined)
     try {
       await importBackup(parsed, mode)
+      forgetKept()
       setRestored(true)
     } catch {
       setRestoreError(t('Obnova sa nepodarila a nič sa nezmenilo. Súbor môže byť poškodený.'))

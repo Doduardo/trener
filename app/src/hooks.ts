@@ -10,6 +10,7 @@ import { listRoutines } from './data/routines'
 import { getActiveWorkoutBase, getExerciseHistory, startFromWorkout, withHistory, startWorkout, WorkoutError, workoutNumbers } from './data/workouts'
 import { t } from './i18n'
 import { useDay } from './lib/day'
+import { useKeptQuery } from './lib/kept'
 import { weekSummary } from './data/week'
 
 /** undefined while loading, null when no workout is in progress. */
@@ -36,11 +37,11 @@ export function useActiveWorkoutWithHistory() {
 }
 
 export function useCurrentClient() {
-  return useLiveQuery(() => getCurrentClient(), [], undefined)
+  return useKeptQuery('current-client', () => getCurrentClient(), [])
 }
 
 export function useUnit(): Unit {
-  return useLiveQuery(async () => ((await getSetting('unit')) === 'lb' ? 'lb' : 'kg'), [], 'kg') as Unit
+  return useKeptQuery<Unit>('unit', async () => ((await getSetting('unit')) === 'lb' ? 'lb' : 'kg'), [], 'kg')
 }
 
 /** The credit of one client, kept current as payments and workouts change. undefined while loading. */
@@ -59,7 +60,7 @@ export function useKeepScreenOn(): boolean {
 
 /** The routines and folders of one client. undefined while loading. */
 export function useRoutines(clientId: string | undefined) {
-  return useLiveQuery(() => (clientId ? listRoutines(clientId) : undefined), [clientId], undefined)
+  return useKeptQuery('routines:' + clientId, () => (clientId ? listRoutines(clientId) : undefined), [clientId])
 }
 
 /** Start a workout from a routine and open it. `error` is a sentence for the screen. */
@@ -89,7 +90,7 @@ export function useStartRoutine(clientId: string | undefined) {
 /** What the client is meant to train today and next, from their scheduled plans. undefined while loading. */
 export function useAgenda(clientId: string | undefined) {
   const day = useDay()
-  return useLiveQuery(() => (clientId ? getAgenda(clientId, day) : undefined), [clientId, day], undefined)
+  return useKeptQuery('agenda:' + clientId + ':' + day, () => (clientId ? getAgenda(clientId, day) : undefined), [clientId, day])
 }
 
 /**
@@ -144,18 +145,18 @@ export function useStartFor() {
 /** What every client is meant to train today. undefined while loading. */
 export function useToday() {
   const day = useDay()
-  return useLiveQuery(() => todayForAll(), [day], undefined)
+  return useKeptQuery('today:' + day, () => todayForAll(), [day])
 }
 
 /** The clients who trained most recently, for quick switching. undefined while loading. */
 export function useRecentClients() {
-  return useLiveQuery(() => recentClients(5), [], undefined)
+  return useKeptQuery('recent-clients', () => recentClients(5), [])
 }
 
 /** What is planned after today for every client, soonest first. undefined while loading. */
 export function useUpcoming() {
   const day = useDay()
-  return useLiveQuery(() => upcomingForAll(), [day], undefined)
+  return useKeptQuery('upcoming:' + day, () => upcomingForAll(), [day])
 }
 
 /** The gym's name and address as one line, the place of calendar events. Empty when neither is set. */
@@ -171,25 +172,27 @@ export function useGymPlace(): string {
 /** Who needs a look, and the week in numbers. undefined while loading. */
 export function useCoachOverview() {
   const day = useDay()
-  return useLiveQuery(() => coachOverview(), [day], undefined)
+  return useKeptQuery('overview:' + day, () => coachOverview(), [day])
 }
 
 /** Every client with credit, last training, next session and what needs a look. undefined while loading. */
 export function useClientBoard() {
   const day = useDay()
-  return useLiveQuery(() => clientBoard(), [day])
+  return useKeptQuery('board:' + day, () => clientBoard(), [day])
 }
+
+const EMPTY_NUMBERS = new Map<string, number>()
 
 /** The running number of each finished workout (see workoutNumbers). Empty while loading. */
 export function useWorkoutNumbers(): Map<string, number> {
-  return useLiveQuery(() => workoutNumbers(), [], new Map<string, number>()) as Map<string, number>
+  return useKeptQuery('workout-numbers', () => workoutNumbers(), [], EMPTY_NUMBERS)
 }
 
 /** This week of the open client (workouts against the goal, streak, muscles of 7 days), with its name. undefined while loading. */
 export function useWeek() {
   const day = useDay()
-  return useLiveQuery(async () => {
+  return useKeptQuery('week:' + day, async () => {
     const client = await getCurrentClient()
     return { client, week: await weekSummary(client.id) }
-  }, [day], undefined)
+  }, [day])
 }

@@ -47,14 +47,28 @@ export async function weekSummary(clientId: string, now = new Date()): Promise<W
   // muscles of the last 7 days, today included
   const since = now.getTime() - 7 * 86_400_000
   const recent = workouts.filter((w) => w.started_at >= since).map((w) => w.id)
-  const muscles: Record<string, number> = {}
-  if (recent.length > 0) {
-    const sets = (await db.workout_sets.where('workout_id').anyOf(recent).toArray()).filter((s) => s.completed && s.set_type !== 'warm_up')
-    const exercises = new Map((await db.exercises.bulkGet([...new Set(sets.map((s) => s.exercise_id))])).flatMap((e) => (e ? [[e.id, e]] : [])))
-    for (const s of sets) {
-      const m = exercises.get(s.exercise_id)?.muscle_primary
-      if (m) muscles[m] = (muscles[m] ?? 0) + 1
-    }
-  }
+  const muscles = await musclesOf(recent)
   return { done: perWeek.get(thisMonday) ?? 0, goal, streak: streakOf(perWeek, thisMonday, goal), muscles }
+}
+
+/** Ticked working sets per main muscle group (warm-ups left out) in the given workouts. */
+export async function musclesOf(workoutIds: string[]): Promise<Record<string, number>> {
+  const muscles: Record<string, number> = {}
+  if (workoutIds.length === 0) return muscles
+  const sets = (await db.workout_sets.where('workout_id').anyOf(workoutIds).toArray()).filter((s) => s.completed && s.set_type !== 'warm_up')
+  const exercises = new Map((await db.exercises.bulkGet([...new Set(sets.map((s) => s.exercise_id))])).flatMap((e) => (e ? [[e.id, e]] : [])))
+  for (const s of sets) {
+    const m = exercises.get(s.exercise_id)?.muscle_primary
+    if (m) muscles[m] = (muscles[m] ?? 0) + 1
+  }
+  return muscles
+}
+
+/** Ticked working sets per muscle group of one client's finished workouts in the last `days` days. */
+export async function musclesSince(clientId: string, days: number, now = new Date()): Promise<Record<string, number>> {
+  const since = now.getTime() - days * 86_400_000
+  const ids = (
+    await db.workouts.where('[client_id+started_at]').between([clientId, since], [clientId, Dexie.maxKey]).toArray()
+  ).flatMap((w) => (w.status === 'done' ? [w.id] : []))
+  return musclesOf(ids)
 }

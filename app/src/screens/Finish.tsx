@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { MuscleMap } from '../ui/BodyMap'
 import { Trophy } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
@@ -62,6 +63,13 @@ export function Finish() {
     return [{ id: set.id, name: exName(ae.exercise.name), value: fmtRecord(set, unit, f) }]
   })
 
+  // the muscles this workout worked: ticked sets per main group, warm-ups left out
+  const muscles: Record<string, number> = {}
+  for (const ae of active.exercises) {
+    const n = ae.sets.filter((s) => s.completed && s.set_type !== 'warm_up').length
+    if (n > 0) muscles[ae.exercise.muscle_primary] = (muscles[ae.exercise.muscle_primary] ?? 0) + n
+  }
+
   async function save() {
     if (!active || busy) return
     setBusy(true)
@@ -106,6 +114,13 @@ export function Finish() {
               </div>
             </div>
           ))}
+        </section>
+      )}
+
+      {done.length > 0 && (
+        <section aria-labelledby="muscles-title" className="mb-4 rounded-lg bg-surface p-4">
+          <h2 id="muscles-title" className="meta slash mb-2">{t('Svaly v tomto tréningu')}</h2>
+          <MuscleMap muscles={muscles} empty={t('Len zahrievacie série.')} />
         </section>
       )}
 

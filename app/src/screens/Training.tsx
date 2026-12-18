@@ -1,5 +1,5 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, ClipboardPlus, Dumbbell, Plus, Settings2 } from 'lucide-react'
+import { useKeptQuery } from '../lib/kept'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ClientError, listClients, setCurrentClient } from '../data/clients'
@@ -17,7 +17,7 @@ type Asking = 'empty' | 'routine' | null
 export function Training() {
   const navigate = useNavigate()
   const active = useActiveWorkout()
-  const clients = useLiveQuery(() => listClients(), [])
+  const clients = useKeptQuery('clients', () => listClients(), [])
   const [filter, setFilter] = useClientFilter(TRAINING_FILTER, clients)
   const starter = useStartFor()
   const [asking, setAsking] = useState<Asking>(null)

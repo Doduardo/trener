@@ -1,5 +1,5 @@
 import { useDay } from '../lib/day'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKeptQuery } from '../lib/kept'
 import { CalendarDays, List, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -53,12 +53,12 @@ export function History() {
   const today = useDay()
   const needle = foldName(query)
   const wide = view === 'calendar' || needle !== ''
-  const clients = useLiveQuery(() => listClients(), [])
-  const names = useLiveQuery(async () => new Map((await db.clients.toArray()).map((c) => [c.id, clientName(c)])), [])
+  const clients = useKeptQuery('clients', () => listClients(), [])
+  const names = useKeptQuery('client-names', async () => new Map((await db.clients.toArray()).map((c) => [c.id, clientName(c)])), [])
   // A client that is gone or archived since the choice was saved falls back to everyone
   const filter = clients && chosen !== ALL && !clients.some((c) => c.id === chosen) ? ALL : chosen
   const reach = wide ? WIDE : limit
-  const loaded = useLiveQuery(async () => (clients ? (filter === ALL ? listAllWorkouts(reach) : listWorkouts(filter, reach)) : undefined), [clients, filter, reach])
+  const loaded = useKeptQuery('history:' + filter + ':' + reach, async () => (clients ? (filter === ALL ? listAllWorkouts(reach) : listWorkouts(filter, reach)) : undefined), [clients, filter, reach])
   const several = (clients?.length ?? 0) > 1
   const counts = new Map<number, number>()
   for (const it of loaded ?? []) counts.set(dayOf(it), (counts.get(dayOf(it)) ?? 0) + 1)

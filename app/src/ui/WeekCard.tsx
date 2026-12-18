@@ -1,24 +1,51 @@
-import { Flame } from 'lucide-react'
+import { Flame, Share2 } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { WeekSummary } from '../data/week'
-import { plural } from '../lib/format'
+import type { Unit } from '../data/core'
+import { dayOfDate } from '../data/plans'
+import { clientReport } from '../data/report'
+import type { Client } from '../data/types'
+import { mondayOf, type WeekSummary } from '../data/week'
+import { canShareFile, downloadFile, shareFile } from '../lib/files'
+import { fmtDayMonth, plural } from '../lib/format'
 import { t } from '../i18n'
-import { muscleLabel } from '../i18n/exercises'
-import { BodyShapes } from './MuscleIcon'
-import { FULL, partLoad, type BodyPart } from './muscleMap'
+import { clientName } from '../i18n/clientName'
+import { MuscleMap } from './BodyMap'
 
-const paintFor = (side: Map<BodyPart, number>) => (p: BodyPart) => {
-  const n = side.get(p) ?? 0
-  if (n <= 0) return 'var(--border)'
-  const share = Math.round(35 + 65 * Math.min(1, n / FULL))
-  return `color-mix(in srgb, var(--accent) ${share}%, var(--border))`
+/** Local midnight of a calendar day number (a day number is a UTC midnight). */
+const localStart = (day: number) => {
+  const d = new Date(day * 86_400_000)
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime()
+}
+
+/** Build the picture of the week and hand it to the share sheet, or save it where sharing a file is not possible. */
+async function shareWeek(client: Client, week: WeekSummary, unit: Unit) {
+  const now = new Date()
+  const monday = mondayOf(dayOfDate(now))
+  const report = await clientReport(client.id, localStart(monday), now.getTime())
+  const { weekImage } = await import('./weekImage')
+  const blob = await weekImage({ client: clientName(client), monday, done: week.done, goal: week.goal, streak: week.streak, report, muscles: week.muscles, unit })
+  const file = new File([blob], 'Forge ' + clientName(client) + ' ' + fmtDayMonth(monday).replace(/\s/g, '') + '.png', { type: 'image/png' })
+  if (canShareFile(file)) await shareFile(file)
+  else downloadFile(file)
 }
 
 /** This week of the open client: workouts against the weekly goal, the streak, and the muscles of the last 7 days. */
-export function WeekCard({ week, who }: { week: WeekSummary; who?: string }) {
-  const load = partLoad(week.muscles)
-  const top = Object.entries(week.muscles).sort((a, b) => b[1] - a[1]).slice(0, 4)
+export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?: string; client: Client; unit: Unit }) {
   const met = week.done >= week.goal
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function share() {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await shareWeek(client, week, unit)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <section aria-labelledby="week-title" className="mb-8">
       <div className="mb-2 flex items-center justify-between gap-3">
@@ -26,8 +53,21 @@ export function WeekCard({ week, who }: { week: WeekSummary; who?: string }) {
           {t('Tento týždeň')}
           {who && <span className="ml-1 normal-case text-muted">· {who}</span>}
         </h2>
-        <Link to="/profile/settings" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Zmeniť cieľ')}</Link>
+        <span className="flex items-center">
+          <Link to="/profile/settings" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Zmeniť cieľ')}</Link>
+          <button
+            type="button"
+            onClick={() => void share()}
+            disabled={busy}
+            aria-label={t('Zdieľať týždeň ako obrázok')}
+            title={t('Zdieľať týždeň ako obrázok')}
+            className="flex size-11 items-center justify-center text-accent-text disabled:opacity-50"
+          >
+            <Share2 className="size-5" aria-hidden />
+          </button>
+        </span>
       </div>
+      {failed && <p role="alert" className="mb-2 text-sm text-danger-text">{t('Obrázok sa nepodarilo pripraviť. Skús to znova.')}</p>}
       <div className="rounded-lg bg-surface p-4">
         <div className="flex items-end justify-between gap-3">
           <p>
@@ -54,30 +94,7 @@ export function WeekCard({ week, who }: { week: WeekSummary; who?: string }) {
         </div>
 
         <h3 className="meta mb-2 mt-5">{t('Svaly za posledných 7 dní')}</h3>
-        {top.length === 0 ? (
-          <p className="text-sm text-muted">{t('Za posledných 7 dní nie je žiadny tréning.')}</p>
-        ) : (
-          <div className="flex items-center gap-4">
-            <div className="flex shrink-0 gap-2" aria-hidden>
-              <svg viewBox="-6 0 52 72" className="h-28 w-20">
-                <BodyShapes back={false} paint={paintFor(load.front)} />
-              </svg>
-              <svg viewBox="-6 0 52 72" className="h-28 w-20">
-                <BodyShapes back paint={paintFor(load.back)} />
-              </svg>
-            </div>
-            <ul className="tnum flex min-w-0 flex-1 flex-col gap-1 text-sm">
-              {top.map(([m, n]) => (
-                <li key={m} className="flex justify-between gap-2">
-                  <span className="truncate">{muscleLabel(m)}</span>
-                  <span className="shrink-0 text-muted">
-                    {n} {plural(n, 'séria', 'série', 'sérií')}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <MuscleMap muscles={week.muscles} empty={t('Za posledných 7 dní nie je žiadny tréning.')} />
       </div>
     </section>
   )

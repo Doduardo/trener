@@ -22,6 +22,8 @@ import { getAgenda, listPlans, listSessions, PlanError, planFromHistory, weekday
 import { listRoutines } from '../data/routines'
 import type { PlanStatus } from '../data/plans'
 import { listWorkouts } from '../data/workouts'
+import { musclesSince } from '../data/week'
+import { MuscleMap } from '../ui/BodyMap'
 import { useCredit, useUnit } from '../hooks'
 import { dayLabel } from '../lib/when'
 import { fmtAgo, fmtDate, fmtDayMonth, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput, weekdayShort } from '../lib/format'
@@ -256,6 +258,7 @@ export function ClientDetail() {
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const asked = params.get('tab') ?? ''
   const rawTab: TabId = TAB_IDS.includes(asked) ? (asked as TabId) : 'prehlad'
+  const muscles = useLiveQuery(() => musclesSince(id, 28), [id, today])
   const recent = useLiveQuery(() => listWorkouts(id, rawTab === 'historia' ? histLimit : 3), [id, rawTab, histLimit])
   const [toDelete, setToDelete] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -380,6 +383,14 @@ export function ClientDetail() {
                 <span className="min-w-0 truncate font-semibold text-accent-text">{running.plan.name}</span>
                 <span className="shrink-0 text-sm text-accent-text">{planLabel(running.status, running.week, running.plan.weeks)}</span>
               </Link>
+            </section>
+          )}
+          {muscles && Object.keys(muscles).length > 0 && (
+            <section className="mb-6" aria-labelledby="muscles-title">
+              <h2 id="muscles-title" className="meta slash mb-2">{t('Svaly za posledné 4 týždne')}</h2>
+              <div className="rounded-lg bg-surface p-4">
+                <MuscleMap muscles={muscles} empty="" top={5} untrained />
+              </div>
             </section>
           )}
           <section aria-labelledby="recent-title">

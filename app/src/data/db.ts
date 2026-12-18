@@ -1,4 +1,5 @@
 import Dexie from 'dexie'
+import { forgetKept } from '../lib/kept'
 import type { EntityTable } from 'dexie'
 import type {
   BodyMeasurement,
@@ -88,6 +89,7 @@ export let db = new CoachDb()
 /** Tests open a throwaway database instead of the real one. */
 export function switchDatabase(next: CoachDb) {
   db = next
+  forgetKept()
 }
 
 export const newId = () => crypto.randomUUID()

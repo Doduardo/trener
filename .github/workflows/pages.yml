@@ -33,9 +33,10 @@ jobs:
       - run: npm run lint
       - run: npx tsc -b
       - run: npx vitest run
-      # The end-to-end tests on the production build, as the phone gets it (Chromium; the iPhone project needs WebKit)
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --project=phone --project=signed-in
+      # The end-to-end tests on the production build, as the phone gets it: Android (Chromium), iPhone (WebKit, Safari's
+      # engine) and the signed-in app against a fake server
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test --project=phone --project=iphone --project=signed-in
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -1,6 +1,6 @@
 import { useDay } from '../lib/day'
 import { CalendarPlus, Check, ChevronRight, RotateCcw } from 'lucide-react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useKeptQuery } from '../lib/kept'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listClients } from '../data/clients'
@@ -27,8 +27,8 @@ export function Home() {
   const upcoming = useUpcoming()
   const overview = useCoachOverview()
   const today = useToday()
-  const latest = useLiveQuery(() => listAllWorkouts(3), [])
-  const names = useLiveQuery(async () => new Map((await listClients(true)).map((c) => [c.id, clientName(c)])), [])
+  const latest = useKeptQuery('home-latest', () => listAllWorkouts(3), [])
+  const names = useKeptQuery('client-names-all', async () => new Map((await listClients(true)).map((c) => [c.id, clientName(c)])), [])
   const numbers = useWorkoutNumbers()
   const week = useWeek()
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
@@ -49,7 +49,7 @@ export function Home() {
         </p>
       )}
 
-      {week && <WeekCard week={week.week} who={coach ? clientName(week.client) : undefined} />}
+      {week && <WeekCard week={week.week} who={coach ? clientName(week.client) : undefined} client={week.client} unit={unit} />}
 
       {today && (
         <section aria-labelledby="plan-title">
