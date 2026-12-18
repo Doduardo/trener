@@ -490,29 +490,6 @@ export function ElapsedClock({ startedAt }: { startedAt: number }) {
  */
 const REST_OVER_SHOWN_MS = 3000 // "Oddych skončil" stays this long, then the bar goes away by itself
 
-/** What is left of the rest as a ring that empties clockwise, beside the clock: readable from the corner of the eye. */
-function RestRing({ ratio }: { ratio: number }) {
-  const r = 13
-  const c = 2 * Math.PI * r
-  return (
-    <svg viewBox="0 0 32 32" className="relative -ml-2 mr-1 size-8 shrink-0 -rotate-90" aria-hidden>
-      <circle cx="16" cy="16" r={r} fill="none" stroke="var(--surface-2)" strokeWidth="3.5" />
-      <circle
-        cx="16"
-        cy="16"
-        r={r}
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeDasharray={c}
-        strokeDashoffset={c * (1 - ratio)}
-        className="transition-[stroke-dashoffset] duration-[250ms] ease-linear motion-reduce:transition-none"
-      />
-    </svg>
-  )
-}
-
 /** The rest is over: the ring snaps shut and a tick draws in it. */
 function RestDone() {
   return (
@@ -533,12 +510,14 @@ export function RestTimerBar({
   onSkip: () => void
 }) {
   useTick(250, endsAt != null)
-  // the whole time of this rest, for the thin line: a +15/-15 button moves it, a new rest starts it again
+  // the whole time of this rest, what the line counts down from. -15 keeps it, so the line gets shorter;
+  // +15 grows it only past where the rest began, so the line fills up again but never beyond full
+  // a new rest starts it again
   const span = useRef<{ end: number | null; total: number }>({ end: null, total: 0 })
   if (endsAt != null && span.current.end !== endsAt) {
     const prevEnd = span.current.end
     const adjusted = prevEnd != null && prevEnd > Date.now() && Math.abs(endsAt - prevEnd) === 15000
-    span.current = { end: endsAt, total: adjusted ? span.current.total + (endsAt - prevEnd) : endsAt - Date.now() }
+    span.current = { end: endsAt, total: adjusted ? Math.max(span.current.total, endsAt - Date.now()) : endsAt - Date.now() }
   }
   const skip = useRef(onSkip)
   skip.current = onSkip
@@ -564,8 +543,8 @@ export function RestTimerBar({
       {/* the rest is over: an accent layer fades in over the bar */}
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent transition-opacity duration-[120ms] ease-out" style={{ opacity: over ? 1 : 0 }} />
       {/* what is left of the rest: a thin line that shortens towards the right */}
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent transition-transform duration-[250ms] ease-linear" style={{ transform: 'scaleX(' + ratio + ')' }} />
-      {over ? <RestDone /> : <RestRing ratio={ratio} />}
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] origin-left bg-accent transition-transform duration-[250ms] ease-linear" style={{ transform: 'scaleX(' + ratio + ')' }} />
+      {over && <RestDone />}
       {/* the last three seconds beat once each, so the end is felt coming without watching the clock */}
       <span key={over ? 'over' : secs <= 3 ? secs : 'run'} className={['tnum relative inline-block text-xl font-bold', !over && secs <= 3 ? 'rest-beat' : ''].join(' ')}>
         {over ? t('Oddych skončil') : <Roll text={formatClock(secs)} />}
