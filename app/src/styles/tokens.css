@@ -245,6 +245,8 @@ h1 { text-transform: uppercase; }
 .segs > i.on::before { transform: scaleX(1); }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a sheet takes focus on its title when it opens (see BottomSheet); the title is no control, so no ring */
+.sheet h2[tabindex="-1"]:focus-visible { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0s !important; }

@@ -385,7 +385,7 @@ export function ClientDetail() {
           <section aria-labelledby="recent-title">
             <h2 id="recent-title" className="meta slash mb-2">{t('Posledné tréningy')}</h2>
             {recent === undefined ? (
-              <div className="h-28 animate-pulse rounded-lg bg-surface-2" aria-busy="true" aria-label={t('Načítavam tréningy')} />
+              <div className="h-28 animate-pulse rounded-lg bg-surface-2" role="status" aria-busy="true" aria-label={t('Načítavam tréningy')} />
             ) : recent.length === 0 ? (
               <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
             ) : (
@@ -498,7 +498,7 @@ export function ClientDetail() {
       {tab === 'historia' && (
         <TabPanel id="historia">
           {recent === undefined ? (
-            <div className="h-28 animate-pulse rounded-lg bg-surface-2" aria-busy="true" aria-label={t('Načítavam históriu')} />
+            <div className="h-28 animate-pulse rounded-lg bg-surface-2" role="status" aria-busy="true" aria-label={t('Načítavam históriu')} />
           ) : recent.length === 0 ? (
             <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
           ) : (

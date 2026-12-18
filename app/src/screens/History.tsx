@@ -125,7 +125,7 @@ export function History() {
       )}
 
       {items === undefined ? (
-        <div className="flex flex-col gap-3" aria-busy="true" aria-label={t('Načítavam históriu')}>
+        <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label={t('Načítavam históriu')}>
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-28 animate-pulse rounded-lg bg-surface-2" />
           ))}

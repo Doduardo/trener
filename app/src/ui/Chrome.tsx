@@ -248,6 +248,7 @@ export function BottomSheet({
   const ref = useRef<HTMLDialogElement>(null)
   // Every sheet on a screen stays in the page, so each needs its own id for the dialog's name
   const titleId = useId()
+  const titleRef = useRef<HTMLHeadingElement>(null)
   // The dialog's close event fires after the fact. When the parent closed the sheet itself (for example to
   // show another sheet in its place), telling the parent again would undo what it just did.
   const openNow = useRef(open)
@@ -258,7 +259,12 @@ export function BottomSheet({
     if (open) {
       d.classList.remove('closing')
       d.style.transform = ''
-      if (!d.open) d.showModal()
+      if (!d.open) {
+        d.showModal()
+        // showModal puts the focus on the first field or button, which then wears a focus ring and on a phone can
+        // pop the keyboard. Start on the title instead: nothing is marked, and Tab still moves into the form.
+        titleRef.current?.focus({ preventScroll: true })
+      }
       return
     }
     if (!d.open) return
@@ -326,7 +332,7 @@ export function BottomSheet({
         >
           <div className="h-1 w-10 rounded-pill bg-border" />
         </div>
-        <h2 id={titleId} className="mb-3 text-lg font-semibold">
+        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="mb-3 text-lg font-semibold">
           {title}
         </h2>
         {children}

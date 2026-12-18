@@ -333,3 +333,22 @@ test.describe('past midnight', () => {
     await expect(todayLink).toHaveCount(0)
   })
 })
+
+test('a sheet opens with nothing marked: no field or button takes the focus, Tab still goes into the form', async ({ page }) => {
+  const focused = () => page.evaluate(() => { const a = document.activeElement as HTMLElement; return a.tagName + ' ' + (a.textContent ?? '').trim() })
+  await page.goto('/#/clients')
+  await page.getByRole('button', { name: 'Pridať', exact: true }).click()
+  await expect(page.getByLabel('Meno')).toBeVisible()
+  expect(await focused()).toBe('H2 Nový klient')
+  await expect(page.getByLabel('Meno')).not.toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Meno')).toBeFocused()
+  await page.getByLabel('Meno').fill('Fokus Test')
+  await page.getByRole('dialog').getByRole('button', { name: 'Pridať klienta' }).click()
+  await expect(page.getByRole('heading', { name: 'Fokus Test', level: 1 })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Platby' }).click()
+  await page.getByRole('button', { name: 'Pridať platbu' }).click()
+  await expect(page.getByLabel('Suma (€)')).toBeVisible()
+  expect(await focused()).toBe('H2 Nová platba')
+})
