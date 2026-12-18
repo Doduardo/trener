@@ -86,6 +86,7 @@ const part: Part = {
     'Najväčší objem': 'Biggest volume',
     'Tréningov': 'Workouts',
     'Graf vývoja cviku {name}': 'Progress chart of {name}',
+    'Animácia cviku {name}': 'Animation of {name}',
     'S týmto cvikom ešte nie je žiadny dokončený tréning.': 'There is no finished workout with this exercise yet.',
     'K tomuto cviku zatiaľ nie je návod.': 'There is no how-to for this exercise yet.',
     'Trvanie': 'Duration',

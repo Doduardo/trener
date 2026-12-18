@@ -15,7 +15,9 @@ import { lazyDate, t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { EmptyState } from '../ui/Chrome'
 import { LineChart } from '../ui/Charts'
+import { ExerciseSketch } from '../ui/ExerciseSketch'
 import { MuscleIcon } from '../ui/MuscleIcon'
+import { exerciseSketch } from '../ui/sketch/exercises'
 import { Tabs, TabPanel } from '../ui/Tabs'
 
 type Tab = 'summary' | 'history' | 'how'
@@ -52,6 +54,7 @@ export function ExerciseDetail() {
   }
   const f = fieldsOf(exercise.type)
   const pics = exerciseImages(baseName(exercise))
+  const sketch = pics ? null : exerciseSketch(baseName(exercise))
   const guide = exerciseGuide(baseName(exercise))
   const rec = recordsOf(sessions)
   const name = exName(exercise.name)
@@ -97,6 +100,11 @@ export function ExerciseDetail() {
               {pics.map((src) => (
                 <img key={src} src={src} alt="" className="w-full rounded-md bg-white" />
               ))}
+            </div>
+          )}
+          {sketch && (
+            <div className="mb-4 rounded-md bg-surface-2 p-2">
+              <ExerciseSketch sketch={sketch} animate className="block h-64 w-full" label={t('Animácia cviku {name}', { name })} />
             </div>
           )}
           {sessions.length === 0 ? (

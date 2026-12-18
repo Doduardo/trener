@@ -26,13 +26,17 @@ const LOOK: Record<string, Look> = {
 }
 
 import { exerciseImages } from '../data/exerciseImages'
+import { ExerciseSketch } from './ExerciseSketch'
+import { exerciseSketch } from './sketch/exercises'
 
-/** The picture of the exercise when it has one (the start of the movement), else the muscle figure. */
+/** The picture of the exercise when it has one (the start of the movement), else its drawing, else the muscle figure. */
 export function MuscleIcon({ muscle, name, className = 'size-12' }: { muscle: string; name?: string; className?: string }) {
   const pics = exerciseImages(name)
   if (pics) {
     return <img src={pics[0]} alt="" loading="lazy" decoding="async" className={className + ' shrink-0 rounded-md bg-white object-cover'} />
   }
+  const sketch = exerciseSketch(name)
+  if (sketch) return <ExerciseSketch sketch={sketch} className={className + ' shrink-0 rounded-md bg-surface-2'} />
   const look: Look = LOOK[muscle] ?? { view: 'front', lit: [], zoom: 'all' }
   const box = { upper: '0 1 40 42', lower: '0 35 40 37', all: '-6 0 52 72' }[look.zoom]
   const back = look.view === 'back'
