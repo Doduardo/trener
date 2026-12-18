@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-test('when the rest is over the phone beeps and vibrates, and the bar says so', async ({ page }) => {
+test('when the rest is over the phone beeps and vibrates, and the bar says so', { tag: '@safari' }, async ({ page }) => {
   // Count what the app asks the device for: beeps (oscillators) and vibration
   await page.addInitScript(() => {
     const w = window as unknown as { __beeps: number; __vibrations: number[][]; __hasAudio: boolean }

@@ -382,7 +382,8 @@ nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--eas
 @keyframes forge-stamp { 0% { transform: scale(0.2) rotate(-20deg); } 70% { transform: scale(1.12) rotate(4deg); } 100% { transform: none; } }
 /* a figure that rolls like a counter: each digit is a column of 0-9 that slides to its value */
 .roll { white-space: pre; }
-.roll-d { position: relative; display: inline-block; height: 1.1em; line-height: 1.1em; overflow: clip; vertical-align: baseline; }
+/* clip-path, not overflow: a clipped box would sit on its bottom edge instead of the digit's baseline, and the colon would look lower */
+.roll-d { position: relative; display: inline-block; height: 1.1em; line-height: 1.1em; clip-path: inset(0); vertical-align: baseline; }
 .roll-col { position: absolute; inset: 0 0 auto 0; display: flex; flex-direction: column; text-align: center; transition: transform 320ms var(--ease-out); }
 .roll-col > span { height: 1.1em; line-height: 1.1em; }
 /* an exercise whose sets are all ticked: its badge pops in and the tick draws itself */

@@ -10,7 +10,7 @@ const screens: [string, string][] = [
   ['/#/exercises', 'Cviky'],
 ]
 
-test.describe('every main screen opens, has its heading and passes the accessibility scan', () => {
+test.describe('every main screen opens, has its heading and passes the accessibility scan', { tag: '@safari' }, () => {
   for (const [path, heading] of screens) {
     test(path, async ({ page }) => {
       await page.goto(path)
@@ -33,7 +33,7 @@ test('an unknown address goes back home, and the install manifest is served', as
   expect(m.icons.length).toBeGreaterThan(0)
 })
 
-test('after the first visit the app opens with no network', async ({ page, context }) => {
+test('after the first visit the app opens with no network', { tag: '@safari' }, async ({ page, context }) => {
   await page.goto('/#/')
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready

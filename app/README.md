@@ -7,6 +7,7 @@ npm ci
 npm run dev        # development
 npm test           # data-layer tests
 npx playwright test  # end-to-end tests on the production build (npx playwright install chromium once)
+IPHONE_ALL=1 npx playwright test --project=iphone  # the whole set in Safari's engine too; by default the iphone project runs only the tests tagged @safari (npx playwright install webkit once)
 npm run build      # production build in dist/
 ```
 

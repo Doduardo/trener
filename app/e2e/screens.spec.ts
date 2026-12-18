@@ -97,7 +97,7 @@ test('the client list shows the next session and can be ordered; the client page
   await expect(page.getByRole('button', { name: 'Čie rutiny zobraziť: Zora Prvá' })).toBeVisible()
 })
 
-test('History: compact rows that open up, search by exercise, and a month calendar', async ({ page }) => {
+test('History: compact rows that open up, search by exercise, and a month calendar', { tag: '@safari' }, async ({ page }) => {
   await page.goto('/#/profile/import')
   const d = new Date()
   d.setDate(d.getDate() - 2)
@@ -386,7 +386,7 @@ test('archived clients move to their own tab, and come back from it', async ({ p
   await expectAccessible(page)
 })
 
-test('sticky headers stay below the iPhone status bar', async ({ page }) => {
+test('sticky headers stay below the iPhone status bar', { tag: '@safari' }, async ({ page }) => {
   await page.goto('/#/routines/new')
   await page.addStyleTag({ content: ':root { --safe-top: 47px !important }' })
   const top = (sel: string) => page.evaluate((q) => getComputedStyle(document.querySelector(q)!).top, sel)

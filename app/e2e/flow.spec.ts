@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-test('Enter in a set field moves on: weight, reps, then the next set', async ({ page }) => {
+test('Enter in a set field moves on: weight, reps, then the next set', { tag: '@safari' }, async ({ page }) => {
   await page.goto('/#/training')
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()

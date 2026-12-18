@@ -156,13 +156,14 @@ export function SetRow({
   const [popped, setPopped] = useState(false)
   // a swipe past most of the row deletes the set on release, with no tap on the button
   const [armed, setArmed] = useState(false)
-  const drag = useRef<{ x: number; y: number; from: number; active: boolean; width: number } | null>(null)
+  // the drag keeps its own "far enough", so a quick let-go decides by the finger, not by a redraw that has not happened yet
+  const drag = useRef<{ x: number; y: number; from: number; active: boolean; width: number; far: boolean } | null>(null)
   const open = offset <= -SWIPE_OPEN / 2
   const justDragged = useRef(false) // the click the browser sends after a drag must not close the row again
 
   function down(e: React.PointerEvent) {
     if (!onRemove || (e.pointerType === 'mouse' && e.button !== 0)) return
-    drag.current = { x: e.clientX, y: e.clientY, from: offset, active: false, width: (e.currentTarget as HTMLElement).offsetWidth }
+    drag.current = { x: e.clientX, y: e.clientY, from: offset, active: false, width: (e.currentTarget as HTMLElement).offsetWidth, far: false }
   }
   function move(e: React.PointerEvent) {
     const d = drag.current
@@ -178,7 +179,8 @@ export function SetRow({
     const next = Math.max(-d.width, Math.min(0, d.from + dx))
     setOffset(next)
     const far = -next > d.width * SWIPE_DELETE
-    if (far !== armed) {
+    if (far !== d.far) {
+      d.far = far
       setArmed(far)
       if (far) tap()
     }
@@ -190,7 +192,8 @@ export function SetRow({
     justDragged.current = true
     setTimeout(() => (justDragged.current = false), 0)
     setDragging(false)
-    if (armed && onRemove) {
+    setArmed(false)
+    if (d.far && onRemove) {
       setOffset(-d.width) // the row slides out of the way, then folds
       onRemove()
       return

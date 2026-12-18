@@ -49,7 +49,7 @@ async function addRoutine(page: Page, name: string) {
   await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible()
 }
 
-test('F09 F11 F12: add a client, take a payment, make a routine, train, and the credit goes down', async ({ page }) => {
+test('F09 F11 F12: add a client, take a payment, make a routine, train, and the credit goes down', { tag: '@safari' }, async ({ page }) => {
   await addClient(page, 'Anna Test')
   await pay(page, '100')
   await expect(page.getByText('Zostáva 5 tréningov')).toBeVisible()

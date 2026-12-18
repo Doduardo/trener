@@ -39,7 +39,7 @@ test('opening a screen slides in from the right, going back from the left, a tab
   await expect.poll(kind).toBe('page-fade')
 })
 
-test('a sheet can be pulled down by its handle', async ({ page }) => {
+test('a sheet can be pulled down by its handle', { tag: '@safari' }, async ({ page }) => {
   await page.goto('/#/exercises')
   await page.getByRole('button', { name: 'Vlastný' }).click()
   const sheet = page.getByRole('dialog')
@@ -144,7 +144,7 @@ test('a sheet opens with a small settle past its place', async ({ page }) => {
 
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
-  test('tab content does not slide', async ({ page }) => {
+  test('tab content does not slide', { tag: '@safari' }, async ({ page }) => {
     await openClient(page, 'Pokoj Test')
     await recordSlides(page)
     await page.getByRole('tablist', { name: 'Sekcie klienta' }).getByRole('tab', { name: 'Platby' }).click()

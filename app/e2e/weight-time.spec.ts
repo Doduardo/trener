@@ -175,7 +175,7 @@ test('back from replacing an exercise, from finishing, and from adding one: the 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y2)
 })
 
-test('with a sheet open the screen behind it does not scroll', async ({ page, browserName }) => {
+test('with a sheet open the screen behind it does not scroll', { tag: '@safari' }, async ({ page, browserName }) => {
   const details = await workoutWithSix(page)
   await details.nth(4).scrollIntoViewIfNeeded()
   await page.evaluate(() => window.scrollBy(0, 100))

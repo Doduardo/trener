@@ -2,7 +2,7 @@ import { expect, expectAccessible, test } from './fixtures'
 
 const theme = (page: import('@playwright/test').Page) => page.evaluate(() => document.documentElement.dataset.theme ?? '')
 
-test('dark is the default; light can be chosen, says it is saved, sticks after a reload, and passes the scan', async ({ page }) => {
+test('dark is the default; light can be chosen, says it is saved, sticks after a reload, and passes the scan', { tag: '@safari' }, async ({ page }) => {
   await page.goto('/#/profile/settings')
   await expect(page.getByRole('heading', { name: 'Nastavenia', level: 1 })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Tmavý' })).toBeChecked()

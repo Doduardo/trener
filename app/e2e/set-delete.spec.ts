@@ -1,6 +1,6 @@
 import { expect, expectAccessible, test } from './fixtures'
 
-test('a set added in a running workout can be removed: swipe the row, or tap its number', async ({ page }) => {
+test('a set added in a running workout can be removed: swipe the row, or tap its number', { tag: '@safari' }, async ({ page }) => {
   await page.goto('/#/training')
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
