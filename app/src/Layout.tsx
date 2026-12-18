@@ -1,4 +1,6 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { narrow, playGhost, takeGhost } from './lib/pageMotion'
+import type { PageMove } from './lib/pageMotion'
 import { takeFlight } from './lib/flight'
 import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { adjustRest, skipRest } from './data/workouts'
@@ -18,6 +20,23 @@ import { clientName } from './i18n/clientName'
 const paths: Record<Tab, string> = { home: '/', workout: '/training', history: '/history', clients: '/clients', profile: '/profile' }
 
 const TAB_ROOTS = new Set(['/', '/training', '/history', '/clients', '/profile'])
+const TAB_ORDER: Tab[] = ['home', 'workout', 'history', 'clients', 'profile']
+
+/** The class the new screen comes in with, for each way of moving (lib/pageMotion plays the old one out). */
+const ENTER: Record<PageMove, string> = { 'tab-right': 'page-tab-r', 'tab-left': 'page-tab-l', cover: 'page-cover', uncover: 'page-uncover', push: 'page-push', back: 'page-back' }
+
+// the workout itself belongs with Tréning for moving between screens
+const moveTab = (path: string): Tab => (path.startsWith('/workout') ? 'workout' : tabOf(path))
+
+function moveOf(from: string, to: string, pop: boolean): PageMove {
+  const a = TAB_ORDER.indexOf(moveTab(from))
+  const b = TAB_ORDER.indexOf(moveTab(to))
+  if (a !== b) return b > a ? 'tab-right' : 'tab-left'
+  // in the same tab: back up (the back button, or the tab's own button from deeper in it), or deeper
+  const out = pop || TAB_ROOTS.has(to)
+  if (narrow()) return out ? 'uncover' : 'cover'
+  return out ? 'back' : 'push'
+}
 
 function tabOf(pathname: string): Tab {
   if (pathname.startsWith('/history')) return 'history'
@@ -30,15 +49,31 @@ function tabOf(pathname: string): Tab {
 export function Layout() {
   const { pathname } = useLocation()
   const navType = useNavigationType()
-  // how the new screen comes in: a tab switch fades, going deeper slides from the right, going back from the left
-  // decided once per screen, so a later redraw does not restart the animation
-  const seen = useRef({ path: pathname, kind: 'page-fade' })
+  // how the screens change (lib/pageMotion): decided once per screen, so a later redraw does not restart it
+  const screen = useRef<HTMLDivElement>(null)
+  const ghost = useRef<ReturnType<typeof takeGhost>>(null)
+  const seen = useRef<{ path: string; kind: string; at?: { left: number; top: number } }>({ path: pathname, kind: 'page-fade' })
   if (seen.current.path !== pathname) {
     // a workout flying to or from its detail is the animation itself (lib/flight): no slide on top of it
     const flew = takeFlight()
-    seen.current = { path: pathname, kind: flew ? '' : TAB_ROOTS.has(pathname) && navType !== 'POP' ? 'page-fade' : navType === 'POP' ? 'page-back' : 'page-push' }
+    const move = flew ? null : moveOf(seen.current.path, pathname, navType === 'POP')
+    // the old screen is still on the page here, before React swaps it: copy it to play out
+    ghost.current = takeGhost(screen.current, move)
+    seen.current = { path: pathname, kind: move ? ENTER[move] : '', at: ghost.current ?? undefined }
   }
   const kind = seen.current.kind
+  useLayoutEffect(() => {
+    if (ghost.current) playGhost(ghost.current)
+    ghost.current = null
+    // the cover's page colour is only for the slide: once in, the screen is an ordinary one again
+    const el = screen.current
+    if (!el?.classList.contains('page-cover')) return
+    const done = (e: AnimationEvent) => {
+      if (e.target === el && !e.pseudoElement) el.classList.remove('page-cover')
+    }
+    el.addEventListener('animationend', done)
+    return () => el.removeEventListener('animationend', done)
+  }, [pathname])
   const navigate = useNavigate()
   // the admin hears about accounts waiting for approval (a dot on Profil, a line in the profile)
   useEffect(() => {
@@ -119,7 +154,13 @@ export function Layout() {
      <div aria-hidden className="no-print pointer-events-none fixed inset-x-0 top-0 z-20 bg-bg" style={{ height: 'var(--safe-top)' }} />
      <div className="mx-auto flex max-w-[560px] justify-center gap-8 lg:max-w-none lg:px-8 xl:px-10">
       <div className={['w-full max-w-[560px] px-4 lg:max-w-[680px] lg:px-0', inWorkout ? 'pb-52 lg:pb-40' : 'pb-32 lg:pb-12'].join(' ')}>
-      <div key={pathname} className={kind}>
+      <div
+        key={pathname}
+        ref={screen}
+        className={kind}
+        // where the screen sits on the page, so the cover's page colour reaches the screen's edges
+        style={seen.current.at ? ({ '--gx': -seen.current.at.left + 'px', '--gy': -seen.current.at.top + 'px' } as React.CSSProperties) : undefined}
+      >
         <Suspense fallback={null}>
           <Outlet />
         </Suspense>

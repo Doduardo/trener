@@ -23,20 +23,32 @@ test('screens fade in, sheets slide up and a finished set pops', async ({ page }
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'forge-pop'))).toBe(true)
 })
 
-test('opening a screen slides in from the right, going back from the left, a tab only fades', async ({ page }) => {
-  const kind = () => page.evaluate(() => document.querySelector('main')?.parentElement?.className)
+test('opening a screen covers the old one, going back uncovers it, a tab slides in the order of the bar', async ({ page }) => {
+  // the screen itself, not the copy of the old one playing out over or under it
+  const kind = () => page.evaluate(() => [...document.querySelectorAll('main')].find((m) => !m.closest('.page-ghost'))?.parentElement?.className)
+  const ghosts = page.locator('.page-ghost')
   await page.goto('/#/training')
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await expect(ghosts).toHaveCount(0)
   await page.getByRole('link', { name: 'Pridať cvik' }).click()
-  // the workout screen itself came in as page-push, so wait until the new screen is drawn before going back
+  // the new screen slides over a copy of the old one, which goes once the slide is done; then the screen is an ordinary one
+  await expect(ghosts).toHaveCount(1)
+  await expect(ghosts).toHaveAttribute('aria-hidden', 'true')
   await expect(page.getByLabel('Hľadať cvik')).toBeVisible()
-  await expect.poll(kind).toBe('page-push')
+  await expect(ghosts).toHaveCount(0)
+  await expect.poll(kind).toBe('')
   await page.goBack()
   await expect(page).toHaveURL(/#\/workout$/)
-  await expect.poll(kind).toBe('page-back')
+  await expect.poll(kind).toBe('page-uncover')
+  await expect(ghosts).toHaveCount(0)
+  // Profil is right of Tréning in the bar: it comes from the right; Prehľad, left of it, from the left
   await page.getByRole('button', { name: 'Profil' }).click()
-  await expect.poll(kind).toBe('page-fade')
+  await expect.poll(kind).toBe('page-tab-r')
+  await page.getByRole('button', { name: 'Prehľad' }).click()
+  await expect.poll(kind).toBe('page-tab-l')
+  // nothing slid sideways out of the page: a phone would zoom out to show it
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => innerWidth))
 })
 
 test('a sheet can be pulled down by its handle', { tag: '@safari' }, async ({ page }) => {

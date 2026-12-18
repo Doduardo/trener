@@ -275,6 +275,23 @@ h1 { text-transform: uppercase; }
 .page-push { animation: forge-push var(--dur-4) var(--ease-page); }
 .page-back { animation: forge-back var(--dur-3) var(--ease-page); }
 .page-fade { animation: forge-fade var(--dur-2) ease-out; }
+/* a screen sliding in from beside the page must not widen it (a phone would zoom out); clip, unlike hidden, keeps sticky headers */
+.app-shell { overflow-x: clip; }
+/* a tab switch: a short slide in the order of the tabs, cross-fading with the old screen (lib/pageMotion) */
+.page-tab-r { animation: forge-tab-r 320ms var(--ease-page); }
+.page-tab-l { animation: forge-tab-l 320ms var(--ease-page); }
+@keyframes forge-tab-r { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes forge-tab-l { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+/* going deeper on a phone: the whole new screen slides in over the old one, with the page colour to the screen's edges */
+.page-cover { position: relative; z-index: 1; animation: forge-cover 380ms var(--ease-page); }
+.page-cover::before { content: ''; position: absolute; z-index: -1; left: var(--gx, -1rem); top: var(--gy, 0); width: 100vw; height: 100vh; background: var(--bg); box-shadow: -12px 0 24px rgb(0 0 0 / 0.35); animation: forge-cover-shadow 380ms ease-in forwards; }
+@keyframes forge-cover { from { transform: translateX(calc(100vw - var(--side-w))); } to { transform: none; } }
+@keyframes forge-cover-shadow { to { box-shadow: -12px 0 24px rgb(0 0 0 / 0); } }
+/* going back: the screen below comes back from where the cover left it */
+.page-uncover { animation: forge-uncover 340ms var(--ease-page); }
+@keyframes forge-uncover { from { transform: translateX(calc((100vw - var(--side-w)) * -0.3)); } to { transform: none; } }
+/* the copy of the old screen: frozen as it was, nothing in it plays again */
+.page-ghost *, .page-ghost *::before, .page-ghost *::after { animation: none !important; transition: none !important; }
 /* the second shadow is the sheet's own colour below its bottom edge, so the settle never shows the page under it */
 .sheet { overscroll-behavior: contain; box-shadow: var(--shadow-pop), 0 24px 0 var(--surface); }
 .sheet[open] { animation: forge-sheet var(--dur-sheet) cubic-bezier(0.3, 0.9, 0.4, 1); }
@@ -424,7 +441,7 @@ nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--eas
 .set-nudge { animation: forge-nudge 600ms ease-in-out 3; }
 @keyframes forge-nudge { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); color: var(--accent-text); } }
 @media (prefers-reduced-motion: reduce) {
-  .page-push, .page-back, .page-fade, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .rest-beat, .rest-done, .rest-done path, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .cal-pick, .chart-pick, .set-nudge, .ex-done, .ex-done path, .row-new, .row-new-lit::after, .save-ok, .save-ok path, .name-flip, .splash path, .splash-word, .splash-out, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card, .pr-stamp { animation: none !important; }
+  .page-push, .page-back, .page-fade, .page-tab-r, .page-tab-l, .page-cover, .page-cover::before, .page-uncover, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .rest-beat, .rest-done, .rest-done path, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .cal-pick, .chart-pick, .set-nudge, .ex-done, .ex-done path, .row-new, .row-new-lit::after, .save-ok, .save-ok path, .name-flip, .splash path, .splash-word, .splash-out, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card, .pr-stamp { animation: none !important; }
   .tab-slide { transition: none !important; }
   .splash path { fill-opacity: 1; stroke-opacity: 0; }
   /* still say where to go on, without the blinking */
