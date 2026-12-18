@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronUp, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
-import { useEffect, useId, useRef } from 'react'
+import { Check, ChevronDown, ChevronUp, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
@@ -191,17 +191,36 @@ export function EmptyState({ icon, text, action }: { icon: ReactNode; text: stri
 }
 
 /** Short message that screen readers announce politely. Parent decides when to clear it. An action (for example "undo") is a button beside it. */
-export function Toast({ message, action }: { message: string | null; action?: { label: string; onClick: () => void } }) {
+/**
+ * A short note above the tab bar. `done` adds a tick, for a confirmation ("Uložené"). When the message goes, the note
+ * slides away instead of vanishing, so it keeps the last text while it leaves.
+ */
+export function Toast({ message, action, done = false }: { message: string | null; action?: { label: string; onClick: () => void }; done?: boolean }) {
+  const [last, setLast] = useState<{ message: string; done: boolean } | null>(null)
+  if (message && (last?.message !== message || last.done !== done)) setLast({ message, done })
+  const leaving = !message && last != null
+  const shown = message ? { message, done } : last
   return (
     <div
       role="status"
       className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-4"
-      style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 80px)' }}
+      // just above the tab bar, and above the workout strip or rest bar when one is there
+      style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + var(--rest-h, 0px) + 12px)' }}
     >
-      {message && (
-        <p className="glass rise-in flex items-center gap-4 rounded-pill py-2.5 pl-5 pr-2 text-sm font-medium text-text">
-          <span>{message}</span>
-          {action && (
+      {shown && (
+        <p
+          className={['glass toast-note flex items-center gap-2.5 rounded-pill py-2 text-sm font-medium text-text', leaving ? 'toast-out' : 'rise-in', shown.done ? 'pl-2' : 'pl-4', action && !leaving ? 'pr-2' : 'pr-4'].join(' ')}
+          onAnimationEnd={(e) => {
+            if (leaving && e.target === e.currentTarget) setLast(null)
+          }}
+        >
+          {shown.done && (
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent" aria-hidden>
+              <Check className="size-4" strokeWidth={3} />
+            </span>
+          )}
+          <span className="py-0.5">{shown.message}</span>
+          {action && !leaving && (
             <button type="button" onClick={action.onClick} className="pointer-events-auto -my-2 min-h-11 shrink-0 rounded-pill px-3 font-bold uppercase tracking-wide text-accent-text underline-offset-2 active:underline">
               {action.label}
             </button>

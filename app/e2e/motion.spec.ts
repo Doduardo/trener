@@ -153,3 +153,24 @@ test.describe('with reduced motion', () => {
     expect(await slides(page)).toEqual([])
   })
 })
+
+test('"Uložené" sits just above the tab bar with a tick, then slides away', async ({ page }) => {
+  await page.goto('/#/profile/settings')
+  await page.getByRole('radio', { name: 'Oranžová' }).click()
+  const note = page.getByRole('status').filter({ hasText: 'Uložené' }).locator('p')
+  await expect(note).toBeVisible()
+  await expect(note.locator('svg')).toHaveCount(1) // the tick
+  await page.waitForTimeout(300)
+  const [box, bar] = [await note.boundingBox(), await page.getByRole('navigation', { name: 'Hlavná navigácia' }).boundingBox()]
+  expect(bar!.y - (box!.y + box!.height)).toBeGreaterThanOrEqual(4)
+  expect(bar!.y - (box!.y + box!.height)).toBeLessThanOrEqual(20)
+  expect(Math.abs(box!.x + box!.width / 2 - (bar!.x + bar!.width / 2))).toBeLessThanOrEqual(2) // centred over the bar
+  // note every class the note wears until it goes: its 180 ms way out is too short to catch by looking
+  await page.evaluate(() => {
+    const w = window as unknown as { worn: string[] }
+    w.worn = []
+    new MutationObserver((list) => list.forEach((m) => w.worn.push((m.target as Element).className))).observe(document.body, { subtree: true, attributeFilter: ['class'] })
+  })
+  await expect(note).toHaveCount(0, { timeout: 4000 })
+  expect((await page.evaluate(() => (window as unknown as { worn: string[] }).worn)).some((c) => String(c).includes('toast-out'))).toBe(true)
+})

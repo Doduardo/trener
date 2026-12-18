@@ -607,7 +607,7 @@ export function ClientDetail() {
         </div>
       </BottomSheet>
 
-      <Toast message={toast} />
+      <Toast message={toast} done />
     </main>
   )
 }

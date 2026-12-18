@@ -194,7 +194,7 @@ export function Home() {
           setTimeout(() => setToast(null), 3000)
         }}
       />
-      <Toast message={toast} />
+      <Toast message={toast} done />
     </main>
   )
 }

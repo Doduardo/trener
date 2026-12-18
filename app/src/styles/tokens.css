@@ -289,6 +289,8 @@ h1 { text-transform: uppercase; }
 .set-enter { animation: forge-enter 160ms var(--ease-out); }
 .rest-in { animation: forge-rest-in 200ms var(--ease-out); }
 .rest-out { animation: forge-rest-out 140ms var(--ease-in) forwards; }
+/* a note leaving: the same slide down and fade as the rest bar; with reduced motion it still ends (0.01 ms), so it goes */
+.toast-out { animation: forge-rest-out 180ms var(--ease-in) forwards; }
 .tick { animation: forge-tick var(--dur-1) var(--ease-out); }
 nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--ease-out); }
 /* The tab bar's pill glides to the open tab like a drop of liquid glass: it stretches while it travels (more over a
@@ -313,6 +315,8 @@ nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--eas
     backdrop-filter: blur(24px) saturate(1.5);
   }
 }
+/* a note is read in a glance: nearly solid, so the page under it never mixes into its words */
+.glass.toast-note { background: color-mix(in srgb, var(--bg) 92%, transparent); }
 .tab-scrim {
   height: calc(var(--tabbar-h) + var(--safe-bottom) + var(--rest-h, 0px) + 36px);
   background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 85%, transparent) 45%, transparent 100%);

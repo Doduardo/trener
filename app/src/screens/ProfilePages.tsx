@@ -283,7 +283,7 @@ export function ProfileSettings() {
         </div>
       </section>
       <RestPushField />
-      <Toast message={savedAt ? t('Uložené') : null} />
+      <Toast message={savedAt ? t('Uložené') : null} done />
     </SubPage>
   )
 }

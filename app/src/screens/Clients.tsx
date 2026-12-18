@@ -228,7 +228,7 @@ export function Clients() {
       )}
 
       <ScheduleSheet open={scheduleFor != null} onClose={() => setScheduleFor(null)} clientId={scheduleFor ?? undefined} onDone={say} />
-      <Toast message={toast} />
+      <Toast message={toast} done />
 
       <BottomSheet open={adding} onClose={() => setAdding(false)} title={t('Nový klient')}>
         {adding && (
