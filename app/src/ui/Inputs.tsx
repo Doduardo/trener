@@ -1,5 +1,6 @@
 import { AlertCircle } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { stretch, useHops } from './glide'
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
 
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
@@ -176,8 +177,35 @@ type SegProps<T extends string> = {
 }
 
 export function SegmentedControl<T extends string>({ label, value, options, onChange }: SegProps<T>) {
+  const box = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ x: number; w: number } | null>(null)
+  const { hops, moved } = useHops(options.findIndex((o) => o.value === value))
+  // the background under the chosen option is one piece that glides between them, like the tab bar's pill; options
+  // differ in width, so it is placed from the chosen button, again whenever the control changes size
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const place = () => {
+      const b = el.querySelector<HTMLElement>('[aria-checked="true"]')
+      if (b && b.offsetWidth > 0) setPos({ x: b.offsetLeft, w: b.offsetWidth })
+    }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [value])
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md bg-surface-2 p-1">
+    <div ref={box} role="radiogroup" aria-label={label} className="relative inline-flex rounded-md bg-surface-2 p-1">
+      {pos && (
+        <span
+          aria-hidden
+          data-indicator
+          className={['pointer-events-none absolute inset-y-1 left-0', moved ? 'glide' : ''].join(' ')}
+          style={{ transform: `translateX(${pos.x}px)`, width: pos.w }}
+        >
+          <span key={value} className={['block h-full w-full rounded-sm bg-surface shadow-card', hops > 0 ? 'tab-liquid' : ''].join(' ')} style={stretch(hops, 0.1)} />
+        </span>
+      )}
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -190,8 +218,10 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
             title={o.short != null ? o.label : undefined}
             onClick={() => onChange(o.value)}
             className={[
-              'min-h-11 rounded-sm px-3 text-sm font-medium transition',
-              on ? 'bg-surface text-text shadow-card' : 'text-muted',
+              'relative min-h-11 rounded-sm px-3 text-sm font-medium transition-colors',
+              on ? 'text-text' : 'text-muted',
+              // until the gliding background is placed, the chosen option carries its own
+              on && !pos ? 'bg-surface shadow-card' : '',
             ].join(' ')}
           >
             {o.short ?? o.label}

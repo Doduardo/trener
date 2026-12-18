@@ -293,6 +293,8 @@ export function BottomSheet({
     const d = ref.current
     if (d) d.style.setProperty('--drag', dy > 0 ? 'translateY(' + dy + 'px)' : 'none')
     if (d) d.style.transform = dy > 0 ? 'translateY(' + dy + 'px)' : ''
+    // the handle stretches a little as the sheet is pulled, and springs back on release
+    if (d) d.style.setProperty('--pull', String(Math.min(Math.max(dy, 0), 120) / 120))
   }
   return (
     <dialog
@@ -330,7 +332,7 @@ export function BottomSheet({
             pull(0)
           }}
         >
-          <div className="h-1 w-10 rounded-pill bg-border" />
+          <div className="sheet-handle h-1 rounded-pill bg-border" />
         </div>
         <h2 id={titleId} ref={titleRef} tabIndex={-1} className="mb-3 text-lg font-semibold">
           {title}

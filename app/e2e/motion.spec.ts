@@ -79,3 +79,77 @@ test('a finished set lights its row and fills its segment, a new set comes in, a
   await expect(rows).toHaveCount(2)
   await expect(page.locator('.set-enter')).toHaveCount(1)
 })
+
+/** The indicator's box against the box of the element it should sit under, once it has settled. */
+async function settledUnder(page: import('@playwright/test').Page, indicator: import('@playwright/test').Locator, target: import('@playwright/test').Locator) {
+  await expect.poll(async () => {
+    const [a, b] = [await indicator.boundingBox(), await target.boundingBox()]
+    return a && b ? Math.round(Math.abs(a.x - b.x) + Math.abs(a.width - b.width)) : 99
+  }, { timeout: 3000 }).toBeLessThanOrEqual(2)
+}
+
+/** Note every animation a tab panel starts: a 200 ms slide can be over before a check could look at it. */
+async function recordSlides(page: import('@playwright/test').Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { slid: string[] }
+    w.slid = []
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (...args: Parameters<typeof animate>) {
+      if (this.getAttribute('role') === 'tabpanel') w.slid.push(this.id)
+      return animate.apply(this, args)
+    }
+  })
+}
+const slides = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { slid: string[] }).slid)
+
+async function openClient(page: import('@playwright/test').Page, name: string) {
+  await page.goto('/#/clients')
+  await page.getByRole('button', { name: 'Pridať', exact: true }).click()
+  await page.getByLabel('Meno').fill(name)
+  await page.getByRole('dialog').getByRole('button', { name: 'Pridať klienta' }).click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+}
+
+test('switch: the selected background glides under the chosen option, and follows a resize', async ({ page }) => {
+  await page.goto('/#/profile/settings')
+  const group = page.getByRole('radiogroup', { name: 'Vzhľad aplikácie' })
+  const pill = group.locator('[data-indicator]')
+  await settledUnder(page, pill, group.getByRole('radio', { name: 'Tmavý' }))
+  expect(await pill.evaluate((el) => el.getAnimations().length)).toBe(0) // in place at once on first paint
+  await group.getByRole('radio', { name: 'Podľa telefónu' }).click()
+  expect(await pill.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0) // it travels
+  await settledUnder(page, pill, group.getByRole('radio', { name: 'Podľa telefónu' }))
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await settledUnder(page, pill, group.getByRole('radio', { name: 'Podľa telefónu' }))
+})
+
+test('tabs: the underline glides to the chosen tab and the content slides in', async ({ page }) => {
+  await openClient(page, 'Klzák Test')
+  const list = page.getByRole('tablist', { name: 'Sekcie klienta' })
+  const line = list.locator('[data-indicator]')
+  await settledUnder(page, line, list.getByRole('tab', { selected: true }))
+  expect(await page.getByRole('tabpanel').evaluate((el) => el.getAnimations().length)).toBe(0) // no slide on first load
+  await recordSlides(page)
+  await list.getByRole('tab', { name: 'Platby' }).click()
+  await expect.poll(() => slides(page)).toEqual(['panel-platby'])
+  await settledUnder(page, line, list.getByRole('tab', { name: 'Platby' }))
+})
+
+test('a sheet opens with a small settle past its place', async ({ page }) => {
+  await page.goto('/#/clients')
+  await page.getByRole('button', { name: 'Pridať', exact: true }).click()
+  const frames = await page.getByRole('dialog').evaluate((el) => el.getAnimations().flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().map((k) => String(k.transform))))
+  expect(frames.some((f) => f.includes('-6px'))).toBe(true)
+})
+
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+  test('tab content does not slide', async ({ page }) => {
+    await openClient(page, 'Pokoj Test')
+    await recordSlides(page)
+    await page.getByRole('tablist', { name: 'Sekcie klienta' }).getByRole('tab', { name: 'Platby' }).click()
+    await expect(page.getByRole('tab', { name: 'Platby' })).toHaveAttribute('aria-selected', 'true')
+    await page.waitForTimeout(300)
+    expect(await slides(page)).toEqual([])
+  })
+})
