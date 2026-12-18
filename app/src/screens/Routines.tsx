@@ -1,4 +1,4 @@
-import { ChevronLeft, ClipboardList, FolderPlus, MoreHorizontal, Plus } from 'lucide-react'
+import { ChevronLeft, FolderPlus, MoreHorizontal, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -15,6 +15,7 @@ import { Field } from '../ui/Inputs'
 import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
+import { SketchPose } from '../ui/ExerciseSketch'
 
 type Sheet =
   | { kind: 'routine'; id: string }
@@ -206,7 +207,7 @@ export function Routines() {
         <p className="text-muted">{t('Načítavam…')}</p>
       ) : data.routines.length === 0 && data.folders.length === 0 ? (
         <EmptyState
-          icon={<ClipboardList className="size-10" />}
+          icon={<SketchPose pose="crouch" />}
           text={t('Zatiaľ nemáš žiadnu rutinu. Rutina je hotový plán cvikov a sérií, ktorý spustíš jedným ťuknutím.')}
           action={<Button onClick={() => navigate('/routines/new')}>{t('Vytvoriť rutinu')}</Button>}
         />

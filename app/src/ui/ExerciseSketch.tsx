@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { figureSvg, framePose, sample, type Sketch } from './sketch/figure'
+import { POSES, type PoseName } from './sketch/exercises'
 
 // colours of the figure, from the theme so it follows light and dark
 const COLORS = {
@@ -43,4 +44,18 @@ export function ExerciseSketch({ sketch, animate = false, className = '', label 
       dangerouslySetInnerHTML={{ __html: still }}
     />
   )
+}
+
+// on an empty card the figure stands alone, so it is a little stronger than beside the moving one
+const POSE_COLORS = {
+  ...COLORS,
+  '--sk-body': 'color-mix(in srgb, var(--text-muted) 62%, var(--surface))',
+  '--sk-far': 'color-mix(in srgb, var(--text-muted) 34%, var(--surface))',
+} as CSSProperties
+
+/** The drawn figure standing still in one pose, without lit muscles: for empty screens. */
+export function SketchPose({ pose, className = 'h-24 w-[4.5rem]' }: { pose: PoseName; className?: string }) {
+  const p = POSES[pose]
+  const svg = useMemo(() => figureSvg(p.sketch.build(framePose(p.sketch, p.frame)), []), [p])
+  return <svg viewBox={p.view} className={className} style={POSE_COLORS} aria-hidden focusable="false" dangerouslySetInnerHTML={{ __html: svg }} />
 }

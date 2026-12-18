@@ -11,6 +11,7 @@ const part: Part = {
     cvik: ['exercise', 'exercises'],
     týždeň: ['week', 'weeks'],
     rekord: ['record', 'records'],
+    opakovanie: ['rep', 'reps'],
     'séria, ktorá nie je odškrtnutá, sa neuloží': ['set that is not ticked will not be saved', 'sets that are not ticked will not be saved'],
     zmena: ['change', 'changes'],
     meno: ['name', 'names'],

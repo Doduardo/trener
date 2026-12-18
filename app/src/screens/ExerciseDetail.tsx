@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, Lightbulb } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getCurrentClient, toDisplay } from '../data/core'
 import { db } from '../data/db'
@@ -14,8 +14,9 @@ import { fmtDate, fmtSet, fmtSetTime, fmtVolume } from '../lib/format'
 import { lazyDate, t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { EmptyState } from '../ui/Chrome'
+import { CountUp } from '../ui/CountUp'
 import { LineChart } from '../ui/Charts'
-import { ExerciseSketch } from '../ui/ExerciseSketch'
+import { ExerciseSketch, SketchPose } from '../ui/ExerciseSketch'
 import { MuscleIcon } from '../ui/MuscleIcon'
 import { exerciseSketch } from '../ui/sketch/exercises'
 import { Tabs, TabPanel } from '../ui/Tabs'
@@ -24,12 +25,41 @@ type Tab = 'summary' | 'history' | 'how'
 
 const shortDate = lazyDate({ day: 'numeric', month: 'numeric' })
 
-function Record({ label, value }: { label: string; value: string }) {
+/** A record tile; its figure runs up from zero the first time the exercise is opened. */
+function Record({ label, value, format, run }: { label: string; value: number; format: (v: number) => string; run: boolean }) {
   return (
     <div className="rounded-md bg-surface-2 p-3">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="tnum font-heading text-xl font-semibold">{value}</dd>
+      <dd className="tnum font-heading text-xl font-semibold">
+        <CountUp to={value} format={format} run={run} />
+      </dd>
     </div>
+  )
+}
+
+/** Exercises already opened since the app started: their records and chart no longer move in. */
+const seen = new Set<string>()
+
+/** The shape of the screen while it loads, so nothing jumps when the content comes. */
+function DetailSkeleton() {
+  return (
+    <main className="pt-2" role="status" aria-busy="true" aria-label={t('Načítavam cvik')}>
+      <div className="size-11" />
+      <div className="mb-4 flex items-center gap-3">
+        <div className="size-14 animate-pulse rounded-md bg-surface-2" />
+        <div className="flex flex-1 flex-col gap-2">
+          <div className="h-6 w-3/5 animate-pulse rounded-sm bg-surface-2" />
+          <div className="h-4 w-2/5 animate-pulse rounded-sm bg-surface-2" />
+        </div>
+      </div>
+      <div className="mb-4 h-11 animate-pulse rounded-md bg-surface-2" />
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-[72px] animate-pulse rounded-md bg-surface-2" />
+        ))}
+      </div>
+      <div className="h-40 animate-pulse rounded-lg bg-surface-2" />
+    </main>
   )
 }
 
@@ -43,8 +73,13 @@ export function ExerciseDetail() {
   const exercise = useLiveQuery(() => (id ? db.exercises.get(id) : undefined), [id])
   const clientId = useLiveQuery(async () => params.get('client') ?? (await getCurrentClient()).id, [params])
   const sessions = useLiveQuery(async () => (id && clientId ? exerciseSessions(clientId, id) : undefined), [id, clientId])
+  const [firstView] = useState(() => !seen.has(id ?? ''))
+  const loaded = sessions !== undefined
+  useEffect(() => {
+    if (loaded && id) seen.add(id)
+  }, [loaded, id])
 
-  if (exercise === undefined || sessions === undefined) return <main className="pt-4" aria-busy />
+  if (exercise === undefined || sessions === undefined) return <DetailSkeleton />
   if (!exercise) {
     return (
       <main className="pt-4">
@@ -58,6 +93,8 @@ export function ExerciseDetail() {
   const guide = exerciseGuide(baseName(exercise))
   const rec = recordsOf(sessions)
   const name = exName(exercise.name)
+  const kg = (v: number) => fmtVolume(v, unit)
+  const whole = (v: number) => String(Math.round(v))
   // weight and time: the chart follows the weight, once a weight was ever written, otherwise the time
   const metric = f.duration && !(f.weight && sessions.some((s) => (s.point.topWeightKg ?? 0) > 0)) ? 'duration' : f.weight ? 'weight' : 'reps'
   const values = sessions.map((s) => (metric === 'duration' ? s.point.bestDurationS : metric === 'weight' ? s.point.topWeightKg : s.point.topReps))
@@ -108,17 +145,17 @@ export function ExerciseDetail() {
             </div>
           )}
           {sessions.length === 0 ? (
-            <p className="rounded-md bg-surface-2 p-4 text-sm text-muted">{t('S týmto cvikom ešte nie je žiadny dokončený tréning.')}</p>
+            <EmptyState icon={<SketchPose pose="stand" />} text={t('S týmto cvikom ešte nie je žiadny dokončený tréning. Rekordy a graf sa ukážu po prvom.')} />
           ) : (
             <>
               <h2 className="meta slash mb-2">{t('Rekordy')}</h2>
               <dl className="mb-4 grid grid-cols-2 gap-2">
-                {f.weight && rec.bestWeightKg != null && <Record label={t('Najvyššia váha')} value={fmtVolume(rec.bestWeightKg, unit)} />}
-                {f.weight && rec.bestE1rmKg != null && <Record label={t('Odhad 1RM')} value={fmtVolume(rec.bestE1rmKg, unit)} />}
-                {f.reps && rec.bestReps != null && <Record label={t('Najviac opakovaní')} value={String(rec.bestReps)} />}
-                {f.duration && rec.bestDurationS != null && <Record label={t('Najdlhší čas')} value={fmtSetTime(rec.bestDurationS)} />}
-                {f.weight && rec.bestVolumeKg != null && <Record label={t('Najväčší objem')} value={fmtVolume(rec.bestVolumeKg, unit)} />}
-                <Record label={t('Tréningov')} value={String(sessions.length)} />
+                {f.weight && rec.bestWeightKg != null && <Record label={t('Najvyššia váha')} value={rec.bestWeightKg} format={kg} run={firstView} />}
+                {f.weight && rec.bestE1rmKg != null && <Record label={t('Odhad 1RM')} value={rec.bestE1rmKg} format={kg} run={firstView} />}
+                {f.reps && rec.bestReps != null && <Record label={t('Najviac opakovaní')} value={rec.bestReps} format={whole} run={firstView} />}
+                {f.duration && rec.bestDurationS != null && <Record label={t('Najdlhší čas')} value={rec.bestDurationS} format={(v) => fmtSetTime(Math.round(v))} run={firstView} />}
+                {f.weight && rec.bestVolumeKg != null && <Record label={t('Najväčší objem')} value={rec.bestVolumeKg} format={kg} run={firstView} />}
+                <Record label={t('Tréningov')} value={sessions.length} format={whole} run={firstView} />
               </dl>
               <h2 className="meta slash mb-2">{t('Vývoj')}</h2>
               <div className="rounded-lg bg-surface p-4">
@@ -127,6 +164,7 @@ export function ExerciseDetail() {
                   format={(v) => (metric === 'weight' ? toDisplay(v, unit) : metric === 'duration' ? fmtSetTime(v) : String(v))}
                   formatDate={(ms) => shortDate.format(ms)}
                   label={t('Graf vývoja cviku {name}', { name })}
+                  animate={firstView}
                 />
               </div>
             </>
@@ -137,7 +175,7 @@ export function ExerciseDetail() {
       {tab === 'history' && (
         <TabPanel id="history">
           {sessions.length === 0 ? (
-            <p className="rounded-md bg-surface-2 p-4 text-sm text-muted">{t('S týmto cvikom ešte nie je žiadny dokončený tréning.')}</p>
+            <EmptyState icon={<SketchPose pose="crouch" />} text={t('S týmto cvikom ešte nie je žiadny dokončený tréning.')} />
           ) : (
             <ol className="flex flex-col gap-3">
               {[...sessions].reverse().map((s) => (

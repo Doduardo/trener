@@ -335,8 +335,22 @@ nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--eas
 .set-row::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent-soft); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out); }
 .set-row[data-done='true']::before { transform: scaleY(1); }
 .set-row[data-done='true']::after { opacity: 0.6; }
+/* a ticked set: the tick draws itself, the row's tint starts full and settles */
+.check-draw path { stroke-dasharray: 24; animation: forge-check 240ms 60ms var(--ease-out) both; }
+@keyframes forge-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.set-row.row-flash::after { animation: forge-row-flash 700ms var(--ease-out); }
+@keyframes forge-row-flash { from { opacity: 1; } to { opacity: 0.6; } }
+/* a progress line draws itself from left to right (pathLength 1), its points appear as it reaches them */
+.chart-draw { stroke-dasharray: 1; animation: forge-draw 900ms linear both; }
+@keyframes forge-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.chart-dot { transform-box: fill-box; transform-origin: center; animation: forge-dot 220ms var(--ease-out) both; }
+@keyframes forge-dot { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+/* a new record after a workout: the card rises, its trophy is stamped in */
+.pr-card { animation: forge-rise var(--dur-3) var(--ease-out) both; }
+.pr-stamp { animation: forge-stamp 420ms 160ms var(--ease-out) both; }
+@keyframes forge-stamp { 0% { transform: scale(0.2) rotate(-20deg); } 70% { transform: scale(1.12) rotate(4deg); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .page-push, .page-back, .page-fade, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid { animation: none !important; }
+  .page-push, .page-back, .page-fade, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card, .pr-stamp { animation: none !important; }
   .tab-slide { transition: none !important; }
   .set-row::before, .set-row::after, .segs > i::before, .glide, .tab-slide, .sheet-handle { transition: none !important; }
 }

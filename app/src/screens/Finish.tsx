@@ -1,10 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Trophy } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { db } from '../data/db'
 import { filledUnticked, finishWorkout, saveWorkoutText, tickFilledSets, volumeOf, WorkoutError } from '../data/workouts'
-import { useActiveWorkout, useCredit, useUnit } from '../hooks'
-import { fmtDuration, fmtMoney, fmtSessions, fmtVolume, plural, suggestedTitle } from '../lib/format'
+import { useActiveWorkoutWithHistory, useCredit, useUnit } from '../hooks'
+import { fmtDuration, fmtMoney, fmtSessions, fmtSet, fmtVolume, plural, suggestedTitle } from '../lib/format'
+import { fieldsOf } from '../data/exercises'
+import { exName } from '../i18n/exercises'
 import { Button } from '../ui/Button'
 import { Field, TextArea } from '../ui/Inputs'
 import { t } from '../i18n'
@@ -21,7 +24,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 /** S08: name the workout and save it. Sets that are not ticked are dropped, and the screen says so. */
 export function Finish() {
   const navigate = useNavigate()
-  const active = useActiveWorkout()
+  const active = useActiveWorkoutWithHistory()
   const unit = useUnit()
   // what was typed is kept on the workout itself (see saveWorkoutText); until then the name is the routine's, or a time of day
   const [typedTitle, setTypedTitle] = useState<string | null>(null)
@@ -49,6 +52,13 @@ export function Finish() {
   const filled = filledUnticked(active).length
   const exerciseCount = new Set(done.map((s) => s.workout_exercise_id)).size
   const durationMs = Date.now() - active.workout.started_at
+  // the sets of this workout that beat everything done before, one per exercise
+  const records = active.exercises.flatMap((ae) => {
+    const set = ae.sets.find((s) => s.id === ae.prSetId)
+    if (!set) return []
+    const f = fieldsOf(ae.exercise.type)
+    return [{ id: set.id, name: exName(ae.exercise.name), value: fmtSet(set, unit, f) + (f.weight && set.weight_kg != null ? ' ' + unit : !f.duration && set.reps != null ? ' ' + plural(set.reps, 'opakovanie', 'opakovania', 'opakovaní') : '') }]
+  })
 
   async function save() {
     if (!active || busy) return
@@ -78,6 +88,24 @@ export function Finish() {
         <Stat label={t('Objem')} value={fmtVolume(volumeOf(done), unit)} />
         <Stat label={t('Trvanie')} value={fmtDuration(durationMs)} />
       </dl>
+
+      {records.length > 0 && (
+        <section aria-label={t('Nové rekordy')} className="mb-4 flex flex-col gap-2">
+          {records.map((r, i) => (
+            <div key={r.id} className="pr-card flex items-center gap-3 rounded-lg border border-pr/40 bg-pr-soft p-3" style={{ animationDelay: i * 120 + 'ms' }}>
+              <span className="pr-stamp flex size-11 shrink-0 items-center justify-center rounded-full bg-pr text-pr-soft" style={{ animationDelay: 160 + i * 120 + 'ms' }}>
+                <Trophy className="size-6" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="font-heading text-lg font-bold uppercase leading-6 tracking-wide text-pr">{t('Nový rekord')}</p>
+                <p className="text-sm">
+                  {r.name} · <span className="tnum font-semibold text-pr">{r.value}</span>
+                </p>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       {dropped > 0 && done.length > 0 && (
         <p className="mb-4 rounded-md bg-warning-soft p-3 text-sm text-warning">

@@ -13,9 +13,11 @@ interface LineProps {
   formatDate: (ms: number) => string
   /** Spoken summary, since a picture has no text for a screen reader. */
   label: string
+  /** Draw the line in from the left, its points appearing as it reaches them (the first view of a screen). */
+  animate?: boolean
 }
 
-export function LineChart({ points, format, formatDate, label }: LineProps) {
+export function LineChart({ points, format, formatDate, label, animate = false }: LineProps) {
   if (points.length === 0) return null
   const values = points.map((p) => p.value)
   const lo = Math.min(...values)
@@ -39,9 +41,22 @@ export function LineChart({ points, format, formatDate, label }: LineProps) {
           {format(lo)}
         </text>
       )}
-      {points.length > 1 && <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+      {points.length > 1 && (
+        <path d={path} pathLength={1} className={animate ? 'chart-draw' : undefined} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      )}
       {points.map((p) => (
-        <circle key={p.at + ':' + p.value} cx={x(p.at)} cy={y(p.value)} r="3.5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="1.5" />
+        <circle
+          key={p.at + ':' + p.value}
+          cx={x(p.at)}
+          cy={y(p.value)}
+          r="3.5"
+          fill="var(--accent)"
+          stroke="var(--surface)"
+          strokeWidth="1.5"
+          className={animate ? 'chart-dot' : undefined}
+          // the line runs at an even pace from left to right (900 ms): a point shows up when it gets there
+          style={animate ? { animationDelay: Math.round(((x(p.at) - PAD.l) / iw) * 900) + 'ms' } : undefined}
+        />
       ))}
       <text x={PAD.l} y={H - 5} textAnchor="start" fontSize="10" fill="var(--text-muted)">
         {formatDate(t0)}

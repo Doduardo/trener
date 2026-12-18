@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Dumbbell, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
 import { baseName } from '../data/starterNames'
 import type { ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -21,6 +21,7 @@ import { ElapsedClock, ExerciseCard, RpePicker, SetRow, SetTypePicker, Tick } fr
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
+import { SketchPose } from '../ui/ExerciseSketch'
 
 /** The field to mark, and how many times finishing the set has failed (each failure shakes the field once). */
 type Invalid = Record<string, { field: 'weight' | 'reps' | 'time'; n: number }>
@@ -374,7 +375,7 @@ export function WorkoutScreen() {
 
       {exercises.length === 0 ? (
         <EmptyState
-          icon={<Dumbbell className="size-10" />}
+          icon={<SketchPose pose="stand" />}
           text={t('Tréning je prázdny. Pridaj prvý cvik.')}
           action={
             <Link to="/exercises" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-4 font-semibold text-on-accent">

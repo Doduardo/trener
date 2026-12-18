@@ -1,6 +1,6 @@
 import { useDay } from '../lib/day'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, History as HistoryIcon, List, Search } from 'lucide-react'
+import { CalendarDays, List, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { foldName, listClients } from '../data/clients'
@@ -17,6 +17,7 @@ import { WorkoutList } from '../ui/WorkoutList'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
+import { SketchPose } from '../ui/ExerciseSketch'
 
 const PAGE = 50
 /** Searching and the calendar look at far more than one page. */
@@ -136,7 +137,7 @@ export function History() {
         </p>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={<HistoryIcon className="size-10" />}
+          icon={<SketchPose pose="jump" />}
           text={
             filter === ALL
               ? t('Zatiaľ tu nie je žiadny tréning. Prvý sa zobrazí po uložení.')

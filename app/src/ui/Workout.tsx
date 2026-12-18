@@ -213,7 +213,7 @@ export function SetRow({
       style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'none' : 'transform 0.18s ease-out', touchAction: onRemove ? 'pan-y' : undefined }}
       data-done={done}
       data-set-id={setId}
-      className={['set-row relative isolate grid min-h-[52px] items-center gap-2 rounded-none px-2', gridCols(usesWeight, !!time)].join(' ')}
+      className={['set-row relative isolate grid min-h-[52px] items-center gap-2 rounded-none px-2', done && popped ? 'row-flash' : '', gridCols(usesWeight, !!time)].join(' ')}
     >
       <button
         type="button"
@@ -300,7 +300,7 @@ export function SetRow({
           done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted',
         ].join(' ')}
       >
-        <Check key={String(done)} className={['size-5', done && popped ? 'pop-in' : ''].join(' ')} aria-hidden />
+        <Check key={String(done)} className={['size-5', done && popped ? 'pop-in check-draw' : ''].join(' ')} aria-hidden />
       </button>
       {usesWeight && time && previous && (
         <span className="tnum col-span-full -mt-1 mb-1 pl-9 text-xs text-faint">{t('Minule {previous}', { previous })}</span>
@@ -468,6 +468,29 @@ export function ElapsedClock({ startedAt }: { startedAt: number }) {
  */
 const REST_OVER_SHOWN_MS = 3000 // "Oddych skončil" stays this long, then the bar goes away by itself
 
+/** What is left of the rest as a ring that empties clockwise, beside the clock: readable from the corner of the eye. */
+function RestRing({ ratio }: { ratio: number }) {
+  const r = 13
+  const c = 2 * Math.PI * r
+  return (
+    <svg viewBox="0 0 32 32" className="relative -ml-2 mr-1 size-8 shrink-0 -rotate-90" aria-hidden>
+      <circle cx="16" cy="16" r={r} fill="none" stroke="var(--surface-2)" strokeWidth="3.5" />
+      <circle
+        cx="16"
+        cy="16"
+        r={r}
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={c * (1 - ratio)}
+        className="transition-[stroke-dashoffset] duration-[250ms] ease-linear motion-reduce:transition-none"
+      />
+    </svg>
+  )
+}
+
 export function RestTimerBar({
   endsAt,
   onAdd,
@@ -503,6 +526,7 @@ export function RestTimerBar({
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent transition-opacity duration-[120ms] ease-out" style={{ opacity: over ? 1 : 0 }} />
       {/* what is left of the rest: a thin line that shortens towards the right */}
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent transition-transform duration-[250ms] ease-linear" style={{ transform: 'scaleX(' + ratio + ')' }} />
+      {!over && <RestRing ratio={ratio} />}
       <span className="tnum relative text-xl font-bold">{over ? t('Oddych skončil') : formatClock(Math.ceil(left))}</span>
       <span className="flex-1" />
       <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>

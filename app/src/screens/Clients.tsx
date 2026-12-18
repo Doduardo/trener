@@ -1,6 +1,6 @@
 import { useDay } from '../lib/day'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarPlus, Plus, Search, Users } from 'lucide-react'
+import { CalendarPlus, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -19,6 +19,7 @@ import { TabPanel, Tabs } from '../ui/Tabs'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
+import { SketchPose } from '../ui/ExerciseSketch'
 
 type Sort = 'attention' | 'name' | 'recent'
 const SORTS: { value: Sort; label: string }[] = [
@@ -149,7 +150,7 @@ export function Clients() {
 
       {rows && others.length === 0 && (
         <EmptyState
-          icon={<Users className="size-10" />}
+          icon={<SketchPose pose="hang" />}
           text={t('Zatiaľ nemáš žiadneho klienta. Pridaj prvého, nastav mu cenu tréningu a zapisuj mu platby.')}
           action={<Button onClick={() => setAdding(true)}>{t('Pridať klienta')}</Button>}
         />
