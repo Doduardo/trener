@@ -58,7 +58,7 @@ export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?:
     }
   }
   return (
-    <section aria-labelledby="week-title" className="mb-8">
+    <section aria-labelledby="week-title" className="mt-8">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 id="week-title" className="meta slash">
           {t('Tento týždeň')}

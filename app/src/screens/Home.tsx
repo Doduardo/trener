@@ -18,7 +18,7 @@ import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
 
-/** S01: the coach's first look. Who trains today and what is coming, who needs attention, the latest workouts. */
+/** S01: the coach's first look. Today first (who trains and what is coming), then the week, who needs attention, the latest workouts. */
 export function Home() {
   const coach = useIsCoach()
   const active = useActiveWorkout()
@@ -48,8 +48,6 @@ export function Home() {
           {starter.error}
         </p>
       )}
-
-      {week && <WeekCard week={week.week} who={coach ? clientName(week.client) : undefined} client={week.client} unit={unit} />}
 
       {today && (
         <section aria-labelledby="plan-title">
@@ -123,6 +121,8 @@ export function Home() {
           )}
         </section>
       )}
+
+      {week && <WeekCard week={week.week} who={coach ? clientName(week.client) : undefined} client={week.client} unit={unit} />}
 
       {overview && overview.attention.length > 0 && (
         <section className="mt-8" aria-labelledby="attention-title">

@@ -414,12 +414,23 @@ nav button[aria-current='page'] .tab-icon { animation: forge-pop 140ms var(--eas
 @keyframes forge-fill { to { fill-opacity: 1; stroke-opacity: 0; } }
 @keyframes forge-word { from { opacity: 0; letter-spacing: 0.4em; } to { opacity: 1; letter-spacing: 0.12em; } }
 @keyframes forge-splash-out { to { opacity: 0; transform: scale(0.94); } }
+/* the chosen day in the month: one mark glides from day to day; it pops in when nothing was chosen before */
+.cal-pick { transition: transform 340ms cubic-bezier(0.3, 1.2, 0.45, 1); animation: forge-pick-in 220ms var(--ease-out); }
+/* scale, not transform: the transform holds where the mark sits */
+@keyframes forge-pick-in { from { scale: 0.7; opacity: 0.3; } to { scale: 1; opacity: 1; } }
+/* the point a finger picks on a progress chart */
+.chart-pick { animation: forge-enter 140ms var(--ease-out); }
+/* the rest is over: the tick of the set to do next blinks, a ring in the accent colour, three times */
+.set-nudge { animation: forge-nudge 600ms ease-in-out 3; }
+@keyframes forge-nudge { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); color: var(--accent-text); } }
 @media (prefers-reduced-motion: reduce) {
-  .page-push, .page-back, .page-fade, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .rest-beat, .rest-done, .rest-done path, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .ex-done, .ex-done path, .row-new, .row-new-lit::after, .save-ok, .save-ok path, .name-flip, .splash path, .splash-word, .splash-out, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card, .pr-stamp { animation: none !important; }
+  .page-push, .page-back, .page-fade, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .rest-beat, .rest-done, .rest-done path, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .cal-pick, .chart-pick, .set-nudge, .ex-done, .ex-done path, .row-new, .row-new-lit::after, .save-ok, .save-ok path, .name-flip, .splash path, .splash-word, .splash-out, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card, .pr-stamp { animation: none !important; }
   .tab-slide { transition: none !important; }
   .splash path { fill-opacity: 1; stroke-opacity: 0; }
+  /* still say where to go on, without the blinking */
+  .set-nudge { box-shadow: 0 0 0 2px var(--accent); }
   .splash-out { opacity: 0; }
-  .roll-col, .swipe-bin svg, .set-row::before, .set-row::after, .segs > i::before, .glide, .tab-slide, .sheet-handle { transition: none !important; }
+  .cal-pick, .roll-col, .swipe-bin svg, .set-row::before, .set-row::after, .segs > i::before, .glide, .tab-slide, .sheet-handle { transition: none !important; }
 }
 
 /* Loader: the two blocks of the F slide in one after the other, hold, and fade, in a loop. Flat, no glow. */

@@ -165,6 +165,7 @@ export function ExerciseDetail() {
                   formatDate={(ms) => shortDate.format(ms)}
                   label={t('Graf vývoja cviku {name}', { name })}
                   animate={firstView}
+                  unit={metric === 'weight' ? unit : undefined}
                 />
               </div>
             </>

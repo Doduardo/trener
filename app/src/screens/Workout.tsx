@@ -42,6 +42,8 @@ function displayNumbers(sets: WorkoutSet[]): number[] {
   return sets.map((s) => (s.set_type === 'warm_up' ? ++warm : ++work))
 }
 
+const NUDGE_MS = 1800 // how long the next set's tick blinks after a rest
+
 function SetLine({
   set,
   index,
@@ -55,6 +57,7 @@ function SetLine({
   onMenu,
   onRemove,
   leaving,
+  nudge,
 }: {
   set: WorkoutSet
   index: number
@@ -70,6 +73,8 @@ function SetLine({
   onRemove: (set: WorkoutSet) => void
   /** The set is folding away before it is removed. */
   leaving: boolean
+  /** The rest just ended and this is the set to do next. */
+  nudge: boolean
 }) {
   const f = fieldsOf(ae.exercise.type)
   const previous = ae.previous[index]
@@ -107,6 +112,7 @@ function SetLine({
       invalidTick={invalid[set.id]?.n}
       enter={enter}
       leaving={leaving}
+      nudge={nudge && !set.completed}
       done={set.completed}
       pr={set.completed && ae.prSetId === set.id}
       setId={set.id}
@@ -258,6 +264,27 @@ export function WorkoutScreen() {
   useEffect(() => {
     if (setIds) known.current = new Set(setIds)
   })
+
+  // When the rest runs out, the tick button of the set to do next blinks for a moment: that is where to go on
+  const [nudge, setNudge] = useState<string | null>(null)
+  const restEnds = active?.workout.rest_ends_at ?? null
+  const nextSet = active ? (active.exercises.flatMap((e) => e.sets).find((s) => !s.completed)?.id ?? null) : null
+  const nextRef = useRef(nextSet)
+  useEffect(() => {
+    nextRef.current = nextSet
+  })
+  useEffect(() => {
+    if (restEnds == null) return
+    const ms = restEnds - Date.now()
+    if (ms <= 0) return
+    const id = setTimeout(() => setNudge(nextRef.current), ms)
+    return () => clearTimeout(id)
+  }, [restEnds])
+  useEffect(() => {
+    if (nudge == null) return
+    const id = setTimeout(() => setNudge(null), NUDGE_MS)
+    return () => clearTimeout(id)
+  }, [nudge])
 
   // Coming back from the detail of an exercise: the card it was opened from goes back to where it was on the screen
   const loaded = active != null
@@ -460,6 +487,7 @@ export function WorkoutScreen() {
                   onMenu={(s, position) => setSheet({ kind: 'set', setId: s.id, position, exercise: exName(ae.exercise.name) })}
                   onRemove={(s) => void deleteSet(s)}
                   leaving={leaving.has(set.id)}
+                  nudge={nudge === set.id}
                 />
               ))}
             </ExerciseCard>

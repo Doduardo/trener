@@ -90,6 +90,7 @@ function Progress({ p, unit }: { p: ExerciseProgress; unit: Unit }) {
           points={p.sessions.map((s, i) => ({ at: s.at, value: p.values[i] }))}
           format={(v) => (p.metric === 'weight' ? w1(v, unit) : p.metric === 'duration' ? fmtSetTime(v) : String(v))}
           formatDate={(ms) => shortDate.format(ms)}
+          unit={p.metric === 'weight' ? unit : undefined}
           label={t('Graf: {name}, od {from} do {to} za {n} {workouts}', { name: exName(p.exercise.name), from: metricText(p, p.first, unit), to: metricText(p, p.last, unit), n, workouts: plural(n, 'tréning', 'tréningy', 'tréningov') })}
         />
       </div>

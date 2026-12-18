@@ -39,6 +39,7 @@ export function MonthCalendar({
   const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
   const lead = weekdayOfDay(first) - 1
   const cells: (number | null)[] = [...Array<null>(lead).fill(null), ...Array.from({ length }, (_, i) => first + i)]
+  const pick = selected != null ? cells.indexOf(selected) : -1
   // Another month slides in from the side it comes from; a month seen for the first time fills its training days in
   // week by week.
   const index = year * 12 + month
@@ -71,22 +72,36 @@ export function MonthCalendar({
         )}
       </div>
       <div className="overflow-hidden">
-      <div key={index} className={['grid grid-cols-7 gap-1 text-center', slide].join(' ')}>
+      <div key={index} className={slide}>
+      <div className="grid grid-cols-7 gap-1 text-center">
         {weekdayShort().map((d) => (
           <span key={d} className="pb-1 text-xs text-muted" aria-hidden>
             {d}
           </span>
         ))}
+      </div>
+      <div className="relative grid grid-cols-7 gap-1 text-center">
+        {pick >= 0 && selected != null && (
+          // the chosen day: one mark that glides from the day chosen before, carrying the number with it
+          <span
+            aria-hidden
+            className="cal-pick pointer-events-none absolute left-0 top-0 z-10 flex h-11 flex-col items-center justify-center rounded-md bg-accent text-sm text-on-accent"
+            style={{ width: 'calc((100% - 1.5rem) / 7)', transform: `translate(calc(${pick % 7} * (100% + 0.25rem)), ${Math.floor(pick / 7) * 3}rem)` }}
+          >
+            <span className={selected === today ? 'font-bold' : undefined}>{new Date(selected * 86_400_000).getUTCDate()}</span>
+            <span className="mt-0.5 size-1.5 rounded-full bg-on-accent" />
+          </span>
+        )}
         {cells.map((day, i) => {
           if (day == null) return <span key={'x' + i} />
           const n = counts.get(day) ?? 0
           const label = dayFmt.format(day * 86_400_000)
-          const base = ['relative flex h-11 flex-col items-center justify-center rounded-md text-sm', day === today ? 'font-bold ring-1 ring-accent' : '', selected === day ? 'bg-accent text-on-accent' : n > 0 ? 'bg-accent-soft text-accent-text' : 'text-text', n > 0 && filling ? 'cal-day' : ''].join(' ')
+          const base = ['relative flex h-11 flex-col items-center justify-center rounded-md text-sm', day === today ? 'font-bold ring-1 ring-accent' : '', n > 0 ? 'bg-accent-soft text-accent-text' : 'text-text', n > 0 && filling ? 'cal-day' : ''].join(' ')
           const delay = n > 0 && filling ? { animationDelay: 80 + Math.floor(i / 7) * 90 + 'ms' } : undefined
           const content = (
             <>
               <span aria-hidden>{new Date(day * 86_400_000).getUTCDate()}</span>
-              {n > 0 && <span aria-hidden className={['mt-0.5 size-1.5 rounded-full', selected === day ? 'bg-on-accent' : 'bg-accent'].join(' ')} />}
+              {n > 0 && <span aria-hidden className="mt-0.5 size-1.5 rounded-full bg-accent" />}
             </>
           )
           const name = label + (n > 0 ? ': ' + n + ' ' + plural(n, 'tréning', 'tréningy', 'tréningov') : '')
@@ -100,6 +115,7 @@ export function MonthCalendar({
             </span>
           )
         })}
+      </div>
       </div>
       </div>
     </section>

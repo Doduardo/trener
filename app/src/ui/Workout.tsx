@@ -105,6 +105,8 @@ type SetRowProps = {
   enter?: boolean
   /** The row is being removed: it folds away, so the rows below slide up instead of jumping. */
   leaving?: boolean
+  /** The rest just ended and this is the set to do next: its tick button blinks a few times. */
+  nudge?: boolean
   done: boolean
   pr?: boolean
   onToggle: () => void
@@ -137,6 +139,7 @@ export function SetRow({
   invalidTick,
   enter,
   leaving,
+  nudge,
   done,
   pr,
   onToggle,
@@ -320,6 +323,7 @@ export function SetRow({
         className={[
           'flex size-11 items-center justify-center rounded-md transition active:scale-90',
           done && popped ? 'flash-ok' : '',
+          nudge && !done ? 'set-nudge' : '',
           done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted',
         ].join(' ')}
       >
