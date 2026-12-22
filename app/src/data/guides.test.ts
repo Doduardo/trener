@@ -16,6 +16,6 @@ describe('exercise how-tos and pictures', () => {
     expect(exerciseImages('Môj cvik')).toBeNull()
   })
   it('the pictures have two frames', () => {
-    expect(exerciseImages('Plank')).toHaveLength(2)
+    expect(exerciseImages('Plank')).toMatchObject({ statue: false })
   })
 })

@@ -242,12 +242,12 @@ test('exercise menu: reorder, replace, superset, note; and the name list follows
 test('an exercise opens its detail: pictures, records and history, and how to do it', async ({ page }) => {
   await startWith(page, /Drep s činkou/, 'drep s činkou')
   const card = page.locator('section').filter({ hasText: 'Drep s činkou' }).first()
-  const thumb = card.locator('img[src*="Barbell_Squat-0.webp"]')
+  const thumb = card.locator('img[src*="statue-Barbell_Squat-thumb.webp"]')
   await expect(thumb).toBeVisible()
   await expect.poll(() => thumb.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
   await card.getByRole('button', { name: /^Detail cviku, Drep s činkou/ }).click()
   await expect(page.getByRole('heading', { name: 'Drep s činkou', level: 1 })).toBeVisible()
-  await expect(page.locator('main img[src*="Barbell_Squat-1.webp"]')).toBeVisible()
+  await expect(page.locator('main img[src*="statue-Barbell_Squat-1.webp"]')).toBeVisible()
   await expect(page.getByText('S týmto cvikom ešte nie je žiadny dokončený tréning.')).toBeVisible()
 
   await page.getByRole('tab', { name: 'História' }).click()

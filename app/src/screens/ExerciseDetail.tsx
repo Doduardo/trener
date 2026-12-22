@@ -16,6 +16,7 @@ import { exName } from '../i18n/exercises'
 import { EmptyState } from '../ui/Chrome'
 import { CountUp } from '../ui/CountUp'
 import { LineChart } from '../ui/Charts'
+import { ExercisePictures } from '../ui/ExercisePictures'
 import { ExerciseSketch, SketchPose } from '../ui/ExerciseSketch'
 import { MuscleIcon } from '../ui/MuscleIcon'
 import { exerciseSketch } from '../ui/sketch/exercises'
@@ -132,13 +133,7 @@ export function ExerciseDetail() {
 
       {tab === 'summary' && (
         <TabPanel id="summary">
-          {pics && (
-            <div className="mb-4 grid grid-cols-2 gap-2">
-              {pics.map((src) => (
-                <img key={src} src={src} alt="" className="w-full rounded-md bg-white" />
-              ))}
-            </div>
-          )}
+          {pics && <ExercisePictures pics={pics} moving />}
           {sketch && (
             <div className="mb-4 rounded-md bg-surface-2 p-2">
               <ExerciseSketch sketch={sketch} animate className="block h-64 w-full" label={t('Animácia cviku {name}', { name })} />
@@ -202,13 +197,7 @@ export function ExerciseDetail() {
         <TabPanel id="how">
           {guide ? (
             <>
-              {pics && (
-                <div className="mb-4 grid grid-cols-2 gap-2">
-                  {pics.map((src) => (
-                    <img key={src} src={src} alt="" className="w-full rounded-md bg-white" />
-                  ))}
-                </div>
-              )}
+              {pics && <ExercisePictures pics={pics} />}
               <ol className="flex list-decimal flex-col gap-3 pl-5">
                 {guide.steps.map((step) => (
                   <li key={step} className="pl-1">{step}</li>

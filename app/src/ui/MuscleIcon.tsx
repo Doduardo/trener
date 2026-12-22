@@ -10,7 +10,7 @@ import { exerciseSketch } from './sketch/exercises'
 export function MuscleIcon({ muscle, name, className = 'size-12' }: { muscle: string; name?: string; className?: string }) {
   const pics = exerciseImages(name)
   if (pics) {
-    return <img src={pics[0]} alt="" loading="lazy" decoding="async" className={className + ' shrink-0 rounded-md bg-white object-cover'} />
+    return <img src={pics.thumb} alt="" loading="lazy" decoding="async" className={className + ' shrink-0 rounded-md bg-white object-cover'} />
   }
   const sketch = exerciseSketch(name)
   if (sketch) return <ExerciseSketch sketch={sketch} className={className + ' shrink-0 rounded-md bg-surface-2'} />

@@ -85,10 +85,23 @@ const BY_NAME: Record<string, string> = {
   'Veslovací trenažér': 'Rowing_Stationary',
 }
 
-/** The two pictures of an exercise (start, end) by the name it is stored under, or null when it has none. */
-export function exerciseImages(name: string | undefined): [string, string] | null {
+/** Exercises already shown as our own marble statue (generated, 600 × 800, both poses from one camera) instead of a photo. */
+const STATUES = new Set(['Barbell_Squat', 'Barbell_Bench_Press_-_Medium_Grip'])
+
+export interface ExercisePics {
+  /** The start and the end of the movement. */
+  frames: [string, string]
+  /** The picture for a small square. */
+  thumb: string
+  statue: boolean
+}
+
+/** The pictures of an exercise by the name it is stored under, or null when it has none. */
+export function exerciseImages(name: string | undefined): ExercisePics | null {
   const id = name ? BY_NAME[name] : undefined
   if (!id) return null
-  const base = import.meta.env.BASE_URL + 'exercises/' + id
-  return [base + '-0.webp', base + '-1.webp']
+  const statue = STATUES.has(id)
+  // a statue has a name of its own: phones keep a picture they once loaded, so the old name would show the old photo
+  const base = import.meta.env.BASE_URL + 'exercises/' + (statue ? 'statue-' : '') + id
+  return { frames: [base + '-0.webp', base + '-1.webp'], thumb: base + (statue ? '-thumb.webp' : '-0.webp'), statue }
 }
