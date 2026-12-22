@@ -196,6 +196,8 @@ html {
 .item-title { font-family: var(--font-heading); font-size: var(--type-item); line-height: 24px; font-weight: 600; letter-spacing: 0.02em; }
 /* the name of a workout or a routine in a list: what the eye looks for first */
 .workout-name { font-family: var(--font-heading); font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: 0.02em; color: var(--accent-text); overflow-wrap: anywhere; }
+/* the pair of helmets is wider than its square */
+.lucide-helmets { overflow: visible; }
 /* running text with numbers (dates, counts): figures aligned */
 .nums { font-variant-numeric: tabular-nums; }
 /* figures one works with: sets, timers, tables */

@@ -1,5 +1,5 @@
 import { Check, ChevronDown, ChevronUp, Lock } from 'lucide-react'
-import { Bust, Busts, Halter, Scroll, Temple } from './icons'
+import { Helmet, Helmets, Halter, Scroll, Temple } from './icons'
 import { FlipName } from './Roll'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
@@ -14,8 +14,8 @@ export const tabs: { id: Tab; label: string; Icon: typeof Scroll }[] = [
   { id: 'home', label: 'Prehľad', Icon: Temple },
   { id: 'workout', label: 'Tréning', Icon: Halter },
   { id: 'history', label: 'História', Icon: Scroll },
-  { id: 'clients', label: 'Klienti', Icon: Busts },
-  { id: 'profile', label: 'Profil', Icon: Bust },
+  { id: 'clients', label: 'Klienti', Icon: Helmets },
+  { id: 'profile', label: 'Profil', Icon: Helmet },
 ]
 
 /** The tabs this account sees: a client-less account has no Klienti. */

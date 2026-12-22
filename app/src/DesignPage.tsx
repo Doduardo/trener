@@ -1,4 +1,4 @@
-import { Busts } from './ui/icons'
+import { Helmets } from './ui/icons'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './ui/Button'
@@ -166,7 +166,7 @@ export function DesignPage() {
       </Section>
 
       <Section title="Prázdny stav">
-        <EmptyState icon={<Busts className="size-10" />} text="Pridaj prvého klienta a sleduj jeho tréningy." action={<Button>Pridať klienta</Button>} />
+        <EmptyState icon={<Helmets className="size-10" />} text="Pridaj prvého klienta a sleduj jeho tréningy." action={<Button>Pridať klienta</Button>} />
       </Section>
 
       <Button variant="secondary" onClick={() => setSheet(true)}>Otvoriť výber RPE</Button>

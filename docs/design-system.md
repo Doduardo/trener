@@ -46,7 +46,7 @@ Cinzel for the logo, screen titles, section titles (`.meta.slash`) and workout n
 - **Workout and routine names** in lists: `.workout-name` (Cinzel 20 px, accent text) comes first, then whose and when, then the figures, both muted (`ui/WorkoutLines`). Names wrap to two lines; a long client name is cut before the date is.
 - **Empty screens:** `ui/Niche` puts one marble statue in a dark arch (`niche-*.webp`, 400 px high, kept offline).
 - **Drawn statues:** the moving athlete (`src/ui/sketch`), the muscle map (`src/ui/muscleMap.ts`) and the small pictures share `--marble*`, `--bronze` and `--niche`, the same in both themes. Untrained muscles are marble, trained ones turn terracotta. Exercises stand in the dark niche (`bg-niche`), like the statue photos.
-- **Icons:** the main sections use our own set in `src/ui/icons.tsx` (temple, dumbbell, scroll, busts); tools stay Lucide. `.lucide` gives both straight ends and sharp corners.
+- **Icons:** the main sections use our own set in `src/ui/icons.tsx` (temple, dumbbell, scroll, crested Spartan helmets); tools stay Lucide. `.lucide` gives both straight ends and sharp corners.
 - **Logo:** `app/brand/` has the sigma mark and the wordmark (its E is a Greek sigma, SOKRATΣS; plain text stays SOKRATES) as SVG for dark and light grounds and in one colour, drawn from the Cinzel outlines (SIL Open Font License). App icons come from `app/public/icon.svg` with `npx pwa-assets-generator`.
 
 ## Words

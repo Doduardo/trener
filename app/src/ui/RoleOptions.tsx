@@ -1,10 +1,10 @@
-import { Bust, Busts } from './icons'
+import { Helmet, Helmets } from './icons'
 import type { Role } from '../lib/role'
 import { t } from '../i18n'
 
-const options: { value: Role; title: string; text: string; Icon: typeof Bust }[] = [
-  { value: 'coach', title: 'Som tréner', text: 'Spravujem klientov, ich plány, tréningy a platby. Svoje tréningy si môžem zapisovať tiež.', Icon: Busts },
-  { value: 'self', title: 'Trénujem sám', text: 'Zapisujem si len svoje tréningy a sledujem svoj progres.', Icon: Bust },
+const options: { value: Role; title: string; text: string; Icon: typeof Helmet }[] = [
+  { value: 'coach', title: 'Som tréner', text: 'Spravujem klientov, ich plány, tréningy a platby. Svoje tréningy si môžem zapisovať tiež.', Icon: Helmets },
+  { value: 'self', title: 'Trénujem sám', text: 'Zapisujem si len svoje tréningy a sledujem svoj progres.', Icon: Helmet },
 ]
 
 /** Two big choices for what the account is used for. */

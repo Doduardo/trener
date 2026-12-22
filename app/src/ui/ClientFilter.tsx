@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Search } from 'lucide-react'
-import { Busts } from './icons'
+import { Helmets } from './icons'
 import { useState } from 'react'
 import { foldName, setCurrentClient } from '../data/clients'
 import type { Client } from '../data/types'
@@ -74,7 +74,7 @@ export function ClientFilter({ clients, value, onChange, label }: { clients: Cli
         className="mb-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-md bg-surface-2 px-4 text-left transition duration-150 active:scale-[0.99]"
       >
         <span className="flex min-w-0 items-center gap-3">
-          <Busts className="size-5 shrink-0 text-muted" aria-hidden />
+          <Helmets className="size-5 shrink-0 text-muted" aria-hidden />
           <span className="truncate text-base font-semibold">{current.name}</span>
         </span>
         <ChevronDown className="size-5 shrink-0 text-muted" aria-hidden />
