@@ -6,7 +6,6 @@ import { clientName } from '../i18n/clientName'
 
 /** One planned workout as a row: when, what, and for a coach whose. Today's and later ones look the same. */
 export function PlannedRow({ when, time, name, client, note, done, to, onClick }: { when: string; time?: string | null; name: string; client?: Client; note?: string; done?: boolean; to?: string; onClick?: () => void }) {
-  const sub = [client && (client.is_self ? clientName(client) + t(' (tvoj tréning)') : client.name), note].filter(Boolean).join(' · ')
   const body = (
     <>
       <span className="nums w-[76px] shrink-0 text-sm font-semibold">
@@ -14,8 +13,14 @@ export function PlannedRow({ when, time, name, client, note, done, to, onClick }
         {time && <span className="block font-normal text-muted">{time}</span>}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="item-title block break-words">{name}</span>
-        {sub && <span className="block break-words text-sm text-muted">{sub}</span>}
+        <span className="workout-name block">{name}</span>
+        {(client || note) && (
+          <span className="block break-words text-sm text-muted">
+            {client && <span className="font-semibold text-text">{clientName(client)}</span>}
+            {client && note && ' · '}
+            {note}
+          </span>
+        )}
       </span>
       {done ? <Check className="size-5 shrink-0 text-success" aria-label={t('Dnes už odtrénované')} /> : <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />}
     </>

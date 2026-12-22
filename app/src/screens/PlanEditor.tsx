@@ -216,12 +216,12 @@ export function PlanEditor() {
                   const weekday = d + 1
                   const list = here(week, weekday)
                   return (
-                    <li key={weekday}>
+                    <li key={weekday} className="group">
                       <button
                         type="button"
                         onClick={() => setCell({ week, weekday })}
                         aria-label={weekdayLong()[d] + t(', týždeň ') + week + (list.length ? ': ' + list.map((i) => routineName.get(i.routine_id) ?? '?').join(', ') : t(': voľno')) + t('. Upraviť.')}
-                        className="flex min-h-11 w-full items-center gap-3 border-t border-border py-1 text-left"
+                        className="flex min-h-11 w-full items-center gap-3 border-t border-border py-1 group-first:border-t-0 text-left"
                       >
                         <span className="w-7 shrink-0 text-sm font-semibold text-muted" aria-hidden>{label}</span>
                         <span className="flex min-w-0 flex-1 flex-wrap gap-1" aria-hidden>

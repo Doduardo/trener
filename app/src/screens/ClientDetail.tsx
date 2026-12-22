@@ -331,11 +331,11 @@ export function ClientDetail() {
               <h2 id="next-title" className="meta slash mb-2">{t('Ďalší tréning')}</h2>
               {next === undefined ? null : next ? (
                 <Link to={'/routines/' + next.routine_id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 py-3">
-                  <span className="w-20 shrink-0 text-sm font-semibold text-accent-text">
+                  <span className="w-20 shrink-0 text-sm font-semibold">
                     {dayLabel(next.day, today)}
                     {next.time && <span className="block text-sm font-normal text-muted">{next.time}</span>}
                   </span>
-                  <span className="item-title min-w-0 break-words">{next.routine_name}</span>
+                  <span className="workout-name min-w-0">{next.routine_name}</span>
                 </Link>
               ) : (
                 <p className="py-2 text-muted">{t('Nič naplánované.')}</p>
@@ -414,12 +414,12 @@ export function ClientDetail() {
             ) : recent.length === 0 ? (
               <p className="py-2 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
             ) : (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col">
                 {recent.slice(0, 3).map((it) => (
                   <WorkoutCard key={it.workout.id} item={it} unit={unit} />
                 ))}
                 {stats && stats.workouts > 3 && (
-                  <Button variant="secondary" onClick={() => setTab('historia')}>{t('Všetky tréningy ({workouts})', { workouts: stats.workouts })}</Button>
+                  <Button variant="secondary" className="mt-2" onClick={() => setTab('historia')}>{t('Všetky tréningy ({workouts})', { workouts: stats.workouts })}</Button>
                 )}
               </div>
             )}
@@ -433,7 +433,7 @@ export function ClientDetail() {
             <div className="mb-2 flex items-center justify-between gap-3">
               <h2 id="sched-title" className="meta slash">{t('Naplánované tréningy')}</h2>
               {!client.archived && (
-                <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-text">
+                <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-accent-text">
                   <CalendarPlus className="size-4" aria-hidden />{' '}{t('Naplánovať tréning')}</button>
               )}
             </div>
@@ -448,11 +448,11 @@ export function ClientDetail() {
                       className="flex min-h-14 w-full items-center gap-3 py-3 text-left"
                       onClick={() => setScheduling({ editing: { planId: x.plan_id, clientId: id, routineId: x.routine_id, date: new Date(x.day * 86_400_000).toISOString().slice(0, 10), time: x.time ?? '' } })}
                     >
-                      <span className="w-24 shrink-0 text-sm font-semibold text-accent-text">
+                      <span className="w-20 shrink-0 text-sm font-semibold">
                         {weekdayShort()[weekdayOfDay(x.day) - 1]} {fmtDayMonth(x.day)}
                         {x.time && <span className="block text-sm font-normal text-muted">{x.time}</span>}
                       </span>
-                      <span className="item-title min-w-0 truncate">{x.routine_name}</span>
+                      <span className="workout-name min-w-0">{x.routine_name}</span>
                     </button>
                   </li>
                 ))}
@@ -469,8 +469,8 @@ export function ClientDetail() {
                 {routines?.routines.map((r) => (
                   <li key={r.routine.id}>
                     <Link to={'/routines/' + r.routine.id} className="block min-h-14 py-3">
-                      <span className="item-title block break-words">{r.routine.name}</span>
-                      <span className="block text-sm text-muted">
+                      <span className="workout-name block">{r.routine.name}</span>
+                      <span className="line-clamp-2 break-words text-sm text-muted">
                         {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
                         {r.exerciseNames.length > 0 && ' · ' + r.exerciseNames.slice(0, 3).map(exName).join(', ') + (r.exerciseCount > 3 ? ', …' : '')}
                       </span>

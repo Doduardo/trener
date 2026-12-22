@@ -74,7 +74,7 @@ test('the Workout tab lists every routine in one list, opening one shows it firs
   await page.goto('/#/training')
   const list = page.getByRole('list', { name: 'Všetky rutiny' })
   await expect(list.getByRole('link')).toHaveCount(2) // no folders to open: everything is there
-  await expect(list.getByRole('link', { name: /Klient Domovský.*Plán A/ })).toBeVisible()
+  await expect(list.getByRole('link', { name: /Plán A.*Klient Domovský/ })).toBeVisible()
   await list.getByRole('link', { name: /Plán A/ }).click()
 
   // tapping a routine shows it, it does not start

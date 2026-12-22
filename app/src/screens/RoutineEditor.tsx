@@ -261,9 +261,13 @@ export function RoutineEditor() {
           const f = fieldsOf(x.exercise.type)
           return (
             <article key={x.key} className="rounded-lg bg-surface px-4 py-3">
-              <div className="mb-2 flex items-start gap-1">
-                <MuscleIcon muscle={x.exercise.muscle_primary} name={baseName(x.exercise)} className="size-10" />
-                <h3 className="min-w-0 flex-1 break-words py-2 text-base font-semibold">{exName(x.exercise.name)}</h3>
+              <div className="mb-2 flex flex-wrap items-start justify-end">
+                {/* a long name takes the whole line and the buttons go under it */}
+                <div className="flex min-w-0 flex-auto items-start gap-2">
+                  <MuscleIcon muscle={x.exercise.muscle_primary} name={baseName(x.exercise)} className="size-10" />
+                  <h3 className="min-w-0 flex-auto py-2 text-base font-semibold [overflow-wrap:anywhere]">{exName(x.exercise.name)}</h3>
+                </div>
+                <div className="flex shrink-0">
                 <button type="button" aria-label={t('Posunúť nahor: ') + exName(x.exercise.name)} disabled={i === 0} onClick={() => move(i, -1)} className="flex size-11 items-center justify-center rounded-md text-muted disabled:opacity-30">
                   <ArrowUp className="size-5" aria-hidden />
                 </button>
@@ -281,6 +285,7 @@ export function RoutineEditor() {
                 >
                   <Trash2 className="size-5" aria-hidden />
                 </button>
+                </div>
               </div>
 
               <div className="mb-1 grid items-center gap-2 px-0.5 text-xs font-medium text-muted" style={{ gridTemplateColumns: gridOf(f) }}>

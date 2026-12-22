@@ -24,12 +24,13 @@ const CUT: Record<Theme, { src: string; w: number; h: number; place: string }> =
 
 /** A dark panel with the sculpture of the workout's kind standing at its right, words at its left. Dark in both themes.
  *  `foot` is what the figure stands on: the panel's action, clear of the picture. */
-export function SculpturePanel({ theme, className = '', children, foot }: { theme: Theme; className?: string; children: ReactNode; foot?: ReactNode }) {
+export function SculpturePanel({ theme, className = '', children, foot, veil }: { theme: Theme; className?: string; children: ReactNode; foot?: ReactNode; /** A long name grows the panel and the figure with it, under the words: darken the figure there. */ veil?: boolean }) {
   const c = CUT[theme]
   return (
     <div className="obsidian overflow-hidden rounded-lg border border-border">
       <div className={['relative isolate overflow-hidden', className].join(' ')}>
         <img src={c.src} width={c.w} height={c.h} alt="" decoding="async" className={['sculpture sculpture-beside gallery-in -z-10 w-auto', c.place].join(' ')} data-sculpture={theme} />
+        {veil && <span aria-hidden className="sculpture-veil absolute inset-0 -z-10" />}
         {children}
       </div>
       {foot && <div className="border-t border-border p-3">{foot}</div>}

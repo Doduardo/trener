@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, EyeOff, Pencil, Plus, SearchX } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Roll } from '../ui/Roll'
 import { tap } from '../lib/device'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { listExercises } from '../data/core'
 import { archiveExercise, createExercise, fieldsOf, listArchivedExercises, restoreExercise, updateExercise } from '../data/exercises'
 import type { Exercise } from '../data/types'
@@ -19,6 +19,9 @@ import { Field } from '../ui/Inputs'
 import { t } from '../i18n'
 import { MuscleIcon } from '../ui/MuscleIcon'
 import { exName, muscleLabel, equipLabel } from '../i18n/exercises'
+
+/** Where the library was left when an exercise's detail was opened. */
+let left: { query: string; muscle: string | null; y: number } | null = null
 
 /**
  * The exercise library with search and filters. With `picking` on, exercises can be ticked and
@@ -40,14 +43,22 @@ export function ExerciseBrowser({
   onConfirm: (ids: string[]) => Promise<void>
   onCancel?: () => void
 }) {
-  const [query, setQuery] = useState('')
-  const [muscle, setMuscle] = useState<string | null>(null)
+  // back from an exercise's detail: the list as it was left
+  const back = useNavigationType() === 'POP' && !picking ? left : null
+  const [query, setQuery] = useState(back?.query ?? '')
+  const [muscle, setMuscle] = useState<string | null>(back?.muscle ?? null)
+  const spot = useRef(back?.y ?? 0)
   const [selected, setSelected] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState<{ mode: 'new'; name: string } | { mode: 'edit'; exercise: Exercise } | null>(null)
   const [hiddenOpen, setHiddenOpen] = useState(false)
   const list = useLiveQuery(() => listExercises({ query, muscle }), [query, muscle])
   const hidden = useLiveQuery(() => listArchivedExercises(), [])
+  useLayoutEffect(() => {
+    if (!list || spot.current === 0) return
+    window.scrollTo(0, spot.current)
+    spot.current = 0
+  }, [list])
   const [restoreError, setRestoreError] = useState('')
 
   // A ticked exercise sends a small square from its picture into the add button; the count goes up as it lands
@@ -171,19 +182,19 @@ export function ExerciseBrowser({
               </>
             )
             return (
-              <li key={e.id} className="flex items-center gap-1">
+              <li key={e.id} className="group flex items-center gap-1">
                 {picking ? (
                   <button
                     type="button"
                     role="checkbox"
                     aria-checked={on}
                     onClick={(ev) => toggle(e.id, ev.currentTarget.querySelector<HTMLElement>('[data-pic]'))}
-                    className={['flex min-h-14 min-w-0 flex-1 items-center gap-3 border-b border-border px-1 py-2', on ? 'bg-accent-soft' : ''].join(' ')}
+                    className={['flex min-h-14 min-w-0 flex-1 items-center gap-3 border-b border-border px-1 py-2 group-last:border-b-0', on ? 'bg-accent-soft' : ''].join(' ')}
                   >
                     {body}
                   </button>
                 ) : (
-                  <div className="flex min-h-14 min-w-0 flex-1 items-center gap-3 border-b border-border px-1 py-2">{body}</div>
+                  <Link to={'/exercises/' + e.id} onClick={() => { left = { query, muscle, y: window.scrollY } }} className="row-link flex min-h-14 min-w-0 flex-1 items-center gap-3 border-b border-border px-1 py-2 group-last:border-b-0">{body}</Link>
                 )}
                 <button
                   type="button"

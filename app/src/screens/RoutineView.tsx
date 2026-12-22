@@ -17,7 +17,7 @@ import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { MuscleIcon } from '../ui/MuscleIcon'
 import { SculpturePanel } from '../ui/Sculpture'
-import { workoutTheme } from '../lib/sculpture'
+import { isLongName, workoutTheme } from '../lib/sculpture'
 
 const TYPE_NAME: Record<SetType, string> = { normal: '', warm_up: 'zahrievacia', drop: 'klesajúca', failure: 'do zlyhania' }
 
@@ -81,6 +81,7 @@ export function RoutineView() {
     const m = muscles.get(e.exercise_id)
     if (m) load[m] = (load[m] ?? 0) + e.sets.filter((x) => x.set_type !== 'warm_up').length
   }
+  const long = isLongName(routine.name)
   return (
     <Page
       className="pt-2"
@@ -91,8 +92,8 @@ export function RoutineView() {
       }
     >
       {back}
-      <SculpturePanel theme={workoutTheme(routine.name, routine.exercises.map((e) => muscles.get(e.exercise_id) ?? ''))} className="flex min-h-[184px] flex-col justify-end p-4 pr-[42%]">
-      <h1 className="page-title">{routine.name}</h1>
+      <SculpturePanel veil={long} theme={workoutTheme(routine.name, routine.exercises.map((e) => muscles.get(e.exercise_id) ?? ''))} className={['flex min-h-[184px] flex-col justify-end p-4', long ? 'pr-[24%]' : 'pr-[42%]'].join(' ')}>
+      <h1 className={['page-title [overflow-wrap:anywhere]', long ? '!text-lg !leading-6' : ''].join(' ')}>{routine.name}</h1>
       <p className="mt-1 text-sm text-muted">
         {client && !client.is_self ? client.name + ' · ' : ''}
         {routine.exercises.length} {plural(routine.exercises.length, 'cvik', 'cviky', 'cvikov')} · {sets} {plural(sets, 'séria', 'série', 'sérií')}
@@ -120,7 +121,7 @@ export function RoutineView() {
 
       <ol className="mt-6 grid grid-cols-1 lg:grid-cols-2 lg:gap-x-10" aria-label={t('Cviky v rutine')}>
         {routine.exercises.map((e, i) => (
-          <li key={i} className="border-t border-border py-4">
+          <li key={i} className="border-t border-border py-4 first:border-t-0 lg:[&:nth-child(2)]:border-t-0">
             <div className="flex items-center gap-3">
               <MuscleIcon muscle={muscles.get(e.exercise_id) ?? ''} name={rawNames.get(e.exercise_id)} className="size-10" />
               <h2 className="min-w-0 break-words text-lg font-semibold leading-6">{names.get(e.exercise_id) ?? t('Cvik')}</h2>

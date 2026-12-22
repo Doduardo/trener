@@ -217,8 +217,8 @@ export function ClientReport() {
   return (
     <main className="pt-2">
       <div className="no-print">
-        <Link to={'/clients/' + id} className="inline-flex min-h-11 items-center gap-1 text-accent-text">
-          <ChevronLeft className="size-4" aria-hidden /> {client.is_self ? t('Môj profil') : client.name}
+        <Link to={'/clients/' + id} className="inline-flex min-h-11 items-center max-w-full gap-1 text-accent-text">
+          <ChevronLeft className="size-4 shrink-0" aria-hidden /> <span className="truncate">{client.is_self ? t('Môj profil') : client.name}</span>
         </Link>
         <h1 className="mb-3 text-xl font-bold">{t('Výkaz')}</h1>
 

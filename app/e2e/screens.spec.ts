@@ -160,7 +160,7 @@ test('a workout in progress shows its volume and how many sets are done', async 
   await page.getByRole('button', { name: 'Importovať' }).click()
   await expect(page.getByText(/Hotovo/)).toBeVisible()
   await page.goto('/#/training')
-  await page.getByRole('link', { name: /Metrika Klient.*Plán A/ }).click()
+  await page.getByRole('link', { name: /Plán A.*Metrika Klient/ }).click()
   await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Hotové série: 0 z 3' })).toBeVisible() // the figures roll, their text is for screen readers
@@ -323,14 +323,14 @@ test("editing another client's routine keeps it with that client", async ({ page
   await expect(page.getByText(/Hotovo/)).toBeVisible()
   await page.goto('/#/training')
   // the open client is "Ja"; the routine belongs to the imported client
-  await page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Cudzí Klient.*Plán A/ }).click()
+  await page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Plán A.*Cudzí Klient/ }).click()
   await page.getByRole('link', { name: 'Upraviť' }).click()
   await expect(page.getByLabel('Názov rutiny')).toHaveValue('Plán A') // loaded
   await page.getByLabel('Názov rutiny').fill('Plán Z')
   await page.getByRole('button', { name: 'Uložiť' }).click()
   await expect(page).toHaveURL(/#\/training$/) // saved
   await page.goto('/#/training')
-  await expect(page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Cudzí Klient.*Plán Z/ })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Plán Z.*Cudzí Klient/ })).toBeVisible()
 })
 
 test('a past date writes the workout into the history instead of planning it', async ({ page }) => {
@@ -418,4 +418,14 @@ test('sticky headers stay below the iPhone status bar', { tag: '@safari' }, asyn
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
   expect(await top('main div.sticky')).toBe('47px')
+})
+
+test('an exercise in the library opens its detail, and back keeps the search', async ({ page }) => {
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('drep')
+  await page.getByRole('link', { name: /^Bulharský drep/ }).click()
+  await expect(page.getByRole('heading', { name: 'Bulharský drep' })).toBeVisible()
+  await page.getByRole('button', { name: 'Späť' }).click()
+  await expect(page.getByLabel('Hľadať cvik')).toHaveValue('drep')
+  await expect(page.getByRole('link', { name: /^Bulharský drep/ })).toBeVisible()
 })

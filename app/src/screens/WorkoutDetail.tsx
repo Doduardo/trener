@@ -14,8 +14,8 @@ import { routineFromWorkout } from '../data/routines'
 import { addPastExercise, addPastSet, deleteWorkout, getWorkoutDetail, removePastSet, updatePastSet, updateWorkout, WorkoutError } from '../data/workouts'
 import type { CompleteResult, WorkoutDetail as Detail } from '../data/workouts'
 import { db } from '../data/db'
-import { useUnit } from '../hooks'
-import { fmtDate, fmtDuration, fmtMoney, fmtSet, fmtSetTime, fmtTime, fmtVolume, moneyToInput, parseSetTime, plural, toDateInput } from '../lib/format'
+import { useUnit, useWorkoutNumbers } from '../hooks'
+import { fmtDate, fmtDuration, fmtMoney, fmtNo, fmtSet, fmtSetTime, fmtTime, fmtVolume, moneyToInput, parseSetTime, plural, toDateInput } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet } from '../ui/Chrome'
 import { Field, sanitize, TextArea } from '../ui/Inputs'
@@ -174,6 +174,7 @@ export function WorkoutDetail() {
       }),
     [id],
   )
+  const no = useWorkoutNumbers().get(id ?? '')
   const [sheet, setSheet] = useState<Sheet>(null)
   // coming back from the picker with a new exercise: ask for its first set at once
   const [params, setParams] = useSearchParams()
@@ -248,7 +249,7 @@ export function WorkoutDetail() {
       </header>
 
       <p className="tnum text-sm text-muted" style={flightStyle(w.id, 'when')}>
-        {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
+        {no != null && fmtNo(no) + ' · '}{fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
       </p>
       <p className="tnum mt-1 text-sm">
         {d.exercises.length} {plural(d.exercises.length, 'cvik', 'cviky', 'cvikov')} · {d.setCount} {plural(d.setCount, 'séria', 'série', 'sérií')}
@@ -257,12 +258,12 @@ export function WorkoutDetail() {
       </p>
       {w.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{w.notes}</p>}
 
-      <section aria-label={t('Cviky')} className="mt-4 grid grid-cols-1 border-t border-border lg:grid-cols-2 lg:gap-x-10">
+      <section aria-label={t('Cviky')} className="mt-4 grid grid-cols-1 lg:grid-cols-2 lg:gap-x-10">
         {d.exercises.map(({ we, exercise, sets }) => {
           const f = fieldsOf(exercise.type)
           let worked = 0
           return (
-            <article key={we.id} className="border-b border-border py-3">
+            <article key={we.id} className="border-t border-border py-3 first:border-t-0 lg:[&:nth-child(2)]:border-t-0">
               <div className="flex items-center gap-3">
                 <MuscleIcon muscle={exercise.muscle_primary} name={baseName(exercise)} className="size-10" />
                 <h2 className="min-w-0 break-words text-lg font-semibold leading-6">{exName(exercise.name)}</h2>
@@ -321,8 +322,8 @@ export function WorkoutDetail() {
       )}
       <div className="mt-6 flex flex-col gap-2 lg:flex-row">
         {existingRoutine ? (
-          <Link to={'/routines/' + existingRoutine.id} className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-md border border-border-input px-6 text-base font-semibold text-text">
-            <ClipboardList className="size-4" aria-hidden /> {t('Rutina: {name}', { name: existingRoutine.name })}
+          <Link to={'/routines/' + existingRoutine.id} className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-md border border-border-input px-6 py-2 text-base font-semibold text-text">
+            <ClipboardList className="size-4 shrink-0" aria-hidden /> <span className="min-w-0 [overflow-wrap:anywhere]">{t('Rutina: {name}', { name: existingRoutine.name })}</span>
           </Link>
         ) : existingRoutine === undefined ? null : (
           <Button variant="secondary" size="lg" onClick={() => void asRoutine()}>

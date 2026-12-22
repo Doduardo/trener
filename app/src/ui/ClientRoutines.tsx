@@ -6,6 +6,7 @@ import { listRoutines } from '../data/routines'
 import type { RoutineSummary } from '../data/routines'
 import { plural } from '../lib/format'
 import { t } from '../i18n'
+import { clientName } from '../i18n/clientName'
 import { exName } from '../i18n/exercises'
 import { useIsCoach } from '../lib/role'
 import { workoutTheme } from '../lib/sculpture'
@@ -51,9 +52,9 @@ export function ClientRoutines({ clientId, onNew }: { clientId: string | null; o
           <Link to={'/routines/' + r.routine.id} className="row-link flex min-h-16 items-center gap-3 py-3 md:h-full md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border md:py-0 md:hover:border-border-input">
             <SculptureCrop theme={workoutTheme(r.routine.name, r.muscles)} className="hidden h-32 md:block" />
             <span className="min-w-0 flex-1 md:p-4">
-              {coach && clientId == null && <span className="meta block truncate">{client.is_self ? client.name + t(' (tvoj tréning)') : client.name}</span>}
-              <span className="item-title block break-words">{r.routine.name}</span>
-              <span className="block text-sm text-muted">
+              <span className="workout-name block">{r.routine.name}</span>
+              <span className="line-clamp-3 break-words text-sm text-muted">
+                {coach && clientId == null && <><span className="font-semibold text-text">{clientName(client)}</span> · </>}
                 {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
                 {r.exerciseCount > 0 && ' · ' + preview(r)}
               </span>

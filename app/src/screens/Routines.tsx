@@ -38,8 +38,8 @@ function RoutineCard({ item, onMenu }: { item: RoutineSummary; onMenu: () => voi
     <article className="py-3">
       <div className="flex items-start justify-between gap-2">
         <Link to={'/routines/' + item.routine.id} className="min-w-0 flex-1 py-1">
-          <h3 className="item-title break-words">{item.routine.name}</h3>
-          <p className="text-sm text-muted">
+          <h3 className="workout-name">{item.routine.name}</h3>
+          <p className="line-clamp-2 break-words text-sm text-muted">
             {item.exerciseCount} {plural(item.exerciseCount, 'cvik', 'cviky', 'cvikov')}
             {item.exerciseCount > 0 && ' · ' + preview(item)}
           </p>

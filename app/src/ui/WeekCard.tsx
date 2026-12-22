@@ -71,6 +71,7 @@ export function WeekCard({ week, title, client, unit, muscles = true }: { /** Of
       setBusy(false)
     }
   }
+  const volume = fmtVolume(totals?.volumeKg ?? 0, unit).replace(/\s*\D+$/, '')
   return (
     <section aria-labelledby="week-title">
       <div className="mb-2 flex items-center justify-between gap-3">
@@ -99,7 +100,7 @@ export function WeekCard({ week, title, client, unit, muscles = true }: { /** Of
             <span className="text-faint">/{week.goal}</span>
           </WeekFigure>
           <WeekFigure label={t('Čas')}>{clock(totals?.durationMs ?? 0)}<small className="text-lg text-muted"> h</small></WeekFigure>
-          <WeekFigure label={t('Objem')}>{fmtVolume(totals?.volumeKg ?? 0, unit).replace(/\s*\D+$/, '')}<small className="text-lg text-muted"> {unit}</small></WeekFigure>
+          <WeekFigure label={t('Objem')}>{volume.length > 6 ? <span className="text-xl">{volume}</span> : volume}<small className="text-lg text-muted"> {unit}</small></WeekFigure>
         </dl>
         <div
           className="mt-5 grid gap-1"

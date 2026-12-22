@@ -5,7 +5,7 @@ import type { Unit } from '../data/core'
 import { fieldsOf } from '../data/exercises'
 import type { HistoryItem } from '../data/workouts'
 import { useWorkoutNumbers } from '../hooks'
-import { useRoomForAside } from '../lib/media'
+import { useRoomForAllColumns } from '../lib/media'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { flightFound, flightStyle, flyClick } from '../lib/flight'
@@ -15,7 +15,7 @@ import { fmtDate, fmtDuration, fmtNo, fmtSet, fmtTime, fmtVolume } from '../lib/
 export const bestSet = <S extends { weight_kg: number | null; reps: number | null; duration_s: number | null }>(sets: S[]): S | undefined =>
   [...sets].sort((a, b) => (b.weight_kg ?? 0) - (a.weight_kg ?? 0) || (b.reps ?? 0) - (a.reps ?? 0) || (b.duration_s ?? 0) - (a.duration_s ?? 0))[0]
 
-function TableRow({ item, unit, clientName, withClient, columns }: { item: HistoryItem; unit: Unit; clientName?: string; withClient: boolean; columns: number }) {
+function TableRow({ item, unit, clientName, roomy, columns }: { item: HistoryItem; unit: Unit; clientName?: string; roomy: boolean; columns: number }) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const { workout, exercises } = item
@@ -27,16 +27,17 @@ function TableRow({ item, unit, clientName, withClient, columns }: { item: Histo
       {/* the whole row opens the workout for a mouse; the title is the link for everyone else */}
       <tr className="row-link cursor-pointer" onClick={(e) => { if (!(e.target as Element).closest('a, button')) navigate(to) }}>
         <td className="num text-muted">{no != null ? fmtNo(no) : ''}</td>
-        <td className="nums whitespace-nowrap" style={flightStyle(workout.id, 'when')}>
-          {fmtDate(workout.started_at)} <span className="text-muted">{fmtTime(workout.started_at)}</span>
+        <td className="nums" style={flightStyle(workout.id, 'when')}>
+          <span className="whitespace-nowrap">{fmtDate(workout.started_at)}</span> <span className="text-muted">{fmtTime(workout.started_at)}</span>
         </td>
         <td className="w-full">
-          <h3 className="item-title break-words" data-flight={workout.id} style={flightStyle(workout.id, 'title')}>
+          <h3 className="workout-name min-w-40" data-flight={workout.id} style={flightStyle(workout.id, 'title')}>
             <Link to={to} onClick={(e) => flyClick(e, () => navigate(to), () => flightFound(workout.id, 'h1'))} className="inline-flex min-h-10 items-center">{title}</Link>
           </h3>
+          {!roomy && clientName && <p className="-mt-1 pb-1 font-medium [overflow-wrap:anywhere]">{clientName}</p>}
         </td>
-        {withClient && <td className="max-w-40 truncate font-medium">{clientName}</td>}
-        {columns > (withClient ? 8 : 7) && <td className="num">{exercises.length}</td>}
+        {columns === 9 && <td className="max-w-40 truncate font-medium" title={clientName}>{clientName}</td>}
+        {roomy && <td className="num">{exercises.length}</td>}
         <td className="num">{item.setCount}</td>
         <td className="num">{item.volumeKg > 0 ? fmtVolume(item.volumeKg, unit) : '–'}</td>
         <td className="num">{fmtDuration((workout.ended_at ?? workout.started_at) - workout.started_at)}</td>
@@ -72,8 +73,9 @@ function TableRow({ item, unit, clientName, withClient, columns }: { item: Histo
 /** Finished workouts as one compact table with a heading row per month, for a wide window. */
 export function HistoryTable({ groups, unit, clientNames }: { groups: { month: string; items: HistoryItem[] }[]; unit: Unit; clientNames?: Map<string, string> }) {
   // on a narrower desktop the number of exercises gives its room to the title; the opened row lists them anyway
-  const roomy = useRoomForAside()
-  const columns = (clientNames ? 8 : 7) + (roomy ? 1 : 0)
+  const roomy = useRoomForAllColumns()
+  // without the room, the client stands under the workout's name and the exercises are not counted
+  const columns = 7 + (roomy ? (clientNames ? 2 : 1) : 0)
   return (
     <table className="data-table mb-6">
       <thead>
@@ -81,7 +83,7 @@ export function HistoryTable({ groups, unit, clientNames }: { groups: { month: s
           <th scope="col" className="num">{t('Č.')}</th>
           <th scope="col">{t('Dátum')}</th>
           <th scope="col">{t('Tréning')}</th>
-          {clientNames && <th scope="col">{t('Klient')}</th>}
+          {roomy && clientNames && <th scope="col">{t('Klient')}</th>}
           {roomy && <th scope="col" className="num">{t('Cviky')}</th>}
           <th scope="col" className="num">{t('Série')}</th>
           <th scope="col" className="num">{t('Objem')}</th>
@@ -97,7 +99,7 @@ export function HistoryTable({ groups, unit, clientNames }: { groups: { month: s
             </th>
           </tr>
           {g.items.map((it) => (
-            <TableRow key={it.workout.id} item={it} unit={unit} withClient={clientNames != null} clientName={clientNames?.get(it.workout.client_id)} columns={columns} />
+            <TableRow key={it.workout.id} item={it} unit={unit} roomy={roomy} clientName={clientNames?.get(it.workout.client_id)} columns={columns} />
           ))}
         </tbody>
       ))}

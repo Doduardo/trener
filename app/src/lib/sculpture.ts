@@ -1,3 +1,6 @@
+/** A name too long for a panel's title size. */
+export const isLongName = (name: string) => name.length > 28
+
 /** The kind of a workout, for choosing the sculpture that stands beside it. */
 export type Theme = 'push' | 'pull' | 'legs' | 'full' | 'strength' | 'core' | 'recovery'
 

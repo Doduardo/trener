@@ -194,6 +194,8 @@ html {
 }
 /* The name of a workout, routine or plan wherever it is listed: always the same face and size. */
 .item-title { font-family: var(--font-heading); font-size: var(--type-item); line-height: 24px; font-weight: 600; letter-spacing: 0.02em; }
+/* the name of a workout or a routine in a list: what the eye looks for first */
+.workout-name { font-family: var(--font-heading); font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: 0.02em; color: var(--accent-text); overflow-wrap: anywhere; }
 /* running text with numbers (dates, counts): figures aligned */
 .nums { font-variant-numeric: tabular-nums; }
 /* figures one works with: sets, timers, tables */
@@ -226,14 +228,15 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
 .data-table th { text-align: left; font-weight: 500; font-size: 13px; color: var(--text-muted); padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .data-table td { padding: 6px 12px; border-bottom: 1px solid var(--border); height: 52px; vertical-align: middle; }
-@media (max-width: 1279px) { .data-table :is(th, td) { padding-inline: 8px; } }
+@media (max-width: 1535px) { .data-table :is(th, td) { padding-inline: 8px; } }
 .data-table :is(th, td):first-child { padding-left: 8px; }
+.data-table tbody :is(tr:last-child > td, th[scope='rowgroup']) { border-bottom: 0; }
+.data-table .workout-name { font-size: var(--type-item); line-height: 24px; }
 .data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* a list as an engraved ledger: thin lines, no box */
-.ledger { border-block: 1px solid var(--border); }
+/* a list as an engraved ledger: thin lines between the rows, none above the first or below the last */
 .ledger > * + * { border-top: 1px solid var(--border); }
 /* the same list as cards from a tablet up: each card has its own edge */
-@media (min-width: 768px) { .ledger.card-grid, .ledger.card-grid > * { border: 0; } }
+@media (min-width: 768px) { .ledger.card-grid > * { border: 0; } }
 /* the personal record */
 .pr-tag { transform-origin: left center; animation: app-tag var(--dur-2) var(--ease-out); display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 3px; background: var(--pr); color: var(--on-pr); font-weight: 700; font-size: 12px; letter-spacing: 0.06em; }
 /* progress of a workout: one segment per set */
@@ -451,6 +454,7 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 /* The gallery: a sculpture in its dark panel. The mask only keeps the words beside it readable. */
 .sculpture { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .sculpture-beside { -webkit-mask-image: linear-gradient(to right, transparent, #000 38%); mask-image: linear-gradient(to right, transparent, #000 38%); }
+.sculpture-veil { background: linear-gradient(to right, var(--bg) 40%, transparent 95%); }
 .gallery-in { animation: app-reveal 520ms var(--ease-page) both; }
 @keyframes app-reveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 /* a medal turns to face you, once */
