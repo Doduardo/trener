@@ -8,7 +8,7 @@ self.addEventListener('push', (event) => {
     // not JSON: show the generic text
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'ARETE', {
+    self.registration.showNotification(data.title || 'SOKRATES', {
       body: data.body || '',
       icon: 'pwa-192x192.png',
       badge: 'pwa-64x64.png',

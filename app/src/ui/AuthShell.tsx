@@ -7,15 +7,15 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <main className="min-h-dvh lg:grid lg:grid-cols-[1.35fr_1fr]">
       <header className="obsidian relative isolate h-[216px] overflow-hidden lg:h-auto lg:min-h-dvh" style={{ paddingTop: 'var(--safe-top)' }}>
-        <img src={davidPortrait} width={708} height={720} alt="" className="sculpture gallery-in bottom-0 -right-4 -z-10 h-[94%] w-auto lg:hidden" />
+        <img src={davidPortrait} width={566} height={720} alt="" className="sculpture gallery-in bottom-0 -right-2 -z-10 h-[78%] w-auto lg:hidden" />
         <img src={herculesPortrait} width={931} height={720} alt="" loading="lazy" className="sculpture gallery-in bottom-0 -left-3 -z-10 hidden h-auto w-[calc(100%+4rem)] lg:block" />
         <div className="flex h-full max-w-[250px] flex-col justify-center pl-6 lg:h-auto lg:max-w-none lg:p-14">
           <h1>
             <Logo size="lg" />
           </h1>
           <span aria-hidden className="mt-4 h-0.5 w-12 bg-accent-line" />
-          <p lang="en" className="editorial mt-3 max-w-[8.5em] text-[22px] leading-7 lg:max-w-none lg:text-[32px] lg:leading-10">
-            Become your own masterpiece.
+          <p lang="en" className="editorial mt-3 max-w-[7.5em] text-2xl leading-7 lg:max-w-none lg:text-[32px] lg:leading-10">
+            The philosophy of strength.
           </p>
         </div>
       </header>

@@ -7,6 +7,9 @@ import type { RoutineSummary } from '../data/routines'
 import { plural } from '../lib/format'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
+import { useIsCoach } from '../lib/role'
+import { workoutTheme } from '../lib/sculpture'
+import { SculptureCrop } from './Sculpture'
 
 function preview(s: RoutineSummary): string {
   const shown = s.exerciseNames.slice(0, 3).map(exName).join(', ')
@@ -19,12 +22,13 @@ function preview(s: RoutineSummary): string {
  * it to look through and start; nothing starts from the list itself.
  */
 export function ClientRoutines({ clientId }: { clientId: string | null }) {
-  const items = useKeptQuery('client-routines:' + clientId, async () => {
-    const clients = (await listClients()).filter((c) => clientId == null || c.id === clientId)
+  const coach = useIsCoach() // someone who trains alone has only their own
+  const items = useKeptQuery('client-routines:' + clientId + ':' + coach, async () => {
+    const clients = (await listClients()).filter((c) => (coach || c.is_self) && (clientId == null || c.id === clientId))
     // clients as the client list has them (you first); inside a client, as they are kept
     const groups = await Promise.all(clients.map(async (c) => ({ client: c, routines: (await listRoutines(c.id)).routines })))
     return groups.flatMap((g) => g.routines.map((r) => ({ client: g.client, r })))
-  }, [clientId])
+  }, [clientId, coach])
 
   if (items === undefined) return null
   if (items.length === 0)
@@ -35,19 +39,21 @@ export function ClientRoutines({ clientId }: { clientId: string | null }) {
     )
 
   return (
-    <ul className="ledger flex flex-col" aria-label={t('Všetky rutiny')}>
+    <ul className="ledger card-grid grid grid-cols-1 md:grid-cols-2 md:gap-4 2xl:grid-cols-3" aria-label={t('Všetky rutiny')}>
       {items.map(({ client, r }) => (
         <li key={r.routine.id}>
-          <Link to={'/routines/' + r.routine.id} className="flex min-h-16 items-center gap-3 py-3">
-            <span className="min-w-0 flex-1">
-              {clientId == null && <span className="meta block truncate">{client.is_self ? client.name + t(' (tvoj tréning)') : client.name}</span>}
+          {/* a row of the list on a phone; from a tablet up a card with the sculpture of its kind */}
+          <Link to={'/routines/' + r.routine.id} className="row-link flex min-h-16 items-center gap-3 py-3 md:h-full md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border md:py-0 md:hover:border-border-input">
+            <SculptureCrop theme={workoutTheme(r.routine.name, r.muscles)} className="hidden h-32 md:block" />
+            <span className="min-w-0 flex-1 md:p-4">
+              {coach && clientId == null && <span className="meta block truncate">{client.is_self ? client.name + t(' (tvoj tréning)') : client.name}</span>}
               <span className="item-title block break-words">{r.routine.name}</span>
               <span className="block text-sm text-muted">
                 {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
                 {r.exerciseCount > 0 && ' · ' + preview(r)}
               </span>
             </span>
-            <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+            <ChevronRight className="size-5 shrink-0 text-muted md:hidden" aria-hidden />
           </Link>
         </li>
       ))}

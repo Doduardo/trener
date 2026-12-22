@@ -131,9 +131,9 @@ function Paper({ report, unit, coach, sections }: { report: Report; unit: Unit; 
   const a = report.attendance
   const bars = a.buckets.map((b) => ({ start: b.start, label: a.bucket === 'week' ? shortDate.format(b.start) : monthYear.format(b.start), sessions: b.sessions, volume: b.volumeKg }))
   return (
-    <div className="paper rounded-lg p-4 shadow-card" aria-label={t('Náhľad reportu')}>
+    <div className="paper rounded-lg p-4 shadow-card" aria-label={t('Náhľad výkazu')}>
       <header className="mb-4 border-b border-border pb-3">
-        <p className="meta slash">{t('Report tréningov')}</p>
+        <p className="meta slash">{t('Výkaz tréningov')}</p>
         <h2 className="break-words font-heading text-2xl font-semibold">{report.client.is_self ? t('Môj tréning') : report.client.name}</h2>
         <p className="tnum text-sm">
           {longDate.format(report.from)} – {longDate.format(report.to)}
@@ -220,7 +220,7 @@ export function ClientReport() {
         <Link to={'/clients/' + id} className="inline-flex min-h-11 items-center gap-1 text-accent-text">
           <ChevronLeft className="size-4" aria-hidden /> {client.is_self ? t('Môj profil') : client.name}
         </Link>
-        <h1 className="mb-3 text-xl font-bold">{t('Report')}</h1>
+        <h1 className="mb-3 text-xl font-bold">{t('Výkaz')}</h1>
 
         <div className="mb-4 flex flex-col gap-3 border-t border-border pt-4">
           <SelectField
@@ -261,12 +261,12 @@ export function ClientReport() {
           )}
           <Button size="lg" disabled={!report || report.empty || nothingChosen || customInvalid} onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden />{' '}{t('Tlačiť alebo uložiť ako PDF')}</Button>
-          <p className="text-sm text-muted">{t('V okne tlače zvoľ „Uložiť ako PDF“ a súbor pošli klientovi. Meno trénera na reporte nastavíš v Profile.')}</p>
+          <p className="text-sm text-muted">{t('V okne tlače zvoľ „Uložiť ako PDF“ a súbor pošli klientovi. Meno trénera na výkaze nastavíš v Profile.')}</p>
         </div>
       </div>
 
       {report === undefined ? (
-        customInvalid ? null : <p className="text-muted">{t('Pripravujem report…')}</p>
+        customInvalid ? null : <p className="text-muted">{t('Pripravujem výkaz…')}</p>
       ) : (
         <Paper report={report} unit={unit} coach={coach} sections={sections} />
       )}

@@ -1,48 +1,49 @@
-/* ARETE design system, "The Gallery of Strength". Obsidian and Carrara marble carry the screen, Pompeian red
-   is for the main action, progress and the open item, antique bronze for records and medals only.
+/* SOKRATES design system, "The philosophy of strength". Dark stone and marble carry the screen, terracotta red is
+   for the main action, progress and the open item, bronze for records, medals and what a coach has to notice.
    Dark is the main theme; `data-theme="light"` on <html> gives the light one. `.obsidian` keeps a part of the
    page dark in both (the panels a sculpture stands in).
-   Fonts by role: Cinzel for screen titles, section labels and workout titles; Cormorant Garamond for large
-   figures and editorial lines; Inter for everything one works with (fields, tables, exercise names).
-   Flat surfaces and thin engraved lines. No glow, glass, decorative gradients or gold borders;
-   the one exception is the floating tab bar on the phone (.tab-float), which the owner asked to keep. */
+   Fonts by role: Cinzel for the logo, screen titles and workout titles; Cormorant Garamond for the claim, editorial
+   lines and large figures one only reads; Inter for everything one works with (fields, tables, exercise names).
+   Flat surfaces and thin lines: no glow, glass, decorative gradients or cards inside cards.
+   Contrast is checked for WCAG AA; where a brand colour alone misses it, the role next to it says which one to use. */
 
 :root, .obsidian {
   color-scheme: dark;
 
-  --bg: #141210;
-  --surface: #1b1917;
-  --surface-2: #25211e;
-  --border: #39332c;
-  --border-input: #7d7468;   /* a field edge needs 3:1; the engraved line is too faint for it */
-  --text: #f4efe5;
-  --text-muted: #b8aea0;
-  --text-faint: #9b9184;     /* a step lighter than the brand's #93897D, which misses AA on the elevated surface */
-  /* Pompeian red: fills of the main action, progress, the open item. As text or a thin line on
-     obsidian it is too dark, so those use --accent-text and --accent-line. */
-  --accent: #a53527;
-  --accent-hover: #b83e2f;
-  --accent-2: #c2503f;
-  --accent-line: #c44a39;
-  --accent-text: #e08a78;
-  --on-accent: #ffffff;
-  --accent-soft: #33201b;
+  --bg: #151412;
+  --sidebar: #1d1b18;
+  --surface: #26231f;
+  --surface-2: #322e28;      /* a control or a selected row on any of the three above */
+  --border: #39352f;
+  --border-input: #8c8275;   /* a field edge needs 3:1; the border line is too faint for it */
+  --text: #f1ece3;
+  --text-muted: #b1a89d;
+  --text-faint: #a0968a;     /* 4.6:1 on the lightest surface */
+  /* Terracotta red. #ad4031 fills: marble text on it has 5:1. As a line on a surface it has only 2.7:1 and as text
+     3:1, so lines use --accent-line and text --accent-text. */
+  --accent: #ad4031;
+  --accent-hover: #97372a;
+  --accent-2: #c95341;
+  --accent-line: #c95341;
+  --accent-text: #e59480;
+  --on-accent: #f1ece3;
+  --accent-soft: #3a221c;
   --danger: #c2405a;
   --danger-text: #f29aa8;
   --on-danger: #ffffff;
-  --danger-soft: #371c23;
+  --danger-soft: #3d2027;
   --success: #93b48b;
-  --on-success: #141210;
-  --success-soft: #212a1e;
+  --on-success: #151412;
+  --success-soft: #263022;
   --warning: #dcab55;
-  --warning-soft: #32270f;
+  --warning-soft: #372b13;
   --info: #94b3c6;
-  --info-soft: #1d282f;
-  /* antique bronze: records and medals only */
-  --pr: #b28a53;
-  --pr-text: #cda672;
-  --on-pr: #141210;
-  --pr-soft: #2b2318;
+  --info-soft: #222d34;
+  /* bronze: records and medals */
+  --pr: #b99a65;
+  --pr-text: #cdb07d;
+  --on-pr: #151412;
+  --pr-soft: #312919;
 
   --rpe-6: #7f9f78;
   --rpe-7: #a5a868;
@@ -57,13 +58,37 @@
   --font-editorial: 'Cormorant Garamond', 'Times New Roman', serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* buttons and fields 6, cards 8, sheets 12; what floats over the page is a card too */
+  /* type scale: Inter 12-18, titles in Cinzel */
+  --type-screen: 32px;
+  --type-page: 26px;
+  --type-item: 17px;
+  --type-section: 15px;
+  --type-set: 24px;          /* a weight or repetitions during a workout */
+  --type-timer: 34px;
+
+  /* spacing: every distance is a multiple of 4, layout steps are multiples of 8 (Tailwind's scale uses the same unit) */
+  --space-unit: 4px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* 4 fields and tags, 6 buttons, 8 cards and sheets */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-sheet: 12px;
+  --radius-sheet: 8px;
   --radius-float: 8px;
-  --radius-pill: 999px;
+  --radius-pill: 999px;      /* the phone's floating tab bar and round marks only */
+
+  /* component states, the same everywhere */
+  --state-hover: color-mix(in srgb, var(--text) 6%, transparent);
+  --state-selected: var(--surface-2);
+  --state-disabled: 0.5;
+  --focus-ring: var(--text);
 
   /* a thin border instead of a shadow */
   --shadow-card: none;
@@ -83,71 +108,72 @@
   --ease-in: cubic-bezier(.4, 0, 1, 1);
   --ease-page: cubic-bezier(.2, .85, .25, 1);
 
-  --content-max: 560px;
-  --header-h: 52px;
   /* The floating tab bar is 60 px tall. It sits 8 px above the bottom edge, or on an iPhone partly in the home-indicator
      area. --tabbar-h + --safe-bottom is the top of the bar, which is what everything fixed above it adds up. */
   --tabbar-gap: max(8px, calc(var(--safe-bottom) - 14px));
   --tabbar-h: calc(60px + var(--tabbar-gap) - var(--safe-bottom));
   --tap-min: 44px;
-  --set-row-h: 52px;
+  --set-row-h: 60px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --side-w: 0px;
+  --aside-w: 304px;
 }
 
 /* A wide window: the tabs move to a column on the left, so nothing sits at the bottom. */
 @media (min-width: 1024px) {
   :root {
-    --side-w: 15rem;
+    --side-w: 232px;
     --tabbar-h: 0px;
   }
+  /* room for the scrollbar is kept on every screen, so a short one and a long one start at the same place */
+  html { scrollbar-gutter: stable; }
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f4efe5;
-  --surface: #fcf9f3;
-  --surface-2: #eae3d7;
-  --border: #d8cfc0;
-  --border-input: #857b6d;
-  --text: #1b1917;
-  --text-muted: #514a42;
-  --text-faint: #675f55;     /* the brand's #746B60, deepened to pass AA on the elevated surface too */
-  --accent: #a53527;
-  --accent-hover: #8e2c20;
-  --accent-2: #b83e2f;
-  --accent-line: #a53527;
-  --accent-text: #9a2f22;
+  --bg: #f1ece3;
+  --sidebar: #e9e2d6;
+  --surface: #fbf8f2;
+  --surface-2: #e4dcce;
+  --border: #d3cabb;
+  --border-input: #80766a;
+  --text: #151412;
+  --text-muted: #4f4840;
+  --text-faint: #5f574d;
+  --accent: #ad4031;
+  --accent-hover: #97372a;
+  --accent-2: #ad4031;
+  --accent-line: #ad4031;
+  --accent-text: #96311f;
   --on-accent: #ffffff;
-  --accent-soft: #f3ddd6;
+  --accent-soft: #f1dad3;
   --danger: #9c1f3f;
   --danger-text: #9c1f3f;
   --on-danger: #ffffff;
-  --danger-soft: #f6dee2;
-  --success: #3f6539;
+  --danger-soft: #f4dbe0;
+  --success: #3a5f34;
   --on-success: #ffffff;
-  --success-soft: #e0e8d8;
-  --warning: #7a5200;
-  --warning-soft: #f5e6c4;
-  --info: #35596f;
-  --info-soft: #dde7ec;
-  --pr: #856234;
-  --pr-text: #75542a;
+  --success-soft: #dde6d5;
+  --warning: #704a00;
+  --warning-soft: #f3e3c0;
+  --info: #2f5267;
+  --info-soft: #dae5ea;
+  --pr: #7f5e2c;
+  --pr-text: #6f5124;
   --on-pr: #ffffff;
-  --pr-soft: #f0e4cf;
+  --pr-soft: #eee2cc;
   --rpe-6: #4c7a45;
   --rpe-7: #73752c;
   --rpe-8: #96690f;
   --rpe-9: #a8501f;
   --rpe-10: #9c1f3f;
-  --shadow-card: none;
-  --shadow-pop: 0 8px 24px rgba(27, 25, 23, .16);
+  --shadow-pop: 0 8px 24px rgba(21, 20, 18, .16);
 }
 
 /* a panel that stays dark in the light theme too: the tokens above, plus the colours they stand for */
-.obsidian { background: var(--surface); color: var(--text); --shadow-pop: 0 8px 24px rgba(0, 0, 0, .45); }
+.obsidian { background: var(--sidebar); color: var(--text); --shadow-pop: 0 8px 24px rgba(0, 0, 0, .45); }
 
 html {
   font-family: var(--font-sans);
@@ -159,7 +185,7 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 /* The name of a workout, routine or plan wherever it is listed: always the same face and size. */
-.item-title { font-family: var(--font-heading); font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: 0.02em; }
+.item-title { font-family: var(--font-heading); font-size: var(--type-item); line-height: 24px; font-weight: 600; letter-spacing: 0.02em; }
 /* running text with numbers (dates, counts): figures aligned */
 .nums { font-variant-numeric: tabular-nums; }
 /* figures one works with: sets, timers, tables */
@@ -170,22 +196,38 @@ html {
 .editorial { font-family: var(--font-editorial); font-weight: 500; font-style: italic; }
 h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 /* the title of a main screen */
-.screen-title { font-size: 32px; line-height: 40px; font-weight: 500; letter-spacing: 0.04em; }
+.screen-title { font-size: var(--type-screen); line-height: 40px; font-weight: 500; letter-spacing: 0.04em; }
 /* the title of a deeper screen, or a workout's own name */
-.page-title { font-size: 26px; line-height: 34px; font-weight: 600; overflow-wrap: anywhere; }
+.page-title { font-size: var(--type-page); line-height: 34px; font-weight: 600; overflow-wrap: anywhere; }
 
-/* compact uppercase label for metadata */
-.meta { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-/* the label of a section, cut like an inscription */
-.meta.slash { font-family: var(--font-heading); font-size: 15px; line-height: 22px; letter-spacing: 0.08em; font-weight: 600; color: var(--text); }
+/* a quiet label over a value or a column: sentence case, so it stays readable when it is longer */
+.meta { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--text-muted); }
+/* the title of a section */
+.meta.slash { font-family: var(--font-heading); font-size: var(--type-section); line-height: 24px; letter-spacing: 0.04em; font-weight: 600; color: var(--text); }
 /* one short red line under a main title */
 .rule-top { position: relative; padding-bottom: 12px; }
 .rule-top::after { content: ''; position: absolute; bottom: 0; left: 0; width: 40px; height: 2px; background: var(--accent-line); }
+/* a screen that is one column of text or fields keeps a readable width on a wide window; ui/Page uses the room */
+@media (min-width: 1024px) {
+  .app-shell main:not(.page-wide) { max-width: 760px; }
+}
+/* the row of a list that can be opened */
+.row-link { transition: background-color var(--dur-1) linear; }
+@media (hover: hover) { .row-link:hover, tr.row-link:hover > td { background: var(--state-hover); } }
+/* the compact table of a wide window */
+.data-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+.data-table th { text-align: left; font-weight: 500; font-size: 13px; color: var(--text-muted); padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.data-table td { padding: 6px 12px; border-bottom: 1px solid var(--border); height: 52px; vertical-align: middle; }
+@media (max-width: 1279px) { .data-table :is(th, td) { padding-inline: 8px; } }
+.data-table :is(th, td):first-child { padding-left: 8px; }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* a list as an engraved ledger: thin lines, no box */
 .ledger { border-block: 1px solid var(--border); }
 .ledger > * + * { border-top: 1px solid var(--border); }
+/* the same list as cards from a tablet up: each card has its own edge */
+@media (min-width: 768px) { .ledger.card-grid, .ledger.card-grid > * { border: 0; } }
 /* the personal record */
-.pr-tag { transform-origin: left center; animation: arete-tag var(--dur-2) var(--ease-out); display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 3px; background: var(--pr); color: var(--on-pr); font-weight: 700; font-size: 12px; letter-spacing: 0.06em; }
+.pr-tag { transform-origin: left center; animation: app-tag var(--dur-2) var(--ease-out); display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 3px; background: var(--pr); color: var(--on-pr); font-weight: 700; font-size: 12px; letter-spacing: 0.06em; }
 /* progress of a workout: one segment per set */
 .segs { display: flex; gap: 3px; }
 .segs > i { position: relative; overflow: hidden; flex: 1 1 0; height: 3px; background: var(--border); }
@@ -193,7 +235,7 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 .segs > i::before { content: ''; position: absolute; inset: 0; background: var(--accent-line); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-2) var(--ease-out); }
 .segs > i.on::before { transform: scaleX(1); }
 
-:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 /* a sheet takes focus on its title when it opens (see BottomSheet); the title is no control, so no ring */
 .sheet h2[tabindex="-1"]:focus-visible { outline: none; }
 
@@ -202,101 +244,108 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 }
 
 /* Motion: short and soft. Every one of these is switched off by prefers-reduced-motion above. */
-@keyframes arete-push { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
-@keyframes arete-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
-@keyframes arete-sheet-out { from { transform: var(--drag, none); } to { transform: translateY(100%); } }
-@keyframes arete-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes app-push { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes app-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes app-sheet-out { from { transform: var(--drag, none); } to { transform: translateY(100%); } }
+@keyframes app-fade-out { from { opacity: 1; } to { opacity: 0; } }
 /* a sheet rises a few px past its place and settles back, like the tab bar's pill */
-@keyframes arete-sheet { 0% { transform: translateY(100%); } 72% { transform: translateY(-6px); } 100% { transform: none; } }
-@keyframes arete-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes app-sheet { 0% { transform: translateY(100%); } 72% { transform: translateY(-6px); } 100% { transform: none; } }
+@keyframes app-fade { from { opacity: 0; } to { opacity: 1; } }
 /* a state flips: no overshoot, it just lands */
-@keyframes arete-pop { from { transform: scale(0.7); opacity: 0.3; } to { transform: none; opacity: 1; } }
-@keyframes arete-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes app-pop { from { transform: scale(0.7); opacity: 0.3; } to { transform: none; opacity: 1; } }
+@keyframes app-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
 /* the ring around a checked box widens and fades */
-@keyframes arete-ring { from { opacity: 0.8; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+@keyframes app-ring { from { opacity: 0.8; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
 /* a new set row, the rest bar and a changed figure come in from a few pixels below */
-@keyframes arete-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes arete-rest-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes arete-rest-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px); } }
-@keyframes arete-tick { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@keyframes arete-tag { from { opacity: 0; transform: scaleX(0.6); } to { opacity: 1; transform: none; } }
+@keyframes app-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes app-rest-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes app-rest-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px); } }
+@keyframes app-tick { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes app-tag { from { opacity: 0; transform: scaleX(0.6); } to { opacity: 1; transform: none; } }
 /* Opening a screen slides it in from the right, going back from the left, switching tab only fades. */
-.page-push { animation: arete-push var(--dur-4) var(--ease-page); }
-.page-back { animation: arete-back var(--dur-3) var(--ease-page); }
-.page-fade { animation: arete-fade var(--dur-2) ease-out; }
+.page-push { animation: app-push var(--dur-4) var(--ease-page); }
+.page-back { animation: app-back var(--dur-3) var(--ease-page); }
+.page-fade { animation: app-fade var(--dur-2) ease-out; }
 /* a screen sliding in from beside the page must not widen it (a phone would zoom out); clip, unlike hidden, keeps sticky headers */
 .app-shell { overflow-x: clip; }
 /* the add button catches a ticked exercise flying in */
-.add-bump > * { animation: arete-bump 300ms cubic-bezier(0.3, 1.4, 0.5, 1); }
-@keyframes arete-bump { 40% { transform: scale(1.04); } }
+.add-bump > * { animation: app-bump 300ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes app-bump { 40% { transform: scale(1.04); } }
 /* a tab switch: a short slide in the order of the tabs, cross-fading with the old screen (lib/pageMotion) */
-.page-tab-r { animation: arete-tab-r 320ms var(--ease-page); }
-.page-tab-l { animation: arete-tab-l 320ms var(--ease-page); }
-@keyframes arete-tab-r { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
-@keyframes arete-tab-l { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+.page-tab-r { animation: app-tab-r 320ms var(--ease-page); }
+.page-tab-l { animation: app-tab-l 320ms var(--ease-page); }
+@keyframes app-tab-r { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes app-tab-l { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
 /* going deeper on a phone: the whole new screen slides in over the old one, with the page colour to the screen's edges */
-.page-cover { position: relative; z-index: 1; animation: arete-cover 380ms var(--ease-page); }
-.page-cover::before { content: ''; position: absolute; z-index: -1; left: var(--gx, -1rem); top: var(--gy, 0); width: 100vw; height: 100vh; background: var(--bg); box-shadow: -12px 0 24px rgb(0 0 0 / 0.35); animation: arete-cover-shadow 380ms ease-in forwards; }
-@keyframes arete-cover { from { transform: translateX(calc(100vw - var(--side-w))); } to { transform: none; } }
-@keyframes arete-cover-shadow { to { box-shadow: -12px 0 24px rgb(0 0 0 / 0); } }
+.page-cover { position: relative; z-index: 1; animation: app-cover 380ms var(--ease-page); }
+.page-cover::before { content: ''; position: absolute; z-index: -1; left: var(--gx, -1rem); top: var(--gy, 0); width: 100vw; height: 100vh; background: var(--bg); box-shadow: -12px 0 24px rgb(0 0 0 / 0.35); animation: app-cover-shadow 380ms ease-in forwards; }
+@keyframes app-cover { from { transform: translateX(calc(100vw - var(--side-w))); } to { transform: none; } }
+@keyframes app-cover-shadow { to { box-shadow: -12px 0 24px rgb(0 0 0 / 0); } }
 /* going back: the screen below comes back from where the cover left it */
-.page-uncover { animation: arete-uncover 340ms var(--ease-page); }
-@keyframes arete-uncover { from { transform: translateX(calc((100vw - var(--side-w)) * -0.3)); } to { transform: none; } }
+.page-uncover { animation: app-uncover 340ms var(--ease-page); }
+@keyframes app-uncover { from { transform: translateX(calc((100vw - var(--side-w)) * -0.3)); } to { transform: none; } }
 /* the copy of the old screen: frozen as it was, nothing in it plays again */
 .page-ghost *, .page-ghost *::before, .page-ghost *::after { animation: none !important; transition: none !important; }
 /* the second shadow is the sheet's own colour below its bottom edge, so the settle never shows the page under it */
 .sheet { overscroll-behavior: contain; box-shadow: var(--shadow-pop), 0 24px 0 var(--surface); }
-.sheet[open] { animation: arete-sheet var(--dur-sheet) cubic-bezier(0.3, 0.9, 0.4, 1); }
-.sheet[open]::backdrop { animation: arete-fade var(--dur-sheet-out) ease-out; }
+.sheet[open] { animation: app-sheet var(--dur-sheet) cubic-bezier(0.3, 0.9, 0.4, 1); }
+.sheet[open]::backdrop { animation: app-fade var(--dur-sheet-out) ease-out; }
 /* the backdrop lightens as the sheet is pulled down (where the browser lets it follow the sheet's value) */
 .sheet::backdrop { opacity: var(--fade, 1); }
 .sheet-handle { width: calc(2.5rem + var(--pull, 0) * 1.5rem); transition: width 420ms cubic-bezier(0.3, 1.25, 0.45, 1); }
-.sheet.closing { animation: arete-sheet-out var(--dur-sheet-out) var(--ease-in) forwards; }
-.sheet.closing::backdrop { animation: arete-fade-out var(--dur-sheet-out) ease-in forwards; }
-.pop-in { animation: arete-pop 140ms var(--ease-out); }
-.rise-in { animation: arete-rise var(--dur-3) var(--ease-out); }
+.sheet.closing { animation: app-sheet-out var(--dur-sheet-out) var(--ease-in) forwards; }
+.sheet.closing::backdrop { animation: app-fade-out var(--dur-sheet-out) ease-in forwards; }
+/* a wide window: a dialog in the middle of the page instead of a sheet at its bottom */
+@media (min-width: 1024px) {
+  .sheet { box-shadow: var(--shadow-pop); }
+  .sheet[open] { animation: app-rise var(--dur-3) var(--ease-out); }
+  .sheet.closing { animation: app-dialog-out var(--dur-2) var(--ease-in) forwards; }
+}
+@keyframes app-dialog-out { from { opacity: 1; transform: var(--drag, none); } to { opacity: 0; } }
+.pop-in { animation: app-pop 140ms var(--ease-out); }
+.rise-in { animation: app-rise var(--dur-3) var(--ease-out); }
 .flash-ok { position: relative; }
-.flash-ok::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: inherit; pointer-events: none; animation: arete-ring 200ms var(--ease-out) forwards; }
-.set-enter { animation: arete-enter 160ms var(--ease-out); }
+.flash-ok::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: inherit; pointer-events: none; animation: app-ring 200ms var(--ease-out) forwards; }
+.set-enter { animation: app-enter 160ms var(--ease-out); }
 /* A set row unfolds when it comes (added, or brought back) and folds away when it goes: the rows below slide instead of jumping */
-@keyframes arete-unfold { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
-@keyframes arete-fold { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes app-unfold { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes app-fold { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
 .set-box { display: grid; grid-template-rows: 1fr; }
 /* the calendar: another month slides in from its side, training days pop in week by week the first time */
-@keyframes arete-cal-next { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
-@keyframes arete-cal-prev { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
-.cal-next { animation: arete-cal-next var(--dur-3) var(--ease-out); }
-.cal-prev { animation: arete-cal-prev var(--dur-3) var(--ease-out); }
-.cal-day { animation: arete-pop 280ms var(--ease-out) both; }
+@keyframes app-cal-next { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes app-cal-prev { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+.cal-next { animation: app-cal-next var(--dur-3) var(--ease-out); }
+.cal-prev { animation: app-cal-prev var(--dur-3) var(--ease-out); }
+.cal-day { animation: app-pop 280ms var(--ease-out) both; }
 /* a workout flying between the history and its detail (lib/flight): the same soft ease as a screen sliding in */
 ::view-transition-group(*) { animation-duration: 340ms; animation-timing-function: var(--ease-page); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
 /* the week card: the bars of the workouts fill one by one, a goal met lands like a stamp */
-@keyframes arete-fill { from { transform: scaleX(0); } to { transform: none; } }
-.week-fill { animation: arete-fill 420ms var(--ease-out) both; }
-@keyframes arete-met { 0% { opacity: 0; transform: scale(1.5) rotate(-3deg); } 60% { opacity: 1; transform: scale(0.96); } 100% { transform: none; } }
-.week-met { animation: arete-met 460ms var(--ease-out) both; }
+@keyframes app-fill { from { transform: scaleX(0); } to { transform: none; } }
+.week-fill { animation: app-fill 420ms var(--ease-out) both; }
+@keyframes app-met { 0% { opacity: 0; transform: scale(1.5) rotate(-3deg); } 60% { opacity: 1; transform: scale(0.96); } 100% { transform: none; } }
+.week-met { animation: app-met 460ms var(--ease-out) both; }
 /* the muscle map: each worked part comes on in turn, the list beside it rises along */
-@keyframes arete-muscle { from { fill: var(--border); } }
-.muscle-on { animation: arete-muscle 360ms var(--ease-out) both; }
-.muscle-row { animation: arete-enter 320ms var(--ease-out) both; }
+@keyframes app-muscle { from { fill: var(--border); } }
+.muscle-on { animation: app-muscle 360ms var(--ease-out) both; }
+.muscle-row { animation: app-enter 320ms var(--ease-out) both; }
 /* the rest's last seconds: the clock beats once a second */
-@keyframes arete-beat { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
-.rest-beat { animation: arete-beat 420ms var(--ease-out); transform-origin: left center; }
+@keyframes app-beat { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.rest-beat { animation: app-beat 420ms var(--ease-out); transform-origin: left center; }
 /* the rest is over: the ring snaps shut and the tick draws in */
-@keyframes arete-snap { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
-.rest-done { animation: arete-snap 360ms var(--ease-out); }
-.rest-done path { stroke-dasharray: 1; animation: arete-draw 300ms 140ms var(--ease-out) both; }
-.set-unfold { animation: arete-unfold 240ms var(--ease-out); }
-.set-fold { animation: arete-fold 220ms var(--ease-in) forwards; }
-.rest-in { animation: arete-rest-in 200ms var(--ease-out); }
-.rest-out { animation: arete-rest-out 140ms var(--ease-in) forwards; }
+@keyframes app-snap { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+.rest-done { animation: app-snap 360ms var(--ease-out); }
+.rest-done path { stroke-dasharray: 1; animation: app-draw 300ms 140ms var(--ease-out) both; }
+.set-unfold { animation: app-unfold 240ms var(--ease-out); }
+.set-fold { animation: app-fold 220ms var(--ease-in) forwards; }
+.rest-in { animation: app-rest-in 200ms var(--ease-out); }
+.rest-out { animation: app-rest-out 140ms var(--ease-in) forwards; }
 /* a note leaving: the same slide down and fade as the rest bar; with reduced motion it still ends (0.01 ms), so it goes */
-.toast-out { animation: arete-rest-out 180ms var(--ease-in) forwards; }
-.tick { animation: arete-tick var(--dur-1) var(--ease-out); }
+.toast-out { animation: app-rest-out 180ms var(--ease-in) forwards; }
+.tick { animation: app-tick var(--dur-1) var(--ease-out); }
 /* The tab bar's line glides to the open tab: it stretches while it travels (more over a
    longer way, --stretch), then settles with a small give. The slide is the wrapper's transform, the stretch this. */
-@keyframes arete-liquid {
+@keyframes app-liquid {
   0% { transform: scale(1, 1); }
   35% { transform: scale(var(--stretch, 1.4), 0.82); }
   70% { transform: scale(0.94, 1.06); }
@@ -308,27 +357,15 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 .tab-slide { transition: transform 420ms cubic-bezier(0.3, 1.25, 0.45, 1); }
 /* the same glide for an indicator whose width changes too (options of different widths) */
 .glide { transition: transform 420ms cubic-bezier(0.3, 1.25, 0.45, 1), width 420ms cubic-bezier(0.3, 1.25, 0.45, 1); }
-.tab-liquid { animation: arete-liquid 460ms cubic-bezier(0.3, 0.9, 0.4, 1); }
-/* The phone's tab bar is the one floating, translucent piece of the app: a pill of icons over the blurred page. */
-.tab-float {
-  background: color-mix(in srgb, var(--bg) 95%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-  box-shadow: var(--shadow-pop);
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .tab-float {
-    background: color-mix(in srgb, var(--bg) 72%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
-  }
-}
+.tab-liquid { animation: app-liquid 460ms cubic-bezier(0.3, 0.9, 0.4, 1); }
+/* The phone's tab bar floats: a solid pill of icons (its shape is the owner's decision, see docs/design-system.md). */
+.tab-float { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-pop); }
+/* the page fades out behind the bar, so nothing half-cut shows in the gaps around it */
 .tab-scrim {
-  height: calc(var(--tabbar-h) + var(--safe-bottom) + var(--rest-h, 0px) + 36px);
-  background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 85%, transparent) 45%, transparent 100%);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to top, #000 60%, transparent);
-  mask-image: linear-gradient(to top, #000 60%, transparent);
+  height: calc(var(--tabbar-h) + var(--safe-bottom) + var(--rest-h, 0px) + 24px);
+  background: var(--bg);
+  -webkit-mask-image: linear-gradient(to top, #000 70%, transparent);
+  mask-image: linear-gradient(to top, #000 70%, transparent);
 }
 .tab-pill { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 /* a set row: the accent edge grows from the middle, a faint accent tint sits behind the figures */
@@ -337,17 +374,17 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 .set-row[data-done='true']::before { transform: scaleY(1); }
 .set-row[data-done='true']::after { opacity: 0.6; }
 /* a ticked set: the tick draws itself, the row's tint starts full and settles */
-.check-draw path { stroke-dasharray: 24; animation: arete-check 240ms 60ms var(--ease-out) both; }
-@keyframes arete-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
-.set-row.row-flash::after { animation: arete-row-flash 700ms var(--ease-out); }
-@keyframes arete-row-flash { from { opacity: 1; } to { opacity: 0.6; } }
+.check-draw path { stroke-dasharray: 24; animation: app-check 240ms 60ms var(--ease-out) both; }
+@keyframes app-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.set-row.row-flash::after { animation: app-row-flash 700ms var(--ease-out); }
+@keyframes app-row-flash { from { opacity: 1; } to { opacity: 0.6; } }
 /* a progress line draws itself from left to right (pathLength 1), its points appear as it reaches them */
-.chart-draw { stroke-dasharray: 1; animation: arete-draw 900ms linear both; }
-@keyframes arete-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.chart-dot { transform-box: fill-box; transform-origin: center; animation: arete-dot 220ms var(--ease-out) both; }
-@keyframes arete-dot { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+.chart-draw { stroke-dasharray: 1; animation: app-draw 900ms linear both; }
+@keyframes app-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.chart-dot { transform-box: fill-box; transform-origin: center; animation: app-dot 220ms var(--ease-out) both; }
+@keyframes app-dot { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
 /* a new record after a workout: the card rises, its medal turns in */
-.pr-card { animation: arete-rise var(--dur-3) var(--ease-out) both; }
+.pr-card { animation: app-rise var(--dur-3) var(--ease-out) both; }
 /* a figure that rolls like a counter: each digit is a column of 0-9 that slides to its value */
 .roll { white-space: pre; }
 /* clip-path, not overflow: a clipped box would sit on its bottom edge instead of the digit's baseline, and the colon would look lower */
@@ -355,40 +392,40 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 .roll-col { position: absolute; inset: 0 0 auto 0; display: flex; flex-direction: column; text-align: center; transition: transform 320ms var(--ease-out); }
 .roll-col > span { height: 1.1em; line-height: 1.1em; }
 /* an exercise whose sets are all ticked: its badge pops in and the tick draws itself */
-.ex-done { animation: arete-ex-done 380ms var(--ease-out) both; }
-.ex-done path { stroke-dasharray: 1; animation: arete-draw 260ms 180ms var(--ease-out) both; }
-@keyframes arete-ex-done { 0% { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.15) rotate(4deg); } 100% { transform: none; } }
+.ex-done { animation: app-ex-done 380ms var(--ease-out) both; }
+.ex-done path { stroke-dasharray: 1; animation: app-draw 260ms 180ms var(--ease-out) both; }
+@keyframes app-ex-done { 0% { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.15) rotate(4deg); } 100% { transform: none; } }
 /* the workout that was just saved: it opens its place at the top of the history and is lit for a moment */
-.row-new { display: grid; animation: arete-unfold 360ms var(--ease-out) both; }
+.row-new { display: grid; animation: app-unfold 360ms var(--ease-out) both; }
 .row-new > * { min-height: 0; overflow: hidden; }
 .row-new-lit { position: relative; }
-.row-new-lit::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); pointer-events: none; animation: arete-lit 1400ms 300ms var(--ease-out) both; }
-@keyframes arete-lit { from { opacity: 1; } to { opacity: 0; } }
-.save-ok { animation: arete-save-ok 320ms var(--ease-out); }
-.save-ok path { stroke-dasharray: 1; animation: arete-draw 260ms 60ms var(--ease-out) both; }
-@keyframes arete-save-ok { 50% { transform: scale(0.96); } }
+.row-new-lit::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); pointer-events: none; animation: app-lit 1400ms 300ms var(--ease-out) both; }
+@keyframes app-lit { from { opacity: 1; } to { opacity: 0; } }
+.save-ok { animation: app-save-ok 320ms var(--ease-out); }
+.save-ok path { stroke-dasharray: 1; animation: app-draw 260ms 60ms var(--ease-out) both; }
+@keyframes app-save-ok { 50% { transform: scale(0.96); } }
 /* another client: the name flips in like a card */
 .flip-box { display: inline-block; perspective: 400px; }
-.name-flip { display: inline-block; transform-origin: 50% 60%; animation: arete-flip 300ms var(--ease-out) both; }
-@keyframes arete-flip { from { transform: rotateX(-90deg); opacity: 0.2; } to { transform: none; opacity: 1; } }
+.name-flip { display: inline-block; transform-origin: 50% 60%; animation: app-flip 300ms var(--ease-out) both; }
+@keyframes app-flip { from { transform: rotateX(-90deg); opacity: 0.2; } to { transform: none; opacity: 1; } }
 /* the swipe that went far enough to delete: the bin grows */
 .swipe-armed svg { transform: scale(1.3); }
 .swipe-bin svg { transition: transform 200ms var(--ease-out); }
 /* the start of the app: the letter is carved out from the top down, the name comes in under it */
-.splash-mark { animation: arete-carve 620ms var(--ease-page) both; }
-.splash-word { animation: arete-fade 340ms 420ms var(--ease-out) both; }
-.splash-out { animation: arete-splash-out 220ms var(--ease-in) forwards; }
-@keyframes arete-carve { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-@keyframes arete-splash-out { to { opacity: 0; transform: scale(0.94); } }
+.splash-mark { animation: app-carve 620ms var(--ease-page) both; }
+.splash-word { animation: app-fade 340ms 420ms var(--ease-out) both; }
+.splash-out { animation: app-splash-out 220ms var(--ease-in) forwards; }
+@keyframes app-carve { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes app-splash-out { to { opacity: 0; transform: scale(0.94); } }
 /* the chosen day in the month: one mark glides from day to day; it pops in when nothing was chosen before */
-.cal-pick { transition: transform 340ms cubic-bezier(0.3, 1.2, 0.45, 1); animation: arete-pick-in 220ms var(--ease-out); }
+.cal-pick { transition: transform 340ms cubic-bezier(0.3, 1.2, 0.45, 1); animation: app-pick-in 220ms var(--ease-out); }
 /* scale, not transform: the transform holds where the mark sits */
-@keyframes arete-pick-in { from { scale: 0.7; opacity: 0.3; } to { scale: 1; opacity: 1; } }
+@keyframes app-pick-in { from { scale: 0.7; opacity: 0.3; } to { scale: 1; opacity: 1; } }
 /* the point a finger picks on a progress chart */
-.chart-pick { animation: arete-enter 140ms var(--ease-out); }
+.chart-pick { animation: app-enter 140ms var(--ease-out); }
 /* the rest is over: the tick of the set to do next blinks, a ring in the accent colour, three times */
-.set-nudge { animation: arete-nudge 600ms ease-in-out 3; }
-@keyframes arete-nudge { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); color: var(--accent-text); } }
+.set-nudge { animation: app-nudge 600ms ease-in-out 3; }
+@keyframes app-nudge { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); color: var(--accent-text); } }
 @media (prefers-reduced-motion: reduce) {
   .page-push, .page-back, .page-fade, .page-tab-r, .page-tab-l, .page-cover, .page-cover::before, .page-uncover, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .rest-beat, .rest-done, .rest-done path, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .cal-pick, .chart-pick, .set-nudge, .add-bump > *, .ex-done, .ex-done path, .row-new, .row-new-lit::after, .save-ok, .save-ok path, .name-flip, .splash-mark, .splash-word, .splash-out, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card { animation: none !important; }
   .tab-slide { transition: none !important; }
@@ -399,18 +436,18 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 }
 
 /* Loader: the letter is carved, holds, and fades, in a loop; a still mark with reduced motion. */
-@keyframes arete-loop { 0% { clip-path: inset(0 0 100% 0); opacity: 1; } 45%, 75% { clip-path: inset(0); opacity: 1; } 100% { clip-path: inset(0); opacity: 0; } }
-.mark-loader { animation: arete-loop 1.8s ease-in-out infinite; }
+@keyframes app-loop { 0% { clip-path: inset(0 0 100% 0); opacity: 1; } 45%, 75% { clip-path: inset(0); opacity: 1; } 100% { clip-path: inset(0); opacity: 0; } }
+.mark-loader { animation: app-loop 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mark-loader { animation: none !important; } }
 
 /* The gallery: a sculpture in its dark panel. The mask only keeps the words beside it readable. */
 .sculpture { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .sculpture-beside { -webkit-mask-image: linear-gradient(to right, transparent, #000 38%); mask-image: linear-gradient(to right, transparent, #000 38%); }
-.gallery-in { animation: arete-reveal 520ms var(--ease-page) both; }
-@keyframes arete-reveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.gallery-in { animation: app-reveal 520ms var(--ease-page) both; }
+@keyframes app-reveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 /* a medal turns to face you, once */
-.medal-in { animation: arete-medal 620ms 160ms var(--ease-page) both; }
-@keyframes arete-medal { from { opacity: 0; transform: perspective(400px) rotateY(-80deg); } to { opacity: 1; transform: perspective(400px) rotateY(0); } }
+.medal-in { animation: app-medal 620ms 160ms var(--ease-page) both; }
+@keyframes app-medal { from { opacity: 0; transform: perspective(400px) rotateY(-80deg); } to { opacity: 1; transform: perspective(400px) rotateY(0); } }
 @media (prefers-reduced-motion: reduce) { .gallery-in, .medal-in { animation: none !important; } }
 
 /* Report pages are always printed light, on A4, with no app chrome. */

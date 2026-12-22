@@ -7,9 +7,9 @@ type Size = 'md' | 'lg' | 'icon'
 
 const variants: Record<Variant, string> = {
   primary: 'bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-hover',
-  secondary: 'border border-border-input bg-transparent text-text',
-  ghost: 'bg-transparent text-accent-text',
-  danger: 'border border-danger bg-danger-soft text-danger-text',
+  secondary: 'border border-border-input bg-transparent text-text hover:bg-[var(--state-hover)]',
+  ghost: 'bg-transparent text-accent-text hover:bg-[var(--state-hover)]',
+  danger: 'border border-danger bg-danger-soft text-danger-text hover:brightness-110',
 }
 const sizes: Record<Size, string> = {
   md: 'min-h-11 px-4 text-base',
@@ -40,7 +40,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-md font-semibold',
-        'transition duration-150 active:scale-[0.97] active:brightness-95 disabled:opacity-50 disabled:pointer-events-none',
+        'transition duration-150 active:scale-[0.97] active:brightness-95 disabled:opacity-[var(--state-disabled)] disabled:pointer-events-none',
         variants[variant],
         sizes[size],
         className,

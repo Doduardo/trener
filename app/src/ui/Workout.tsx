@@ -34,20 +34,20 @@ export function Badge({
 
 export function PrBadge() {
   return (
-    <span className="pr-tag">{t('PR')}</span>
+    <span className="pr-tag">{t('Rekord')}</span>
   )
 }
 
 export type SetType = 'normal' | 'warm_up' | 'drop' | 'failure'
-const typeLetter: Record<SetType, string> = { normal: '', warm_up: 'Z', drop: 'D', failure: 'F' }
+const typeLetter: Record<SetType, string> = { normal: '', warm_up: 'Z', drop: 'K', failure: 'X' }
 const typeName: Record<SetType, string> = {
   normal: 'Séria',
   warm_up: 'Zahrievacia séria',
-  drop: 'Drop séria',
+  drop: 'Klesajúca séria',
   failure: 'Séria do zlyhania',
 }
 
-const typeChoice: Record<SetType, string> = { normal: 'Pracovná', warm_up: 'Zahrievacia', drop: 'Drop', failure: 'Do zlyhania' }
+const typeChoice: Record<SetType, string> = { normal: 'Pracovná', warm_up: 'Zahrievacia', drop: 'Klesajúca', failure: 'Do zlyhania' }
 export const SET_TYPES: SetType[] = ['normal', 'warm_up', 'drop', 'failure']
 
 /** Four choices in two columns, each a real radio so a screen reader announces the state. */
@@ -77,12 +77,12 @@ export function SetTypePicker({ value, onPick }: { value: SetType; onPick: (t: S
  *  minmax(0,1fr) lets the Previous column shrink instead of pushing the others. */
 const gridCols = (usesWeight: boolean, timed = false) =>
   timed && usesWeight
-    ? 'grid-cols-[36px_minmax(0,1fr)_44px_minmax(0,1.2fr)_44px]' // no "last time" column: it goes on a line under the row
+    ? 'grid-cols-[32px_minmax(0,1fr)_44px_minmax(0,1.2fr)_48px] max-[389px]:gap-1.5' // no "last time" column: it goes on a line under the row
     : timed
-    ? 'grid-cols-[36px_minmax(0,1fr)_44px_96px_44px]'
+    ? 'grid-cols-[32px_minmax(0,1fr)_44px_96px_48px] max-[389px]:gap-1.5'
     : usesWeight
-      ? 'grid-cols-[36px_minmax(0,1fr)_72px_72px_44px] max-[359px]:grid-cols-[32px_minmax(0,1fr)_58px_52px_44px]'
-      : 'grid-cols-[36px_minmax(0,1fr)_72px_44px]'
+      ? 'grid-cols-[32px_minmax(0,1fr)_84px_60px_48px] max-[389px]:grid-cols-[32px_minmax(0,1fr)_80px_52px_48px] max-[389px]:gap-1.5 max-[339px]:grid-cols-[32px_minmax(0,1fr)_64px_46px_44px]'
+      : 'grid-cols-[32px_minmax(0,1fr)_84px_48px]'
 
 type SetRowProps = {
   position: number // 1-based number shown on the left
@@ -151,7 +151,7 @@ export function SetRow({
   const running = timer?.startedAt != null
   useTick(1000, running)
   const label = t(typeName[type]) + ' ' + position
-  const letter = typeLetter[type]
+  const letter = t(typeLetter[type])
 
   // Swipe to the left: the row slides aside and a delete button shows under it. Vertical scrolling is left alone.
   const [offset, setOffset] = useState(0)
@@ -239,7 +239,7 @@ export function SetRow({
       style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'none' : 'transform 0.18s ease-out', touchAction: onRemove ? 'pan-y' : undefined }}
       data-done={done}
       data-set-id={setId}
-      className={['set-row relative isolate grid min-h-[52px] items-center gap-2 rounded-none px-2', done && popped ? 'row-flash' : '', gridCols(usesWeight, !!time)].join(' ')}
+      className={['set-row relative isolate grid min-h-[var(--set-row-h)] items-center gap-2 rounded-none px-2', done && popped ? 'row-flash' : '', gridCols(usesWeight, !!time)].join(' ')}
     >
       <button
         type="button"
@@ -251,7 +251,7 @@ export function SetRow({
         {letter || position}
       </button>
       {!(usesWeight && time) && (
-        <span className="tnum truncate text-center text-sm text-faint max-[359px]:text-xs" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
+        <span className="tnum truncate text-center text-sm text-muted max-[389px]:text-[13px] max-[389px]:tracking-tight" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
           {previous ?? '-'}
         </span>
       )}
@@ -321,13 +321,13 @@ export function SetRow({
           onToggle()
         }}
         className={[
-          'flex size-11 items-center justify-center rounded-md transition active:scale-90',
+          'flex h-12 w-full items-center justify-center rounded-md transition active:scale-90',
           done && popped ? 'flash-ok' : '',
           nudge && !done ? 'set-nudge' : '',
           done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted',
         ].join(' ')}
       >
-        <Check key={String(done)} className={['size-5', done && popped ? 'pop-in check-draw' : ''].join(' ')} aria-hidden />
+        <Check key={String(done)} className={['size-6', done && popped ? 'pop-in check-draw' : ''].join(' ')} aria-hidden />
       </button>
       {usesWeight && time && previous && (
         <span className="tnum col-span-full -mt-1 mb-1 pl-9 text-xs text-faint">{t('Minule {previous}', { previous })}</span>
@@ -376,7 +376,7 @@ export function ExerciseCard({
   rest?: { label: string; time: string | null; onClick: () => void }
   /** Opens the note of this exercise. */
   onNote?: () => void
-  /** The name of the superset this exercise is in, for example "Superset A". */
+  /** The name of the superset this exercise is in, for example "Superséria A". */
   superset?: string
   /** The stored name of the exercise, to look up its picture, and what a tap on the picture or the name does. */
   imageName?: string
@@ -401,12 +401,12 @@ export function ExerciseCard({
               <div className="min-w-0">
                 {index != null && <p className="meta tnum">{String(index).padStart(2, '0')} · {muscleLabel(muscle ?? '')}</p>}
                 <h3 className="break-words text-lg font-semibold leading-6">{name}</h3>
-                {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">{superset}</p>}
+                {superset && <p className="text-sm font-semibold text-accent-text">{superset}</p>}
               </div>
             </>
           )
           return onDetail ? (
-            <button type="button" onClick={onDetail} aria-label={t('Detail cviku, ') + name} className="flex min-w-0 items-center gap-3 text-left">
+            <button type="button" onClick={onDetail} aria-label={t('Detail cviku, ') + name} className="flex min-h-11 min-w-0 items-center gap-3 text-left">
               {body}
             </button>
           ) : (
@@ -445,7 +445,7 @@ export function ExerciseCard({
         </div>
       )}
       {note && <p className="mb-3 text-sm text-muted">{note}</p>}
-      <div className={['meta mb-2 grid gap-2 px-2 !text-faint max-[359px]:!text-[10px] max-[359px]:!tracking-normal', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
+      <div className={['meta mb-2 grid gap-2 px-2 !text-faint max-[339px]:!text-[11px]', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>
         {!(usesWeight && timed) && <span className="text-center">{t('Minule')}</span>}
         {usesWeight && <span className="text-center">{unit}</span>}
@@ -543,24 +543,24 @@ export function RestTimerBar({
   const ratio = over || span.current.total <= 0 ? 0 : Math.min(1, (left * 1000) / span.current.total)
   const ghost = over ? '!text-on-accent' : '!text-text'
   return (
-    <div role="timer" aria-label={t('Časovač oddychu')} className={['raised relative flex min-h-14 items-center gap-1 overflow-hidden rounded-float pl-5 pr-1.5', over ? 'text-on-accent' : 'text-text'].join(' ')}>
+    <div role="timer" aria-label={t('Časovač oddychu')} className={['raised relative flex min-h-[68px] items-center gap-1 overflow-hidden rounded-float pl-5 pr-2', over ? 'text-on-accent' : 'text-text'].join(' ')}>
       {/* the rest is over: an accent layer fades in over the bar */}
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent transition-opacity duration-[120ms] ease-out" style={{ opacity: over ? 1 : 0 }} />
       {/* what is left of the rest: a thin line that shortens towards the right */}
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] origin-left bg-accent-line transition-transform duration-[250ms] ease-linear" style={{ transform: 'scaleX(' + ratio + ')' }} />
       {over && <RestDone />}
       {/* the last three seconds beat once each, so the end is felt coming without watching the clock */}
-      <span key={over ? 'over' : secs <= 3 ? secs : 'run'} className={['tnum relative inline-block text-[28px] font-semibold leading-9', !over && secs <= 3 ? 'rest-beat' : ''].join(' ')}>
+      <span key={over ? 'over' : secs <= 3 ? secs : 'run'} className={['tnum relative inline-block text-[length:var(--type-timer)] font-semibold leading-10', !over && secs <= 3 ? 'rest-beat' : ''].join(' ')}>
         {over ? <span className="text-lg">{t('Oddych skončil')}</span> : <Roll text={formatClock(secs)} />}
       </span>
       <span className="flex-1" />
-      <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>
+      <Button variant="ghost" size="icon" className={'relative !size-12 ' + ghost} aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>
         -15
       </Button>
-      <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Predĺžiť oddych o 15 sekúnd')} onClick={() => onAdd(15)}>
+      <Button variant="ghost" size="icon" className={'relative !size-12 ' + ghost} aria-label={t('Predĺžiť oddych o 15 sekúnd')} onClick={() => onAdd(15)}>
         +15
       </Button>
-      <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Preskočiť oddych')} onClick={onSkip}>
+      <Button variant="ghost" size="icon" className={'relative !size-12 ' + ghost} aria-label={t('Preskočiť oddych')} onClick={onSkip}>
         <SkipForward className="size-5" aria-hidden />
       </Button>
     </div>

@@ -17,12 +17,13 @@ import { useIsCoach } from '../lib/role'
 import { AccountActions, AccountSection } from '../ui/Account'
 import { CoachNumbers, Stat } from '../ui/CoachNumbers'
 import { MonthCalendar } from '../ui/MonthCalendar'
+import { Page } from '../ui/Page'
 import { t } from '../i18n'
 
 function Row({ to, icon, title, hint, warn }: { to: string; icon: ReactNode; title: string; hint: string; warn?: boolean }) {
   return (
     <li>
-      <Link to={to} className="flex min-h-16 items-center gap-4 py-3 transition-colors active:bg-surface">
+      <Link to={to} className="flex min-h-16 items-center gap-4 row-link py-3">
         <span className="flex size-6 shrink-0 items-center justify-center text-accent-text" aria-hidden>
           {icon}
         </span>
@@ -99,12 +100,14 @@ export function Profile() {
   const coach = useIsCoach()
   const ap = useApproval()
   return (
-    <main className="pt-4">
-      <div className="mb-4 flex items-end justify-between gap-2">
+    <Page className="pt-4">
+      <div className="mb-6 flex items-end justify-between gap-2">
         <h1 className="rule-top screen-title">{t('Profil')}</h1>
         <AccountActions />
       </div>
 
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12">
+      <div>
       <AccountSection />
 
       <ul className="mb-8 ledger">
@@ -129,8 +132,10 @@ export function Profile() {
       </ul>
 
       {coach && <CoachNumbers />}
+      </div>
 
       <MyTraining coach={coach} />
-    </main>
+      </div>
+    </Page>
   )
 }

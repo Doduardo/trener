@@ -192,7 +192,7 @@ export function PlanEditor() {
         />
       </div>
 
-      <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-muted">{t('Týždne')}</h2>
+      <h2 className="mb-2 mt-6 meta slash">{t('Týždne')}</h2>
       {routines.length === 0 && (
         <p className="mb-3 border-y border-border py-3 text-sm text-muted">{t('{p0} Vytvor ju v časti Rutiny (v hornej lište prepni na tohto klienta) alebo skopíruj existujúcu.', { p0: client.is_self ? t('Zatiaľ nemáš žiadnu rutinu.') : t('{name} zatiaľ nemá žiadnu rutinu.', { name: client.name }) })}</p>
       )}

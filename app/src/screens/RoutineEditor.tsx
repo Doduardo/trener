@@ -34,8 +34,8 @@ interface EEx {
   sets: ESet[]
 }
 
-const letter: Record<SetType, string> = { normal: '', warm_up: 'Z', drop: 'D', failure: 'F' }
-const typeName: Record<SetType, string> = { normal: 'pracovná', warm_up: 'zahrievacia', drop: 'drop', failure: 'do zlyhania' }
+const letter: Record<SetType, string> = { normal: '', warm_up: 'Z', drop: 'K', failure: 'X' }
+const typeName: Record<SetType, string> = { normal: 'pracovná', warm_up: 'zahrievacia', drop: 'klesajúca', failure: 'do zlyhania' }
 let counter = 0
 const key = () => 'k' + ++counter
 
@@ -293,8 +293,8 @@ export function RoutineEditor() {
               <ul className="flex flex-col gap-1.5">
                 {x.sets.map((s, n) => {
                   const worked = x.sets.slice(0, n).filter((y) => y.type !== 'warm_up').length + 1
-                  const label = s.type === 'warm_up' ? 'Z' : String(worked)
-                  const shown = s.type === 'normal' ? label : letter[s.type]
+                  const label = s.type === 'warm_up' ? t('Z') : String(worked)
+                  const shown = s.type === 'normal' ? label : t(letter[s.type])
                   return (
                     <li key={s.key} className="grid items-center gap-2" style={{ gridTemplateColumns: gridOf(f) }}>
                       <button
@@ -392,7 +392,7 @@ export function RoutineEditor() {
         )}
         <Button variant="secondary" size="lg" onClick={() => setPicking(true)}>
           <Plus className="size-4" aria-hidden />{' '}{t('Pridať cvik')}</Button>
-        <p className="text-sm text-muted">{t('Ťuknutím na číslo série zmeníš jej typ: Z zahrievacia, D drop, F do zlyhania. Opakovania môžeš zadať ako rozsah (napr. 6 – 8); pri odškrtnutí prázdnej série sa použije dolná hranica. Prázdny oddych znamená predvolený z profilu.')}</p>
+        <p className="text-sm text-muted">{t('Ťuknutím na číslo série zmeníš jej typ: Z zahrievacia, K klesajúca, X do zlyhania. Opakovania môžeš zadať ako rozsah (napr. 6 – 8); pri odškrtnutí prázdnej série sa použije dolná hranica. Prázdny oddych znamená predvolený z profilu.')}</p>
       </section>
 
       <BottomSheet open={confirmLeave} onClose={() => setConfirmLeave(false)} title={t('Zahodiť zmeny?')}>
@@ -407,7 +407,7 @@ export function RoutineEditor() {
 }
 
 function gridOf(f: { weight: boolean; reps: boolean; duration: boolean }): string {
-  const cols = ['40px']
+  const cols = ['44px']
   if (f.weight) cols.push('minmax(0,1fr)')
   if (f.reps) cols.push('minmax(0,1.6fr)')
   if (f.duration) cols.push('minmax(0,1fr)')

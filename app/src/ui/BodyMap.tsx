@@ -15,7 +15,7 @@ const paintFor = (side: Map<BodyPart, number>) => (p: BodyPart) => {
  * The body front and back with the worked muscle groups lit (more sets, stronger colour), and the groups with their
  * sets beside it. `untrained` also names the main groups with no set at all.
  */
-export function MuscleMap({ muscles, empty, top = 4, untrained = false, animate = false }: { muscles: Record<string, number>; empty: string; top?: number; untrained?: boolean; animate?: boolean }) {
+export function MuscleMap({ muscles, empty, top = 4, untrained = false, animate = false, stacked = false }: { /** The list under the figures, for a narrow column. */ stacked?: boolean; muscles: Record<string, number>; empty: string; top?: number; untrained?: boolean; animate?: boolean }) {
   const rows = Object.entries(muscles).sort((a, b) => b[1] - a[1])
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>
   const load = partLoad(muscles)
@@ -30,7 +30,7 @@ export function MuscleMap({ muscles, empty, top = 4, untrained = false, animate 
   const missing = untrained ? MAIN_GROUPS.filter((m) => !muscles[m] && !muscles['Celé telo']) : []
   return (
     <div>
-      <div className="flex items-center gap-4">
+      <div className={stacked ? 'flex flex-col gap-4' : 'flex items-center gap-4'}>
         <div className="flex shrink-0 gap-2" aria-hidden>
           <svg viewBox="-6 0 52 72" className="h-28 w-20">
             <BodyShapes back={false} paint={paintFor(load.front)} lightUp={lightUp} />
@@ -39,7 +39,7 @@ export function MuscleMap({ muscles, empty, top = 4, untrained = false, animate 
             <BodyShapes back paint={paintFor(load.back)} lightUp={lightUp} />
           </svg>
         </div>
-        <ul className="tnum flex min-w-0 flex-1 flex-col gap-1 text-sm">
+        <ul className="tnum flex w-full min-w-0 flex-1 flex-col gap-1 text-sm">
           {rows.slice(0, top).map(([m, n], i) => (
             <li key={m} className={['flex justify-between gap-2', animate ? 'muscle-row' : ''].join(' ')} style={animate ? { animationDelay: 150 + i * 140 + 'ms' } : undefined}>
               <span className="truncate">{muscleLabel(m)}</span>

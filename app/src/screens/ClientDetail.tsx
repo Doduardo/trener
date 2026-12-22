@@ -24,7 +24,7 @@ import type { PlanStatus } from '../data/plans'
 import { listWorkouts } from '../data/workouts'
 import { musclesSince } from '../data/week'
 import { MuscleMap } from '../ui/BodyMap'
-import { useCredit, useUnit } from '../hooks'
+import { useCredit, useUnit, useWeekOf } from '../hooks'
 import { dayLabel } from '../lib/when'
 import { fmtAgo, fmtDate, fmtDayMonth, fmtMoney, fmtSessions, fromDateInput, plural, toDateInput, weekdayShort } from '../lib/format'
 import { Button, IconLink } from '../ui/Button'
@@ -37,6 +37,9 @@ import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { TabPanel, Tabs } from '../ui/Tabs'
 import { WorkoutCard, WorkoutList } from '../ui/WorkoutList'
+import { useRoomForAside } from '../lib/media'
+import { Page } from '../ui/Page'
+import { WeekCard } from '../ui/WeekCard'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
@@ -164,7 +167,7 @@ function ActionTile({ icon, label, onClick, primary }: { icon: React.ReactNode; 
     <button
       type="button"
       onClick={onClick}
-      className={['flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-center text-sm font-semibold leading-tight', primary ? 'bg-accent text-on-accent' : 'border border-border-input text-text'].join(' ')}
+      className={['flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-center text-sm font-semibold leading-tight transition-colors lg:min-h-12 lg:flex-row lg:gap-2', primary ? 'bg-accent text-on-accent hover:bg-accent-hover' : 'border border-border-input text-text hover:bg-surface'].join(' ')}
     >
       {icon}
       {label}
@@ -255,6 +258,8 @@ export function ClientDetail() {
       }),
     [id, today],
   )
+  const room = useRoomForAside()
+  const week = useWeekOf(id)
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const asked = params.get('tab') ?? ''
   const rawTab: TabId = TAB_IDS.includes(asked) ? (asked as TabId) : 'prehlad'
@@ -306,13 +311,55 @@ export function ClientDetail() {
   const running = programs?.find((p) => p.status === 'running')
   const showCredit = credit != null && (credit.priceCents > 0 || credit.paidCents > 0 || credit.chargedCents > 0)
 
+  // the state of the client: first in the overview on a phone, beside every tab on a wide window
+  const facts = (
+    <>
+          {client.notes && (
+            <section className="mb-6" aria-labelledby="notes-title">
+              <h2 id="notes-title" className="meta slash mb-1">{t('Poznámky')}</h2>
+              <p className="whitespace-pre-wrap rounded-lg bg-surface px-4 py-3">{client.notes}</p>
+            </section>
+          )}
+          {!client.is_self && showCredit && credit && (
+            <div className="mb-4">
+              <CreditRow credit={credit} />
+            </div>
+          )}
+          {!client.archived && (
+            <section className="mb-6" aria-labelledby="next-title">
+              <h2 id="next-title" className="meta slash mb-2">{t('Ďalší tréning')}</h2>
+              {next === undefined ? null : next ? (
+                <Link to={'/routines/' + next.routine_id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 py-3">
+                  <span className="w-20 shrink-0 text-sm font-semibold text-accent-text">
+                    {dayLabel(next.day, today)}
+                    {next.time && <span className="block text-sm font-normal text-muted">{next.time}</span>}
+                  </span>
+                  <span className="item-title min-w-0 break-words">{next.routine_name}</span>
+                </Link>
+              ) : (
+                <p className="border-y border-border py-4 text-muted">{t('Nič naplánované.')}</p>
+              )}
+            </section>
+          )}
+          {running && (
+            <section className="mb-6" aria-labelledby="running-title">
+              <h2 id="running-title" className="meta slash mb-2">{t('Aktuálny plán')}</h2>
+              <Link to={'/plans/' + running.plan.id} className="flex min-h-14 items-center justify-between gap-3 border-l-2 border-accent py-3 pl-3">
+                <span className="min-w-0 break-words font-semibold text-accent-text">{running.plan.name}</span>
+                <span className="shrink-0 text-sm text-accent-text">{planLabel(running.status, running.week, running.plan.weeks)}</span>
+              </Link>
+            </section>
+          )}
+    </>
+  )
+
   return (
-    <main className="pt-2">
+    <Page className="pt-2" aside={<div className="-mb-6">{facts}</div>}>
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link to="/clients" className="inline-flex min-h-11 items-center gap-1 text-accent-text">
           <ChevronLeft className="size-4" aria-hidden />{' '}{t('Klienti')}</Link>
         <div className="flex shrink-0 gap-2">
-          <IconLink to={'/clients/' + id + '/report'} label={t('Report a tlač do PDF')}>
+          <IconLink to={'/clients/' + id + '/report'} label={t('Výkaz a tlač do PDF')}>
             <FileText className="size-5" aria-hidden />
           </IconLink>
           <Button variant="secondary" size="icon" aria-label={t('Upraviť klienta')} onClick={() => setSheet('edit')}>
@@ -349,42 +396,8 @@ export function ClientDetail() {
 
       {tab === 'prehlad' && (
         <TabPanel id="prehlad">
-          {client.notes && (
-            <section className="mb-6" aria-labelledby="notes-title">
-              <h2 id="notes-title" className="meta slash mb-1">{t('Poznámky')}</h2>
-              <p className="whitespace-pre-wrap rounded-lg bg-surface px-4 py-3">{client.notes}</p>
-            </section>
-          )}
-          {!client.is_self && showCredit && credit && (
-            <div className="mb-4">
-              <CreditRow credit={credit} />
-            </div>
-          )}
-          {!client.archived && (
-            <section className="mb-6" aria-labelledby="next-title">
-              <h2 id="next-title" className="meta slash mb-2">{t('Ďalší tréning')}</h2>
-              {next === undefined ? null : next ? (
-                <Link to={'/routines/' + next.routine_id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface px-4 py-3">
-                  <span className="w-20 shrink-0 text-sm font-semibold text-accent-text">
-                    {dayLabel(next.day, today)}
-                    {next.time && <span className="block text-sm font-normal text-muted">{next.time}</span>}
-                  </span>
-                  <span className="item-title min-w-0 truncate">{next.routine_name}</span>
-                </Link>
-              ) : (
-                <p className="border-y border-border py-4 text-muted">{t('Nič naplánované.')}</p>
-              )}
-            </section>
-          )}
-          {running && (
-            <section className="mb-6" aria-labelledby="running-title">
-              <h2 id="running-title" className="meta slash mb-2">{t('Aktuálny plán')}</h2>
-              <Link to={'/plans/' + running.plan.id} className="flex min-h-14 items-center justify-between gap-3 border-l-2 border-accent py-3 pl-3">
-                <span className="min-w-0 truncate font-semibold text-accent-text">{running.plan.name}</span>
-                <span className="shrink-0 text-sm text-accent-text">{planLabel(running.status, running.week, running.plan.weeks)}</span>
-              </Link>
-            </section>
-          )}
+          {!room && facts}
+          {!client.is_self && week && stats && stats.workouts > 0 && <div className="mb-8"><WeekCard week={week} title={t('Tento týždeň')} client={client} unit={unit} muscles={false} /></div>}
           {muscles && Object.keys(muscles).length > 0 && (
             <section className="mb-6" aria-labelledby="muscles-title">
               <h2 id="muscles-title" className="meta slash mb-2">{t('Svaly za posledné 4 týždne')}</h2>
@@ -619,6 +632,6 @@ export function ClientDetail() {
       </BottomSheet>
 
       <Toast message={toast} done />
-    </main>
+    </Page>
   )
 }

@@ -269,7 +269,7 @@ const csvText = (v: string) => {
 const csvNum = (v: number | null | undefined) => (v == null ? '' : String(v).replace('.', ','))
 const two = (n: number) => String(n).padStart(2, '0')
 
-const SET_TYPE_SK: Record<string, string> = { normal: 'pracovná', warm_up: 'zahrievacia', drop: 'drop', failure: 'do zlyhania' }
+const SET_TYPE_SK: Record<string, string> = { normal: 'pracovná', warm_up: 'zahrievacia', drop: 'klesajúca', failure: 'do zlyhania' }
 
 /**
  * Every completed set as one row, for a spreadsheet: semicolon separated with decimal commas

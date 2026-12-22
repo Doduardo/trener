@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-/** Dark is the main ARETE look. "system" follows the phone's own setting. */
+/** Dark is the main SOKRATES look. "system" follows the phone's own setting. */
 export type Theme = 'dark' | 'light' | 'system'
 
 const KEY = 'seria-theme'
@@ -24,7 +24,7 @@ const prefersLight = (): boolean => typeof matchMedia === 'function' && matchMed
 export const resolvedTheme = (): 'dark' | 'light' => (current === 'system' ? (prefersLight() ? 'light' : 'dark') : current)
 
 /** The colour of the phone's status bar: the page background of each theme. */
-const BAR = { dark: '#141210', light: '#f4efe5' }
+const BAR = { dark: '#151412', light: '#f1ece3' }
 
 /** Put the choice on <html> (the tokens read data-theme) and colour the phone's status bar to match. */
 export function applyTheme(): void {

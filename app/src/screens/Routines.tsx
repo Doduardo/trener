@@ -218,7 +218,7 @@ export function Routines() {
             return (
               <section key={f.id} aria-labelledby={'f-' + f.id}>
                 <div className="mb-2 flex items-center justify-between">
-                  <h2 id={'f-' + f.id} className="min-w-0 truncate text-sm font-semibold uppercase tracking-wide text-muted">
+                  <h2 id={'f-' + f.id} className="min-w-0 truncate meta slash">
                     {f.name} ({items.length})
                   </h2>
                   <button

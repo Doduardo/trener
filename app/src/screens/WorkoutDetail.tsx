@@ -20,6 +20,8 @@ import { Button } from '../ui/Button'
 import { BottomSheet } from '../ui/Chrome'
 import { Field, sanitize, TextArea } from '../ui/Inputs'
 import { decimalMark, t } from '../i18n'
+import { MuscleMap } from '../ui/BodyMap'
+import { AsideBlock, Facts, Page } from '../ui/Page'
 import { exName } from '../i18n/exercises'
 import { MuscleIcon } from '../ui/MuscleIcon'
 
@@ -211,8 +213,30 @@ export function WorkoutDetail() {
     }
   }
 
+  const load: Record<string, number> = {}
+  for (const x of d.exercises) load[x.exercise.muscle_primary] = (load[x.exercise.muscle_primary] ?? 0) + x.sets.filter((y) => y.set_type !== 'warm_up').length
+
   return (
-    <main className="pt-4">
+    <Page
+      className="pt-4"
+      aside={
+        <>
+          <AsideBlock title={t('Tréning v číslach')}>
+            <Facts
+              items={[
+                { label: t('Trvanie'), value: fmtDuration((w.ended_at ?? w.started_at) - w.started_at) },
+                { label: t('Cviky'), value: d.exercises.length },
+                { label: t('Série'), value: d.setCount },
+                ...(d.volumeKg > 0 ? [{ label: t('Objem'), value: fmtVolume(d.volumeKg, unit) }] : []),
+              ]}
+            />
+          </AsideBlock>
+          <AsideBlock title={t('Zaťažené svaly')}>
+            <MuscleMap muscles={load} empty={t('Tréning nemá žiadny cvik.')} top={8} stacked />
+          </AsideBlock>
+        </>
+      }
+    >
       <header className="mb-3 flex items-center gap-1">
         <Button variant="ghost" size="icon" aria-label={t('Späť na históriu')} onClick={() => fly(() => navigate('/history'), () => flightFound(w.id, 'h3'))}>
           <ChevronLeft className="size-6" aria-hidden />
@@ -233,12 +257,12 @@ export function WorkoutDetail() {
       </p>
       {w.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{w.notes}</p>}
 
-      <section aria-label={t('Cviky')} className="ledger mt-4 flex flex-col">
+      <section aria-label={t('Cviky')} className="mt-4 grid grid-cols-1 border-t border-border lg:grid-cols-2 lg:gap-x-10">
         {d.exercises.map(({ we, exercise, sets }) => {
           const f = fieldsOf(exercise.type)
           let worked = 0
           return (
-            <article key={we.id} className="border-b border-border py-3 last:border-b-0">
+            <article key={we.id} className="border-b border-border py-3">
               <div className="flex items-center gap-3">
                 <MuscleIcon muscle={exercise.muscle_primary} name={baseName(exercise)} className="size-10" />
                 <h2 className="min-w-0 break-words text-lg font-semibold leading-6">{exName(exercise.name)}</h2>
@@ -247,8 +271,8 @@ export function WorkoutDetail() {
               <ul className="mt-2 flex flex-col">
                 {sets.map((s) => {
                   if (s.set_type !== 'warm_up') worked++
-                  const tag = s.set_type === 'warm_up' ? 'Z' : String(worked)
-                  const extra = [s.set_type === 'drop' ? t('drop') : s.set_type === 'failure' ? t('do zlyhania') : '', s.rpe != null ? 'RPE ' + String(s.rpe).replace('.', decimalMark()) : '']
+                  const tag = s.set_type === 'warm_up' ? t('Z') : String(worked)
+                  const extra = [s.set_type === 'drop' ? t('klesajúca') : s.set_type === 'failure' ? t('do zlyhania') : '', s.rpe != null ? 'RPE ' + String(s.rpe).replace('.', decimalMark()) : '']
                     .filter(Boolean)
                     .join(' · ')
                   return (
@@ -287,7 +311,7 @@ export function WorkoutDetail() {
         })}
       </section>
 
-      <Button variant="secondary" size="lg" className="mt-3 w-full" onClick={() => navigate('/exercises?past=' + w.id)}>
+      <Button variant="secondary" size="lg" className="mt-3 w-full lg:w-auto" onClick={() => navigate('/exercises?past=' + w.id)}>
         <Plus className="size-4" aria-hidden />{' '}{t('Pridať cvik')}</Button>
 
       {msg && (
@@ -295,7 +319,7 @@ export function WorkoutDetail() {
           {msg}
         </p>
       )}
-      <div className="mt-6 flex flex-col gap-2">
+      <div className="mt-6 flex flex-col gap-2 lg:flex-row">
         {existingRoutine ? (
           <Link to={'/routines/' + existingRoutine.id} className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-md border border-border-input px-6 text-base font-semibold text-text">
             <ClipboardList className="size-4" aria-hidden /> {t('Rutina: {name}', { name: existingRoutine.name })}
@@ -377,6 +401,6 @@ export function WorkoutDetail() {
           </Button>
         </div>
       </BottomSheet>
-    </main>
+    </Page>
   )
 }

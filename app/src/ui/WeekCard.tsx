@@ -1,5 +1,4 @@
 import { Check, Share2 } from 'lucide-react'
-import { FlipName } from './Roll'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Unit } from '../data/core'
@@ -30,7 +29,7 @@ async function shareWeek(client: Client, week: WeekSummary, unit: Unit) {
   const report = await clientReport(client.id, localStart(monday), now.getTime())
   const { weekImage } = await import('./weekImage')
   const blob = await weekImage({ client: clientName(client), monday, done: week.done, goal: week.goal, streak: week.streak, report, muscles: week.muscles, unit })
-  const file = new File([blob], 'ARETE ' + clientName(client) + ' ' + fmtDayMonth(monday).replace(/\s/g, '') + '.png', { type: 'image/png' })
+  const file = new File([blob], 'SOKRATES ' + clientName(client) + ' ' + fmtDayMonth(monday).replace(/\s/g, '') + '.png', { type: 'image/png' })
   if (canShareFile(file)) await shareFile(file)
   else downloadFile(file)
 }
@@ -42,14 +41,14 @@ const clock = (ms: number) => Math.floor(ms / 3_600_000) + ':' + String(Math.flo
 function WeekFigure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col-reverse px-3 first:pl-0 last:pr-0">
-      <dt className="meta !text-[11px]">{label}</dt>
+      <dt className="meta">{label}</dt>
       <dd className="figure whitespace-nowrap text-[30px] leading-9">{children}</dd>
     </div>
   )
 }
 
-/** This week of the open client: workouts against the weekly goal, the streak, and the muscles of the last 7 days. */
-export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?: string; client: Client; unit: Unit }) {
+/** This week of one person: workouts against the weekly goal, the streak, and the muscles of the last 7 days. */
+export function WeekCard({ week, title, client, unit, muscles = true }: { /** Off where the page shows a muscle map of its own. */ muscles?: boolean; week: WeekSummary; title: string; client: Client; unit: Unit }) {
   const met = week.done >= week.goal
   // The week fills in when it is first shown in this run of the app, and again after a new workout; coming back to
   // Prehľad otherwise shows it as it is.
@@ -73,11 +72,10 @@ export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?:
     }
   }
   return (
-    <section aria-labelledby="week-title" className="mt-8">
+    <section aria-labelledby="week-title">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 id="week-title" className="meta slash">
-          {t('Tento týždeň')}
-          {who && <span className="ml-1 normal-case text-muted">· <FlipName name={who} /></span>}
+          {title}
         </h2>
         <span className="flex items-center">
           <Link to="/profile/settings" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Zmeniť cieľ')}</Link>
@@ -132,8 +130,12 @@ export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?:
           )}
         </div>
 
-        <h3 className="meta mb-3 mt-6">{t('Svaly za posledných 7 dní')}</h3>
-        <MuscleMap muscles={week.muscles} empty={t('Za posledných 7 dní nie je žiadny tréning.')} animate={animate} />
+        {muscles && (
+          <>
+            <h3 className="meta mb-3 mt-6">{t('Svaly za posledných 7 dní')}</h3>
+            <MuscleMap muscles={week.muscles} empty={t('Za posledných 7 dní nie je žiadny tréning.')} animate={animate} />
+          </>
+        )}
       </div>
     </section>
   )

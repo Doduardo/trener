@@ -27,4 +27,4 @@ export function reasonText(r: Reason): string {
 }
 
 export const reasonTone = (r: Reason) =>
-  r.kind === 'owes' ? 'bg-danger-soft text-danger' : r.kind === 'low' || r.kind === 'no_credit' ? 'bg-warning-soft text-warning' : 'bg-surface-2 text-text'
+  r.kind === 'owes' ? 'text-danger-text' : r.kind === 'low' || r.kind === 'no_credit' ? 'text-warning' : 'text-muted'

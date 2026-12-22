@@ -82,7 +82,7 @@ export function DesignPage() {
           <LogoMark mono className="size-8" />
           <Logo size="lg" />
         </div>
-        <p lang="en" className="editorial text-2xl">Become your own masterpiece.</p>
+        <p lang="en" className="editorial text-2xl">The philosophy of strength.</p>
       </Section>
 
       <Section title="Galéria">

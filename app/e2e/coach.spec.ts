@@ -60,7 +60,7 @@ test('F09 F11 F12: add a client, take a payment, make a routine, train, and the 
   await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
   await tickFirstSet(page)
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 }) // saving can be slow on a busy machine
   await page.goto('/#/clients')
@@ -104,7 +104,7 @@ test('F10: a plan for today shows on the dashboard, and is ticked off after the 
   await expect(page.getByRole('heading', { name: 'Tlak B', level: 1 })).toBeVisible() // it shows the routine first
   await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await tickFirstSet(page)
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 }) // saving can be slow on a busy machine
   await page.goto('/#/')
@@ -235,7 +235,7 @@ test('accessibility scan of the screens that need data', async ({ page }) => {
   await page.waitForTimeout(350)
   await expectAccessible(page) // workout
   await tickFirstSet(page)
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
   await page.waitForTimeout(350)
   await expectAccessible(page) // finish
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
@@ -247,8 +247,8 @@ test('accessibility scan of the screens that need data', async ({ page }) => {
   await expectAccessible(page) // workout detail
   await page.goto('/#/clients')
   await page.getByRole('link', { name: /Skener Test/ }).click()
-  await page.getByRole('link', { name: /Report a tlač/ }).click()
-  await expect(page.getByRole('heading', { name: /Report/i }).first()).toBeVisible()
+  await page.getByRole('link', { name: /Výkaz a tlač/ }).click()
+  await expect(page.getByRole('heading', { name: /Výkaz/i }).first()).toBeVisible()
   await page.waitForTimeout(350)
   await expectAccessible(page) // report
   await page.goto('/#/clients')
@@ -285,7 +285,7 @@ test('sets that were filled in but not ticked can be ticked on the finish screen
   await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill('60')
   await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('8')
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
 
   await expect(page.getByRole('button', { name: 'Uložiť tréning' })).toBeDisabled()
   await page.getByRole('button', { name: 'Odškrtnúť vyplnené série (1)' }).click()
@@ -351,4 +351,24 @@ test('a sheet opens with nothing marked: no field or button takes the focus, Tab
   await page.getByRole('button', { name: 'Pridať platbu' }).click()
   await expect(page.getByLabel('Suma (€)')).toBeVisible()
   expect(await focused()).toBe('H2 Nová platba')
+})
+
+test('someone who trains alone sees nothing of former clients: not in the overview, the routines or the history', async ({ page }) => {
+  await addClient(page, 'Bývalá Klientka')
+  await addRoutine(page, 'Rutina klientky')
+  await page.getByRole('link', { name: /Rutina klientky/ }).click()
+  await page.getByRole('button', { name: 'Spustiť tréning' }).click()
+  await tickFirstSet(page)
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
+  await page.getByRole('button', { name: 'Uložiť tréning' }).click()
+  await expect(page.getByRole('heading', { name: 'Rutina klientky' })).toBeVisible({ timeout: 15_000 })
+  await page.goto('/#/profile/settings')
+  await page.getByRole('radio', { name: 'Trénujem sám' }).click()
+  await expect(page.getByRole('button', { name: 'Klienti' })).toHaveCount(0)
+  for (const [path, title] of [['/#/', 'Prehľad'], ['/#/training', 'Tréning'], ['/#/history', 'História']] as const) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
+    await page.waitForTimeout(300)
+    await expect(page.getByText(/Rutina klientky|Bývalá Klientka/)).toHaveCount(0)
+  }
 })

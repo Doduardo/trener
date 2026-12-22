@@ -6,7 +6,9 @@ import { fieldsOf } from '../data/exercises'
 import type { HistoryItem } from '../data/workouts'
 import { fmtDate, fmtDuration, fmtMonth, fmtNo, fmtSet, fmtTime, fmtVolume, plural } from '../lib/format'
 import { useWorkoutNumbers } from '../hooks'
+import { useDesktop } from '../lib/media'
 import { t } from '../i18n'
+import { bestSet, HistoryTable } from './HistoryTable'
 import { exName } from '../i18n/exercises'
 
 function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'; clientName?: string }) {
@@ -91,7 +93,7 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
         <ul className="flex flex-col gap-0.5 pb-3 text-sm">
           {exercises.map(({ exercise, sets }) => {
             const f = fieldsOf(exercise.type)
-            const best = [...sets].sort((a, b) => (b.weight_kg ?? 0) - (a.weight_kg ?? 0) || (b.reps ?? 0) - (a.reps ?? 0) || (b.duration_s ?? 0) - (a.duration_s ?? 0))[0]
+            const best = bestSet(sets)
             return (
               <li key={exercise.id} className="flex justify-between gap-3">
                 <span className="min-w-0 break-words">
@@ -130,7 +132,9 @@ export function WorkoutList({
     if (last?.month === month) last.items.push(it)
     else groups.push({ month, items: [it] })
   }
+  const desktop = useDesktop()
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
+  if (desktop) return <HistoryTable groups={groups} unit={unit} clientNames={clientNames} />
   return (
     <>
       {groups.map((g) => (

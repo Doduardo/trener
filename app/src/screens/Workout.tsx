@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, GripVertical, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, GripVertical, Link2, Plus, RefreshCw, Trash2, Weight, X } from 'lucide-react'
 import { baseName } from '../data/starterNames'
 import type { ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -19,6 +19,7 @@ import { TextArea, useDraft } from '../ui/Inputs'
 import { WheelPicker } from '../ui/WheelPicker'
 import { ElapsedClock, ExerciseCard, RpePicker, SetRow, SetTypePicker } from '../ui/Workout'
 import { Roll } from '../ui/Roll'
+import { AsideBlock, Page } from '../ui/Page'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
@@ -387,7 +388,33 @@ export function WorkoutScreen() {
   }
 
   return (
-    <main className="pt-2">
+    <Page
+      className="pt-2"
+      reading
+      aside={exercises.length > 0 && (
+        <AsideBlock title={t('Priebeh tréningu')}>
+          <ol className="ledger">
+            {exercises.map((e, i) => {
+              const done = e.sets.filter((x) => x.completed).length
+              const all = e.sets.length > 0 && done === e.sets.length
+              return (
+                <li key={e.we.id}>
+                  <button
+                    type="button"
+                    className="row-link flex min-h-12 w-full items-center gap-3 py-2 text-left text-sm"
+                    onClick={() => document.querySelector('[data-anchor="' + e.we.id + '"]')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
+                  >
+                    <span className="tnum w-5 shrink-0 text-muted">{i + 1}</span>
+                    <span className={['min-w-0 flex-1 break-words font-medium', all ? 'text-muted' : ''].join(' ')}>{exName(e.exercise.name)}</span>
+                    {all ? <Check className="size-4 shrink-0 text-success" aria-label={t('Cvik hotový')} /> : <span className="tnum shrink-0 text-muted">{done}/{e.sets.length}</span>}
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </AsideBlock>
+      )}
+    >
       <div className="bar sticky top-[var(--safe-top)] z-10 -mx-4 mb-4 border-b border-border px-4 pb-3 pt-2">
         <div className="flex items-center gap-2">
           <button
@@ -408,17 +435,17 @@ export function WorkoutScreen() {
         <dl className="tnum mt-3 grid grid-cols-[1fr_1.3fr_1fr] gap-2">
           <div>
             <dt className="meta">{t('Trvanie')}</dt>
-            <dd className="text-[22px] font-semibold leading-7">
+            <dd className="text-2xl font-semibold leading-8">
               <ElapsedClock startedAt={workout.started_at} />
             </dd>
           </div>
           <div>
             <dt className="meta">{t('Objem')}</dt>
-            <dd className="text-[22px] font-semibold leading-7"><Roll text={fmtVolume(volumeOf(allSets), unit)} /></dd>
+            <dd className="text-2xl font-semibold leading-8"><Roll text={fmtVolume(volumeOf(allSets), unit)} /></dd>
           </div>
           <div>
             <dt className="meta">{t('Série')}</dt>
-            <dd className="text-[22px] font-semibold leading-7">
+            <dd className="text-2xl font-semibold leading-8">
               <Roll text={String(allSets.filter((x) => x.completed).length)} />
               <span className="text-muted">/{allSets.length}</span>
             </dd>
@@ -451,7 +478,7 @@ export function WorkoutScreen() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-6 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
+        <div className="flex flex-col gap-8 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
           {exercises.map((ae, i) => (
             <ExerciseCard
               key={ae.we.id}
@@ -468,7 +495,7 @@ export function WorkoutScreen() {
               done={ae.sets.length > 0 && ae.sets.every((x) => x.completed)}
               onDetail={() => { rememberScrollSpot(workout.id, ae.we.id); navigate('/exercises/' + ae.exercise.id + '?client=' + workout.client_id) }}
               onNote={() => setSheet({ kind: 'note', weId: ae.we.id, name: exName(ae.exercise.name) })}
-              superset={ae.we.superset_group != null ? t('Superset {letter}', { letter: String.fromCharCode(65 + Math.max(0, supersets.indexOf(ae.we.superset_group))) }) : undefined}
+              superset={ae.we.superset_group != null ? t('Superséria {letter}', { letter: String.fromCharCode(65 + Math.max(0, supersets.indexOf(ae.we.superset_group))) }) : undefined}
               rest={{ label: restLabel(ae.we.rest_seconds, defaultRest), time: ae.we.rest_seconds === 0 ? null : fmtSetTime(ae.we.rest_seconds ?? defaultRest), onClick: () => setSheet({ kind: 'rest', weId: ae.we.id, name: exName(ae.exercise.name) }) }}
               onMenu={() => setSheet({ kind: 'exercise', weId: ae.we.id, name: exName(ae.exercise.name) })}
             >
@@ -498,6 +525,8 @@ export function WorkoutScreen() {
             className="flex min-h-[52px] items-center justify-center gap-2 rounded-md border border-border-input font-semibold text-text"
           >
             <Plus className="size-4" aria-hidden />{' '}{t('Pridať cvik')}</Link>
+          {/* the same as at the top of the screen, within the thumb's reach after the last set */}
+          <Button size="lg" onClick={() => { rememberScrollSpot(workout.id); navigate('/workout/finish') }}>{t('Dokončiť tréning')}</Button>
         </div>
       )}
 
@@ -611,7 +640,7 @@ export function WorkoutScreen() {
           <Button variant="secondary" onClick={() => setSheet(null)}>{t('Pokračovať v tréningu')}</Button>
         </div>
       </BottomSheet>
-    </main>
+    </Page>
   )
 }
 

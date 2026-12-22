@@ -239,7 +239,8 @@ function lockPageScroll() {
   if (scrollLocks++ > 0) return
   const root = document.documentElement
   // a classic scrollbar (desktop) disappears with the lock: keep its width so nothing shifts
-  const gap = window.innerWidth - root.clientWidth
+  // (where the page keeps room for it anyway, see scrollbar-gutter in tokens.css, there is nothing to make up for)
+  const gap = getComputedStyle(root).scrollbarGutter === 'stable' ? 0 : window.innerWidth - root.clientWidth
   root.style.overflow = 'hidden'
   document.body.style.overflow = 'hidden'
   if (gap > 0) root.style.paddingRight = gap + 'px'
@@ -452,11 +453,11 @@ export function BottomSheet({
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
-      className="sheet m-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet bg-surface p-4 text-text shadow-pop backdrop:bg-black/60"
+      className="sheet m-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet border-t border-border bg-surface p-4 text-text shadow-pop backdrop:bg-black/70 lg:m-auto lg:max-w-[560px] lg:rounded-sheet lg:border lg:p-6"
       style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}
     >
       <div className="mx-auto max-w-[560px]">
-        <div className="sheet-grip -mt-4 mb-1 flex h-8 cursor-grab touch-none items-center justify-center pt-4" aria-hidden>
+        <div className="sheet-grip -mt-4 mb-1 flex lg:hidden h-8 cursor-grab touch-none items-center justify-center pt-4" aria-hidden>
           <div className="sheet-handle h-1 rounded-pill bg-border" />
         </div>
         <h2 id={titleId} ref={titleRef} tabIndex={-1} className="mb-4 text-lg font-semibold">

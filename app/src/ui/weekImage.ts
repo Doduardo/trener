@@ -79,7 +79,7 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
   ctx.fillRect(PAD, 172, 80, 4)
   ctx.fillStyle = c.text
   ctx.font = heading(40)
-  ctx.fillText('ARETE', PAD, 150)
+  ctx.fillText('SOKRATES', PAD, 150)
   ctx.fillStyle = c.muted
   ctx.font = body(26, 600)
   ctx.textAlign = 'right'
@@ -189,7 +189,7 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
 
   ctx.font = body(24)
   ctx.fillStyle = c.muted
-  ctx.fillText(t('Tréningový denník ARETE'), PAD, H - 56)
+  ctx.fillText(t('Tréningový denník SOKRATES'), PAD, H - 56)
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'))
 }

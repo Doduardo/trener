@@ -1,18 +1,53 @@
-# ARETE design system
+# SOKRATES design system
 
-Concept: *The Gallery of Strength*. Live sample of every part: open the app at `#/design`.
+*The philosophy of strength.* Classical sculpture, marble and bronze on near-black. Live sample of every part: open the app at `#/design`.
 
-- **Tokens** live in `app/src/styles/tokens.css`; `tailwind-theme.css` turns them into utilities. Components never use raw colours.
-- **Red** (`--accent`) fills the main action, progress and the open item. As text or a thin line on obsidian it is too dark for AA, so use `--accent-text` and `--accent-line`. Destructive actions are outlined in crimson (`--danger`), never filled red.
-- **Bronze** (`--pr`, `--pr-text`) is for records and medals only.
-- **Fonts:** Cinzel for screen titles, section labels (`.meta.slash`) and workout names (`.item-title`); Cormorant Garamond for large figures (`.figure`) and brand lines (`.editorial`); Inter for everything one works with, with `.tnum` for aligned figures.
-- **Shape:** buttons and fields 6 px, cards 8 px, sheets 12 px. Lists are ledgers (`.ledger`), not boxes.
-- **Sculptures:** `SculpturePanel` picks the figure from the workout's name or its muscles (`src/lib/sculpture.ts`). The panel stays dark in both themes (`.obsidian`). None on the active workout or in dense coach screens.
-- **Logo:** `app/brand/` has the mark and the wordmark as SVG for dark and light grounds and in one colour. The wordmark is drawn from the Cinzel outlines (SIL Open Font License). App icons are generated from `app/public/icon.svg` with `npx pwa-assets-generator`.
-- **Artwork:** cut from the ARETE concept image and enlarged. Replace a file in `app/src/assets/sculptures/` to swap a figure.
+## Tokens
 
-Kept on purpose, although they carry older names: the storage keys `seria-*` and `forge-access-*`, the database and the routes. Renaming them would lose people's settings or data.
+They live in `app/src/styles/tokens.css`; `tailwind-theme.css` turns them into utilities. Components never use raw colours.
+
+| Role | Dark | Token |
+|---|---|---|
+| Background | `#151412` | `--bg` |
+| Side column | `#1D1B18` | `--sidebar` |
+| Surface | `#26231F` | `--surface` |
+| Text | `#F1ECE3` | `--text` |
+| Secondary text | `#B1A89D` | `--text-muted` |
+| Accent | `#AD4031` | `--accent` |
+| Bronze | `#B99A65` | `--pr` |
+| Border | `#39352F` | `--border` |
+
+- **Red** fills the main action, progress and the open item. As text or a thin line on the dark ground it is below AA, so use `--accent-text` and `--accent-line`. Destructive actions are outlined (`--danger`), never filled red.
+- **Bronze** is for records and medals only.
+- `--border` separates; the edge of a field is `--border-input`, which reaches 3:1.
+- **Spacing** is in steps of 4 px, **radius** 4, 6 or 8 px. States: `--state-hover`, `--state-selected`, `--state-disabled`, `--focus-ring`.
+
+## Type
+
+Cinzel for the logo, screen titles, section titles (`.meta.slash`) and workout names (`.item-title`). Cormorant Garamond for brand lines (`.editorial`) and large figures (`.figure`). Inter for everything one works with, `.tnum` for figures that must line up. No capitals on running text.
+
+## Layout
+
+- **Phone:** one column, tab bar at the bottom, secondary actions in a bottom sheet. Touch targets are at least 44 px.
+- **From 1024 px:** side column (232 px), tables for History and Clients, sheets become dialogs in the middle.
+- **From 1280 px:** `ui/Page` shows a context panel. Its content belongs to that screen only; a screen with nothing to add (Overview, Profile) has none. Never repeat one summary on every page.
+- One column of text or fields stays within 760 px; tables, grids and the overview use the room up to 1600 px.
+- `scrollbar-gutter: stable` keeps the page from jumping when the scrollbar comes and goes.
+
+## Parts
+
+- Lists are ledgers (`.ledger`), not boxes; `.data-table` is the compact table. No cards inside cards.
+- State is said in words (`ui/Reasons`), colour only backs it. Avoid new badges.
+- **Active workout:** set rows 60 px, weight and reps 24 px, rest timer 34 px. Finishing is possible at the top and after the last set. No sculptures here.
+- **Sculptures:** `SculpturePanel` and `SculptureCrop` pick the figure from the workout's name or its muscles (`src/lib/sculpture.ts`). All are cut out and graded to one light from the upper right; they stand on `.obsidian`, dark in both themes. Replace a file in `app/src/assets/sculptures/` to swap one.
+- **Logo:** `app/brand/` has the sigma mark and the wordmark as SVG for dark and light grounds and in one colour, drawn from the Cinzel outlines (SIL Open Font License). App icons come from `app/public/icon.svg` with `npx pwa-assets-generator`.
+
+## Words
+
+One term per thing and no mixing of languages: Slovak keys in `t()`, English in `src/i18n/en`. Slovak says superséria, klesajúca séria, rekord, výkaz; English superset, drop set, PR, report. Stored values (`drop`, `warm_up`) never change with the wording.
+
+Kept on purpose, although they carry older names: the storage keys `seria-*` and `forge-access-*`, the database and the routes. Renaming them would lose people's settings or data. The manifest's `start_url`, `scope` and icon file names stay too, so installed apps update in place.
 
 ## Phone tab bar
 
-The one floating, translucent element: a pill of icons without visible labels (each button keeps its name for screen readers), with a red-tinted pill gliding to the open tab. This is a decision by the owner; do not turn it into a full-width bar with labels. Everything fixed above it is placed with `--tabbar-h` + `--safe-bottom`.
+The one floating element: a pill of icons without visible labels (each button keeps its name for screen readers), with a red-tinted pill gliding to the open tab. This is a decision by the owner; do not turn it into a full-width bar with labels. Everything fixed above it is placed with `--tabbar-h` + `--safe-bottom`.

@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarPlus } from 'lucide-react'
 import { useState } from 'react'
-import { chargeFor, listClients } from '../data/clients'
+import { chargeFor } from '../data/clients'
 import { deletePlan, PlanError, rescheduleSession, scheduleSession } from '../data/plans'
 import { listRoutines } from '../data/routines'
 import { logPastWorkout } from '../data/workouts'
-import { useCurrentClient, useGymPlace } from '../hooks'
+import { useCurrentClient, useGymPlace, useVisibleClients } from '../hooks'
 import { googleCalendarUrl } from '../lib/calendar'
 import { fmtMoney, toDateInput } from '../lib/format'
 import { Button } from './Button'
@@ -43,7 +43,7 @@ function soon(): string {
 }
 
 function ScheduleForm({ clientId: fixedClientId, editing, onDone }: { clientId?: string; editing?: ScheduledEdit; onDone: (message: string) => void }) {
-  const clients = useLiveQuery(() => listClients(), [])
+  const clients = useVisibleClients()
   const current = useCurrentClient()
   const gym = useGymPlace()
   const [pickedClient, setPickedClient] = useState(editing?.clientId ?? fixedClientId ?? '')

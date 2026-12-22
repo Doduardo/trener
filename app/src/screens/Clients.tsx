@@ -8,13 +8,16 @@ import { createClient, foldName, listArchivedClients } from '../data/clients'
 import { byAttention } from '../data/overview'
 import type { BoardRow } from '../data/overview'
 import { dayOfDate } from '../data/plans'
-import { useClientBoard } from '../hooks'
-import { fmtAgo, fmtDate, fmtTime, plural, weekdayLong } from '../lib/format'
-import { dayLabel, reasonText, reasonTone } from '../lib/when'
+import { useClientBoard, useCoachOverview } from '../hooks'
+import { fmtAgo, fmtDate, fmtMoney, fmtTime, plural, weekdayLong } from '../lib/format'
+import { useDesktop } from '../lib/media'
+import { dayLabel } from '../lib/when'
+import { AsideBlock, Facts, Page } from '../ui/Page'
+import { Reasons } from '../ui/Reasons'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { ClientForm } from '../ui/ClientForm'
-import { CreditBadge } from '../ui/Credit'
+import { CreditBadge, CreditText } from '../ui/Credit'
 import { TabPanel, Tabs } from '../ui/Tabs'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import { PullToSync } from '../ui/PullToSync'
@@ -65,6 +68,8 @@ export function Clients() {
   const [tab, setTab] = useState<'active' | 'archived'>('active')
   const today = useDay()
   const rows = useClientBoard()
+  const overview = useCoachOverview()
+  const desktop = useDesktop()
   const archived = useKeptQuery('clients-archived', () => listArchivedClients(), [])
 
   // the tabs appear once someone is archived; without anyone archived there is only the active list
@@ -91,12 +96,29 @@ export function Clients() {
   }
 
   return (
-    <main className="pt-4">
+    <Page
+      className="pt-4"
+      aside={overview && overview.activeClients > 0 && (
+        <AsideBlock title={t('Prehľad klientov')}>
+          <Facts
+            items={[
+              { label: t('Aktívni klienti'), value: overview.activeClients },
+              { label: t('Vyžadujú pozornosť'), value: overview.attention.length },
+              { label: t('Tréningy za 7 dní'), value: overview.sessions7 },
+              { label: t('Tréningy za 30 dní'), value: overview.sessions30 },
+              { label: t('Prijaté za 30 dní'), value: fmtMoney(overview.paid30Cents) },
+              { label: t('Dlhy'), value: fmtMoney(overview.owedCents), tone: overview.owedCents > 0 ? 'text-danger-text' : '' },
+            ]}
+          />
+        </AsideBlock>
+      )}
+    >
       <PullToSync>
       <header className="mb-4 flex items-center justify-between gap-2">
         <h1 className="rule-top screen-title">{t('Klienti')}</h1>
-        <Button size="icon" aria-label={t('Pridať')} title={t('Pridať')} onClick={() => setAdding(true)}>
+        <Button size={desktop ? 'md' : 'icon'} aria-label={t('Pridať')} title={t('Pridať')} onClick={() => setAdding(true)}>
           <Plus className="size-5" aria-hidden />
+          {desktop && t('Pridať klienta')}
         </Button>
       </header>
 
@@ -116,6 +138,7 @@ export function Clients() {
 
       {view === 'active' && panel(
         <>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-4">
       {others.length >= 6 && (
         <div className="relative mb-3">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
@@ -132,7 +155,7 @@ export function Clients() {
       )}
 
       {others.length >= 3 && (
-        <label className="mb-3 flex items-center gap-3">
+        <label className="mb-3 flex items-center gap-3 lg:col-start-2">
           <span className="meta shrink-0">{t('Zoradiť')}</span>
           <select
             value={sort}
@@ -147,6 +170,7 @@ export function Clients() {
           </select>
         </label>
       )}
+      </div>
 
       {rows === undefined && <p className="text-muted">{t('Načítavam…')}</p>}
 
@@ -159,31 +183,72 @@ export function Clients() {
       )}
 
       {rows && others.length > 0 && shown.length === 0 && <p className="border-y border-border py-4 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
-      {shown.length > 0 && (
+      {desktop && shown.length > 0 && (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('Klient')}</th>
+              <th scope="col">{t('Kredit')}</th>
+              <th scope="col">{t('Ďalší termín')}</th>
+              <th scope="col">{t('Naposledy')}</th>
+              <th scope="col" className="num">{t('Za 7 dní')}</th>
+              <th scope="col"><span className="sr-only">{t('Naplánovať')}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map(({ client, credit, activity, next, reasons }) => {
+              // the credit has its own column; the rest of the reasons stand under the name
+              const other = reasons.filter((r) => r.kind === 'missed' || r.kind === 'quiet')
+              return (
+                <tr key={client.id} className="row-link cursor-pointer" onClick={(e) => { if (!(e.target as Element).closest('a, button')) navigate('/clients/' + client.id) }}>
+                  <td className="w-[34%]">
+                    <Link to={'/clients/' + client.id} className="flex min-h-10 flex-col justify-center text-base font-semibold">
+                      <span className="break-words">{client.name}</span>
+                      {other.length > 0 && <Reasons reasons={other} />}
+                    </Link>
+                  </td>
+                  <td className="whitespace-nowrap"><CreditText credit={credit} /></td>
+                  <td>
+                    {next ? (
+                      <>
+                        <span className="nums block whitespace-nowrap font-medium">{dayLabel(next.day, today)}{next.time ? ' ' + next.time : ''}</span>
+                        <span className="block break-words text-muted">{next.routine_name}</span>
+                      </>
+                    ) : (
+                      <span className="text-muted">{t('Bez termínu')}</span>
+                    )}
+                  </td>
+                  <td className="nums whitespace-nowrap">{activity.lastAt == null ? <span className="text-muted">{t('Zatiaľ bez tréningu')}</span> : lastLabel(activity.lastAt, today)}</td>
+                  <td className="num">{activity.last7}</td>
+                  <td className="!p-0">
+                    <button type="button" aria-label={t('Naplánovať: ') + client.name} title={t('Naplánovať')} onClick={() => setScheduleFor(client.id)} className="flex size-11 items-center justify-center rounded-md text-accent-text">
+                      <CalendarPlus className="size-5" aria-hidden />
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+      {!desktop && shown.length > 0 && (
         <ul className="ledger flex flex-col">
           {shown.map(({ client, credit, activity, next, reasons }) => (
             <li key={client.id} className="flex items-stretch">
               <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col justify-center gap-0.5 py-3">
                 <span className="flex items-baseline gap-2">
-                  <span className={['min-w-0 break-words text-lg font-semibold leading-6', reasons.length > 0 ? 'text-danger-text' : ''].join(' ')}>{client.name}</span>
-                  <CreditBadge credit={credit} chip />
+                  <span className={'min-w-0 break-words text-lg font-semibold leading-6'}>{client.name}</span>
+                  {/* where the credit needs a look, the line below says it in words */}
+                  {!reasons.some((r) => r.kind === 'owes' || r.kind === 'low' || r.kind === 'no_credit') && <CreditBadge credit={credit} chip />}
                 </span>
-                <span className={['nums min-w-0 truncate text-sm', next ? 'font-medium text-accent-text' : 'text-muted'].join(' ')}>
+                <span className={['nums min-w-0 truncate text-sm', next ? 'font-medium text-text' : 'text-muted'].join(' ')}>
                   {next
                     ? dayLabel(next.day, today) + (next.time ? ' ' + next.time : '') + ' · ' + next.routine_name
                     : activity.lastAt == null
                       ? t('Zatiaľ bez tréningu')
                       : lastLabel(activity.lastAt, today) + ' · ' + activity.last7 + ' ' + plural(activity.last7, 'tréning', 'tréningy', 'tréningov') + t(' za 7 dní')}
                 </span>
-                {reasons.length > 0 && (
-                  <span className="flex flex-wrap gap-1.5 pt-1">
-                    {reasons.map((r) => (
-                      <span key={r.kind} className={['rounded-sm px-2.5 py-0.5 text-xs font-medium', reasonTone(r)].join(' ')}>
-                        {reasonText(r)}
-                      </span>
-                    ))}
-                  </span>
-                )}
+                {reasons.length > 0 && <Reasons reasons={reasons} />}
               </Link>
               <button
                 type="button"
@@ -200,7 +265,7 @@ export function Clients() {
 
       {mine && (
         <section aria-label={t('Môj tréning')} className="mt-3">
-          <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface px-4 py-3">
+          <Link to={'/clients/' + mine.client.id} className="flex min-h-14 items-center justify-between gap-3 rounded-lg bg-surface px-4 py-3 transition-colors hover:bg-surface-2">
             <span className="min-w-0">
               <span className="block truncate text-base font-semibold">
                 {clientName(mine.client)} <span className="text-sm font-normal text-muted">{t('(tvoj tréning)')}</span>
@@ -246,6 +311,6 @@ export function Clients() {
         )}
       </BottomSheet>
       </PullToSync>
-    </main>
+    </Page>
   )
 }

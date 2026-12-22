@@ -1,16 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getCredit, recentClients, setCurrentClient } from './data/clients'
+import { getCredit, listClients, recentClients, setCurrentClient } from './data/clients'
 import { DEFAULT_REST_SECONDS, getCurrentClient, getSetting } from './data/core'
 import type { Unit } from './data/core'
 import { clientBoard, coachOverview, todayForAll, upcomingForAll } from './data/overview'
 import { getAgenda } from './data/plans'
 import { listRoutines } from './data/routines'
-import { getActiveWorkoutBase, getExerciseHistory, startFromWorkout, withHistory, startWorkout, WorkoutError, workoutNumbers } from './data/workouts'
+import { getActiveWorkoutBase, getExerciseHistory, listAllWorkouts, listWorkouts, startFromWorkout, withHistory, startWorkout, WorkoutError, workoutNumbers } from './data/workouts'
 import { t } from './i18n'
 import { useDay } from './lib/day'
 import { useKeptQuery } from './lib/kept'
+import { useIsCoach } from './lib/role'
 import { weekSummary } from './data/week'
 
 /** undefined while loading, null when no workout is in progress. */
@@ -145,7 +146,24 @@ export function useStartFor() {
 /** What every client is meant to train today. undefined while loading. */
 export function useToday() {
   const day = useDay()
-  return useKeptQuery('today:' + day, () => todayForAll(), [day])
+  const coach = useIsCoach()
+  return useKeptQuery('today:' + day + ':' + coach, async () => (await todayForAll()).filter((x) => coach || x.client.is_self), [day, coach])
+}
+
+/** Whose data the lists show: everyone for a coach, only yourself for someone who trains alone. undefined while loading. */
+export function useVisibleClients() {
+  const coach = useIsCoach()
+  return useKeptQuery('clients:' + coach, async () => (await listClients()).filter((c) => coach || c.is_self), [coach])
+}
+
+/** The last finished workouts: of everyone for a coach, else only your own. undefined while loading. */
+export function useLatestWorkouts(n: number) {
+  const coach = useIsCoach()
+  return useKeptQuery('latest:' + n + ':' + coach, async () => {
+    if (coach) return listAllWorkouts(n)
+    const me = (await listClients()).find((c) => c.is_self)
+    return me ? listWorkouts(me.id, n) : []
+  }, [n, coach])
 }
 
 /** The clients who trained most recently, for quick switching. undefined while loading. */
@@ -156,7 +174,8 @@ export function useRecentClients() {
 /** What is planned after today for every client, soonest first. undefined while loading. */
 export function useUpcoming() {
   const day = useDay()
-  return useKeptQuery('upcoming:' + day, () => upcomingForAll(), [day])
+  const coach = useIsCoach()
+  return useKeptQuery('upcoming:' + day + ':' + coach, async () => (await upcomingForAll()).filter((x) => coach || x.client.is_self), [day, coach])
 }
 
 /** The gym's name and address as one line, the place of calendar events. Empty when neither is set. */
@@ -188,11 +207,17 @@ export function useWorkoutNumbers(): Map<string, number> {
   return useKeptQuery('workout-numbers', () => workoutNumbers(), [], EMPTY_NUMBERS)
 }
 
-/** This week of the open client (workouts against the goal, streak, muscles of 7 days), with its name. undefined while loading. */
-export function useWeek() {
+/** This week of the account's own training (workouts against the goal, streak, muscles of 7 days). undefined while loading. */
+export function useMyWeek() {
   const day = useDay()
-  return useKeptQuery('week:' + day, async () => {
-    const client = await getCurrentClient()
-    return { client, week: await weekSummary(client.id) }
+  return useKeptQuery('my-week:' + day, async () => {
+    const client = (await listClients()).find((c) => c.is_self)
+    return client ? { client, week: await weekSummary(client.id) } : null
   }, [day])
+}
+
+/** This week of one client. undefined while loading. */
+export function useWeekOf(clientId: string) {
+  const day = useDay()
+  return useKeptQuery('week:' + clientId + ':' + day, () => weekSummary(clientId), [clientId, day])
 }

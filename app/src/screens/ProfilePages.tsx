@@ -79,7 +79,7 @@ function CoachField({ onSaved }: { onSaved: () => void }) {
         void setSetting('coach_name', e.target.value.trim()).then(onSaved)
       }}
       onBlur={() => setText(null)}
-      helper={t('Nepovinné. Zobrazí sa v hlavičke reportu klienta.')}
+      helper={t('Nepovinné. Zobrazí sa v hlavičke výkazu klienta.')}
     />
   )
 }

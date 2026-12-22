@@ -159,7 +159,7 @@ export function NumberInput({ draft, label, kind = 'decimal', placeholder, done,
       onBlur={draft.onBlur}
       onChange={(e) => draft.onChange(sanitize(e.target.value, kind))}
       className={[
-        'tnum h-11 w-full min-w-0 rounded-sm text-center text-num font-semibold',
+        'tnum h-12 w-full min-w-0 rounded-sm text-center text-[length:var(--type-set)] font-semibold tracking-tight max-[339px]:text-num',
         'placeholder:font-normal placeholder:text-muted',
         done ? 'bg-transparent text-text' : 'border border-border-input bg-transparent text-text',
         invalid ? 'outline-2 outline-danger' : '',
@@ -218,7 +218,7 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
             title={o.short != null ? o.label : undefined}
             onClick={() => onChange(o.value)}
             className={[
-              'relative min-h-11 rounded-sm px-3 text-sm font-medium transition-colors',
+              'relative min-h-11 min-w-11 rounded-sm px-3 text-sm font-medium transition-colors',
               on ? 'text-text' : 'text-muted',
               // until the gliding background is placed, the chosen option carries its own
               on && !pos ? 'bg-surface shadow-card' : '',

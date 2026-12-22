@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { getCredit, listClients } from '../data/clients'
+import { getCredit } from '../data/clients'
+import { useVisibleClients } from '../hooks'
 import type { Client } from '../data/types'
 import { BottomSheet } from './Chrome'
 import { CreditBadge } from './Credit'
@@ -8,10 +9,10 @@ import { clientName } from '../i18n/clientName'
 
 /** "For whom?": every client with what is left on their credit. Picking one calls back, nothing else happens here. */
 export function ClientChoiceSheet({ open, onClose, title, onPick }: { open: boolean; onClose: () => void; title: string; onPick: (client: Client) => void }) {
+  const clients = useVisibleClients()
   const choices = useLiveQuery(async () => {
-    const clients = await listClients()
-    return Promise.all(clients.map(async (c) => ({ client: c, credit: await getCredit(c.id) })))
-  }, [])
+    return Promise.all((clients ?? []).map(async (c) => ({ client: c, credit: await getCredit(c.id) })))
+  }, [clients])
   return (
     <BottomSheet open={open} onClose={onClose} title={title}>
       <ul className="flex flex-col gap-2">

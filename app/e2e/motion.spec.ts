@@ -5,7 +5,7 @@ test.use({ reducedMotion: 'no-preference' })
 
 test('screens fade in, sheets slide up and a finished set pops', async ({ page }) => {
   await page.goto('/#/training')
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'arete-fade'))).toBe(true)
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'app-fade'))).toBe(true)
 
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
@@ -15,17 +15,20 @@ test('screens fade in, sheets slide up and a finished set pops', async ({ page }
   await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
 
   await page.getByRole('button', { name: /^Možnosti, Kliky/ }).click()
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'arete-sheet'))).toBe(true)
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'app-sheet'))).toBe(true)
   await page.keyboard.press('Escape')
 
   await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('10')
   await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'arete-pop'))).toBe(true)
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'app-pop'))).toBe(true)
 })
 
 test('opening a screen covers the old one, going back uncovers it, a tab slides in the order of the bar', async ({ page }) => {
   // the screen itself, not the copy of the old one playing out over or under it
-  const kind = () => page.evaluate(() => [...document.querySelectorAll('main')].find((m) => !m.closest('.page-ghost'))?.parentElement?.className)
+  const kind = () => page.evaluate(() => {
+    const main = [...document.querySelectorAll('main')].find((m) => !m.closest('.page-ghost'))
+    return (main?.closest('[data-page]') ?? main)?.parentElement?.className
+  })
   const ghosts = page.locator('.page-ghost')
   await page.goto('/#/training')
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
@@ -144,7 +147,7 @@ test('a finished set lights its row and fills its segment, a new set comes in, a
   await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('10')
   await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
   await expect(rows.first()).toHaveAttribute('data-done', 'true')
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el, '::after').animationName === 'arete-ring'))).toBe(true)
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el, '::after').animationName === 'app-ring'))).toBe(true)
   await expect(page.locator('.segs > i.on')).toHaveCount(1)
 
   await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()

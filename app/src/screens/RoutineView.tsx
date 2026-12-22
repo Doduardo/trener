@@ -11,13 +11,15 @@ import type { SetType } from '../data/types'
 import { useStartFor, useUnit } from '../hooks'
 import { fmtSetTime, plural } from '../lib/format'
 import { Button } from '../ui/Button'
+import { MuscleMap } from '../ui/BodyMap'
+import { AsideBlock, Page } from '../ui/Page'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { MuscleIcon } from '../ui/MuscleIcon'
 import { SculpturePanel } from '../ui/Sculpture'
 import { workoutTheme } from '../lib/sculpture'
 
-const TYPE_NAME: Record<SetType, string> = { normal: '', warm_up: 'zahrievacia', drop: 'drop', failure: 'do zlyhania' }
+const TYPE_NAME: Record<SetType, string> = { normal: '', warm_up: 'zahrievacia', drop: 'klesajúca', failure: 'do zlyhania' }
 
 /** One planned set as text: "60 kg × 8–10", "12" or "1:30". */
 function goal(s: RoutineSetDraft, unit: Unit): string {
@@ -73,8 +75,21 @@ export function RoutineView() {
 
   const { routine, names, muscles, rawNames, client } = data
   const sets = routine.exercises.reduce((n, e) => n + e.sets.length, 0)
+  // working sets per muscle, for the panel beside
+  const load: Record<string, number> = {}
+  for (const e of routine.exercises) {
+    const m = muscles.get(e.exercise_id)
+    if (m) load[m] = (load[m] ?? 0) + e.sets.filter((x) => x.set_type !== 'warm_up').length
+  }
   return (
-    <main className="pt-2">
+    <Page
+      className="pt-2"
+      aside={
+        <AsideBlock title={t('Zaťažené svaly')}>
+          <MuscleMap muscles={load} empty={t('Rutina zatiaľ nemá cviky.')} top={8} stacked />
+        </AsideBlock>
+      }
+    >
       {back}
       <SculpturePanel theme={workoutTheme(routine.name, routine.exercises.map((e) => muscles.get(e.exercise_id) ?? ''))} className="flex min-h-[184px] flex-col justify-end p-4 pr-[42%]">
       <h1 className="page-title">{routine.name}</h1>
@@ -90,20 +105,20 @@ export function RoutineView() {
           {starter.error}
         </p>
       )}
-      <div className="mt-4 grid grid-cols-[1fr_auto] gap-3">
+      <div className="mt-4 grid grid-cols-[1fr_auto] gap-3 lg:max-w-[420px]">
         <Button size="lg" disabled={starter.busy} onClick={() => void starter.routine(routine.client_id, routine.id!)}>
           <Play className="size-5" aria-hidden />{' '}{t('Spustiť tréning')}</Button>
         <Link
           to={'/routines/' + routine.id + '/edit'}
           aria-label={t('Upraviť')}
           title={t('Upraviť')}
-          className="flex size-[52px] items-center justify-center rounded-md bg-surface-2"
+          className="flex size-[52px] items-center justify-center rounded-md border border-border-input hover:bg-surface"
         >
           <Pencil className="size-5" aria-hidden />
         </Link>
       </div>
 
-      <ol className="mt-6 flex flex-col" aria-label={t('Cviky v rutine')}>
+      <ol className="mt-6 grid grid-cols-1 lg:grid-cols-2 lg:gap-x-10" aria-label={t('Cviky v rutine')}>
         {routine.exercises.map((e, i) => (
           <li key={i} className="border-t border-border py-4">
             <div className="flex items-center gap-3">
@@ -124,6 +139,6 @@ export function RoutineView() {
           </li>
         ))}
       </ol>
-    </main>
+    </Page>
   )
 }

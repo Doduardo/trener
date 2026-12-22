@@ -77,7 +77,7 @@ const part: Part = {
     'Toto je posledná séria. Ak ju chceš odstrániť, zmaž celý tréning.': 'This is the last set. To remove it, delete the whole workout.',
     'Séria sa zmaže z histórie a z výpočtu rekordov.': 'The set is deleted from history and from record calculations.',
     // ui/Workout
-    PR: 'PR',
+    Rekord: 'PR',
     ', možnosti': ', options',
     'Minule nič': 'Last time: nothing',
     'Minule {previous}': 'Last time {previous}',

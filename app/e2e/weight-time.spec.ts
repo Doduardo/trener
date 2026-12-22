@@ -82,7 +82,7 @@ test('a set of a finished workout can be changed: adding a weight to yesterday\'
   await page.getByLabel(/^Čas, /).first().fill('45')
   await page.getByLabel(/^Čas, /).first().blur()
   await page.getByRole('checkbox', { name: /^Hotovo/ }).first().click()
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
 
   // saving ends on the history screen
@@ -152,7 +152,7 @@ test('back from replacing an exercise, from finishing, and from adding one: the 
   // finish and go back: same place
   await page.evaluate(() => window.scrollTo(0, 400))
   const y = await page.evaluate(() => window.scrollY)
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
   await page.getByRole('button', { name: 'Späť do tréningu' }).click()
   await expect(details).toHaveCount(6)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y)

@@ -72,7 +72,7 @@ const part: Part = {
     'Pridať sériu': 'Add set',
     Oddych: 'Rest',
     'Pridať cvik': 'Add exercise',
-    'Ťuknutím na číslo série zmeníš jej typ: Z zahrievacia, D drop, F do zlyhania. Opakovania môžeš zadať ako rozsah (napr. 6 – 8); pri odškrtnutí prázdnej série sa použije dolná hranica. Prázdny oddych znamená predvolený z profilu.': 'Tap a set number to change its type: Z warm-up, D drop, F to failure. Reps can be a range (e.g. 6 – 8); ticking an empty set uses the lower limit. An empty rest means the default from Profile.',
+    'Ťuknutím na číslo série zmeníš jej typ: Z zahrievacia, K klesajúca, X do zlyhania. Opakovania môžeš zadať ako rozsah (napr. 6 – 8); pri odškrtnutí prázdnej série sa použije dolná hranica. Prázdny oddych znamená predvolený z profilu.': 'Tap a set number to change its type: W warm-up, D drop, F to failure. Reps can be a range (e.g. 6 – 8); ticking an empty set uses the lower limit. An empty rest means the default from Profile.',
     'Rutina nie je uložená. Ak odídeš, zmeny sa stratia.': 'The routine is not saved. If you leave, the changes are lost.',
     // Routines
     '{shown} a {more} ďalšie': '{shown} and {more} more',

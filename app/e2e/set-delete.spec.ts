@@ -108,7 +108,7 @@ test('the name and notes typed on the finish screen survive going back to change
   await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('8')
   await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
   await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
   await page.getByLabel('Názov tréningu').fill('Nohy s Líviou')
   await page.getByLabel('Poznámky').fill('ľahký deň')
   // back to the workout, change the exercises, finish again
@@ -121,7 +121,7 @@ test('the name and notes typed on the finish screen survive going back to change
   await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
   await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('10')
   await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
   await expect(page.getByLabel('Názov tréningu')).toHaveValue('Nohy s Líviou')
   await expect(page.getByLabel('Poznámky')).toHaveValue('ľahký deň')
 })
@@ -218,10 +218,10 @@ test('exercise menu: reorder, replace, superset, note; and the name list follows
   await page.getByRole('button', { name: /^Možnosti, Plank/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Pridať do supersérie' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Drep s činkou' }).click()
-  await expect(page.getByText('Superset A')).toHaveCount(2)
+  await expect(page.getByText('Superséria A')).toHaveCount(2)
   await page.getByRole('button', { name: /^Možnosti, Plank/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Odstrániť zo supersérie' }).click()
-  await expect(page.getByText('Superset A')).toHaveCount(0)
+  await expect(page.getByText('Superséria A')).toHaveCount(0)
 
   // note: a chip next to the rest, the text shows under it
   await page.getByRole('button', { name: 'Poznámka' }).first().click()
@@ -267,7 +267,7 @@ test('after a finished workout the detail shows the records, the progress and th
   await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('5')
   await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
   await page.getByRole('button', { name: 'Preskočiť oddych' }).click()
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 })
 
@@ -331,7 +331,7 @@ test('a removed set or exercise can be taken back with "Vrátiť"', async ({ pag
   await expect(rows).toHaveCount(2)
 })
 
-test('a set that beats everything before is tagged PR in the running workout, the first time is not', async ({ page }) => {
+test('a set that beats everything before is tagged as a record in the running workout, the first time is not', async ({ page }) => {
   async function logSet(weight: string, reps: string) {
     await page.getByRole('textbox', { name: /^Váha, Séria 1/ }).first().fill(weight)
     await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill(reps)
@@ -341,7 +341,7 @@ test('a set that beats everything before is tagged PR in the running workout, th
   await startWith(page, /Drep s činkou/, 'drep s činkou')
   await logSet('60', '8')
   await expect(page.locator('.pr-tag')).toHaveCount(0) // nothing to beat the first time
-  await page.getByRole('button', { name: 'Dokončiť' }).click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
   await page.getByRole('button', { name: 'Uložiť tréning' }).click()
   await expect(page.getByRole('heading', { name: 'História', level: 1 })).toBeVisible({ timeout: 15_000 })
 
@@ -352,6 +352,6 @@ test('a set that beats everything before is tagged PR in the running workout, th
   await expect(page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first()).not.toBeChecked()
   await logSet('70', '8')
   await expect(page.locator('.pr-tag')).toHaveCount(1)
-  await expect(page.locator('.pr-tag')).toHaveText('PR')
+  await expect(page.locator('.pr-tag')).toHaveText('Rekord')
   await expectAccessible(page)
 })

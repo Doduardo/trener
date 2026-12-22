@@ -40,6 +40,8 @@ export interface RoutineSummary {
   routine: Routine
   exerciseNames: string[]
   exerciseCount: number
+  /** The main muscle of each exercise, in order. */
+  muscles: string[]
 }
 
 export interface RoutineList {
@@ -64,6 +66,7 @@ export async function listRoutines(clientId: string): Promise<RoutineList> {
       routine,
       exerciseCount: rows.length,
       exerciseNames: exercises.flatMap((e) => (e ? [e.name] : [])),
+      muscles: exercises.flatMap((e) => (e ? [e.muscle_primary] : [])),
     })
   }
   return { folders, routines: summaries }

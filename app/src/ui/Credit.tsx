@@ -33,7 +33,7 @@ export function CreditCard({ credit, compact }: { credit: Credit; compact?: bool
   const tone = toneOf(credit)
   return (
     <section aria-label={t('Kredit')} className={['rounded-lg p-4', toneClass[tone]].join(' ')}>
-      <p className="text-xs font-medium uppercase tracking-wide">{t('Kredit')}</p>
+      <p className="text-sm font-medium">{t('Kredit')}</p>
       <p className="figure text-4xl">{fmtMoney(credit.balanceCents)}</p>
       <p className="text-base font-semibold">{creditSummary(credit)}</p>
       {!compact && credit.priceCents > 0 && <p className="tnum text-sm">{t('Cena tréningu {fmtMoney}', { fmtMoney: fmtMoney(credit.priceCents) })}</p>}
@@ -55,6 +55,14 @@ export function CreditBadge({ credit, chip }: { credit: Credit; /** A small tint
       <span className="sr-only">{full}</span>
     </span>
   )
+}
+
+/** The credit in a table cell: what is left, or what is owed, in words. */
+export function CreditText({ credit }: { credit: Credit }) {
+  const tone = toneOf(credit)
+  if (tone === 'none') return <span className="text-muted">–</span>
+  const text = credit.balanceCents < 0 ? t('Dlh {amount}', { amount: fmtMoney(-credit.balanceCents) }) : credit.remainingSessions === 0 ? t('Bez kreditu') : fmtSessions(credit.remainingSessions ?? 0)
+  return <span className={['tnum font-semibold', tone === 'ok' ? 'text-text' : textTone[tone]].join(' ')}>{text}</span>
 }
 
 /** The credit on one line, for screens where it should not take room: the balance and what it covers. */

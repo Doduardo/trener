@@ -3,18 +3,21 @@ import { useKeptQuery } from '../lib/kept'
 import { CalendarDays, List, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { foldName, listClients } from '../data/clients'
+import { foldName } from '../data/clients'
 import { db } from '../data/db'
 import { dayOfDate } from '../data/plans'
 import type { HistoryItem } from '../data/workouts'
 import { listAllWorkouts, listWorkouts } from '../data/workouts'
-import { useUnit } from '../hooks'
+import { useUnit, useVisibleClients } from '../hooks'
 import { Button } from '../ui/Button'
 import { ClientFilter } from '../ui/ClientFilter'
 import { EmptyState } from '../ui/Chrome'
 import { firstDayOf, MonthCalendar } from '../ui/MonthCalendar'
 import { WorkoutList } from '../ui/WorkoutList'
 import { PullToSync } from '../ui/PullToSync'
+import { useRoomForAside } from '../lib/media'
+import { AsideBlock, Facts, Page } from '../ui/Page'
+import { fmtDuration, fmtVolume } from '../lib/format'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
@@ -53,11 +56,13 @@ export function History() {
   })
   const today = useDay()
   const needle = foldName(query)
-  const wide = view === 'calendar' || needle !== ''
-  const clients = useKeptQuery('clients', () => listClients(), [])
+  const room = useRoomForAside() // the calendar then stands beside the list all the time
+  const wide = room || view === 'calendar' || needle !== ''
+  const clients = useVisibleClients()
   const names = useKeptQuery('client-names', async () => new Map((await db.clients.toArray()).map((c) => [c.id, clientName(c)])), [])
   // A client that is gone or archived since the choice was saved falls back to everyone
-  const filter = clients && chosen !== ALL && !clients.some((c) => c.id === chosen) ? ALL : chosen
+  // (someone who trains alone has only themselves, so there is no everyone)
+  const filter = clients?.length === 1 ? clients[0]!.id : clients && chosen !== ALL && !clients.some((c) => c.id === chosen) ? ALL : chosen
   const reach = wide ? WIDE : limit
   const loaded = useKeptQuery('history:' + filter + ':' + reach, async () => (clients ? (filter === ALL ? listAllWorkouts(reach) : listWorkouts(filter, reach)) : undefined), [clients, filter, reach])
   const several = (clients?.length ?? 0) > 1
@@ -69,10 +74,28 @@ export function History() {
     ?.filter((it) => needle === '' || haystack(it, names?.get(it.workout.client_id)).includes(needle))
     .filter((it) => view !== 'calendar' || (picked != null ? dayOf(it) === picked : dayOf(it) >= monthStart && dayOf(it) < monthEnd))
 
+  const shownItems = view === 'list' && needle === '' ? items?.slice(0, limit) : items
+  const inMonth = loaded?.filter((it) => dayOf(it) >= monthStart && dayOf(it) < monthEnd) ?? []
+  const calendar = (
+    <MonthCalendar
+      year={month.year}
+      month={month.month}
+      counts={new Map([...counts].filter(([d]) => needle === '' || (loaded ?? []).some((it) => dayOf(it) === d && haystack(it, names?.get(it.workout.client_id)).includes(needle))))}
+      today={today}
+      selected={picked}
+      onSelect={(d) => {
+        setPicked(d)
+        setView('calendar')
+      }}
+      onMonth={moveMonth}
+    />
+  )
+
   function moveMonth(delta: number) {
     const d = new Date(month.year, month.month + delta, 1)
     setMonth({ year: d.getFullYear(), month: d.getMonth() })
     setPicked(null)
+    if (room) setView('calendar')
   }
 
   function choose(id: string) {
@@ -86,11 +109,33 @@ export function History() {
   }
 
   return (
-    <main className="pt-4">
+    <Page
+      className="pt-4"
+      aside={
+        <>
+          <div>
+            {calendar}
+            {view === 'calendar' && (
+              <Button variant="ghost" className="mt-1 w-full !text-sm" onClick={() => { setView('list'); setPicked(null) }}>{t('Zobraziť celú históriu')}</Button>
+            )}
+          </div>
+          <AsideBlock title={t('Mesiac v číslach')}>
+            <Facts
+              items={[
+                { label: t('Tréningy'), value: inMonth.length },
+                { label: t('Série'), value: inMonth.reduce((n, it) => n + it.setCount, 0) },
+                { label: t('Objem'), value: fmtVolume(inMonth.reduce((n, it) => n + it.volumeKg, 0), unit) },
+                { label: t('Čas'), value: fmtDuration(inMonth.reduce((n, it) => n + ((it.workout.ended_at ?? it.workout.started_at) - it.workout.started_at), 0)) },
+              ]}
+            />
+          </AsideBlock>
+        </>
+      }
+    >
       <PullToSync>
       <header className="mb-3 flex items-center justify-between gap-2">
         <h1 className="rule-top screen-title">{t('História')}</h1>
-        <div role="group" aria-label={t('Zobrazenie')} className="inline-flex rounded-md bg-surface-2 p-1">
+        {!room && <div role="group" aria-label={t('Zobrazenie')} className="inline-flex rounded-md bg-surface-2 p-1">
           {([['list', t('Zoznam'), List], ['calendar', t('Kalendár'), CalendarDays]] as const).map(([v, label, Icon]) => (
             <button
               key={v}
@@ -98,14 +143,15 @@ export function History() {
               aria-pressed={view === v}
               aria-label={label}
               onClick={() => setView(v)}
-              className={['flex size-10 items-center justify-center rounded-md', view === v ? 'bg-surface text-accent-text shadow-card' : 'text-muted'].join(' ')}
+              className={['flex size-11 items-center justify-center rounded-md', view === v ? 'bg-surface text-accent-text shadow-card' : 'text-muted'].join(' ')}
             >
               <Icon className="size-5" aria-hidden />
             </button>
           ))}
-        </div>
+        </div>}
       </header>
 
+      <div className="lg:mb-2 lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-3">
       <div className="relative mb-3">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input
@@ -120,10 +166,11 @@ export function History() {
       </div>
 
       {several && <ClientFilter clients={clients} value={filter} onChange={choose} label={t('Čí tréningy zobraziť')} />}
+      </div>
 
-      {view === 'calendar' && (
+      {view === 'calendar' && !room && (
         <div className="mb-4">
-          <MonthCalendar year={month.year} month={month.month} counts={new Map([...counts].filter(([d]) => needle === '' || (loaded ?? []).some((it) => dayOf(it) === d && haystack(it, names?.get(it.workout.client_id)).includes(needle))))} today={today} selected={picked} onSelect={setPicked} onMonth={moveMonth} />
+          {calendar}
         </div>
       )}
 
@@ -151,13 +198,13 @@ export function History() {
         />
       ) : (
         <>
-          <WorkoutList items={items} unit={unit} clientNames={filter === ALL && several ? names : undefined} />
-          {!wide && items.length === limit && (
+          <WorkoutList items={shownItems ?? items} unit={unit} clientNames={filter === ALL && several ? names : undefined} />
+          {view === 'list' && needle === '' && items.length >= limit && (
             <Button variant="secondary" className="w-full" onClick={() => setLimit(limit + PAGE)}>{t('Zobraziť staršie')}</Button>
           )}
         </>
       )}
       </PullToSync>
-    </main>
+    </Page>
   )
 }

@@ -3,13 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#141210" />
+    <meta name="theme-color" content="#151412" />
     <meta name="description" content="Systém pre tréningy, plánovanie a sledovanie výsledkov. Funguje aj bez internetu." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="ARETE" />
+    <meta name="apple-mobile-web-app-title" content="SOKRATES" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
-    <title>ARETE</title>
+    <title>SOKRATES</title>
     <script>
       // Dark is the default; apply a saved light or "system" choice before the first paint, so there is no flash.
       try {
@@ -17,7 +17,7 @@
         var light = th === 'light' || (th === 'system' && matchMedia('(prefers-color-scheme: light)').matches)
         if (light) {
           document.documentElement.dataset.theme = 'light'
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4efe5')
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f1ece3')
         }
       } catch (e) {}
     </script>
