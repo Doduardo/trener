@@ -134,7 +134,7 @@ function Paper({ report, unit, coach, sections }: { report: Report; unit: Unit; 
     <div className="paper rounded-lg p-4 shadow-card" aria-label={t('Náhľad reportu')}>
       <header className="mb-4 border-b border-border pb-3">
         <p className="meta slash">{t('Report tréningov')}</p>
-        <h2 className="break-words text-2xl font-bold">{report.client.is_self ? t('Môj tréning') : report.client.name}</h2>
+        <h2 className="break-words font-heading text-2xl font-semibold">{report.client.is_self ? t('Môj tréning') : report.client.name}</h2>
         <p className="tnum text-sm">
           {longDate.format(report.from)} – {longDate.format(report.to)}
         </p>

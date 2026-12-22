@@ -217,7 +217,7 @@ export function WorkoutDetail() {
         <Button variant="ghost" size="icon" aria-label={t('Späť na históriu')} onClick={() => fly(() => navigate('/history'), () => flightFound(w.id, 'h3'))}>
           <ChevronLeft className="size-6" aria-hidden />
         </Button>
-        <h1 className="min-w-0 flex-1 break-words text-[34px] font-bold uppercase leading-9" data-flight={w.id} style={flightStyle(w.id, 'title')}>{w.title || t('Tréning')}</h1>
+        <h1 className="min-w-0 flex-1 break-words page-title" data-flight={w.id} style={flightStyle(w.id, 'title')}>{w.title || t('Tréning')}</h1>
         <Button variant="secondary" size="icon" aria-label={t('Upraviť tréning')} onClick={() => setSheet('edit')}>
           <Pencil className="size-5" aria-hidden />
         </Button>
@@ -233,7 +233,7 @@ export function WorkoutDetail() {
       </p>
       {w.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted">{w.notes}</p>}
 
-      <section aria-label={t('Cviky')} className="mt-4 flex flex-col rounded-lg bg-surface px-4">
+      <section aria-label={t('Cviky')} className="ledger mt-4 flex flex-col">
         {d.exercises.map(({ we, exercise, sets }) => {
           const f = fieldsOf(exercise.type)
           let worked = 0
@@ -241,7 +241,7 @@ export function WorkoutDetail() {
             <article key={we.id} className="border-b border-border py-3 last:border-b-0">
               <div className="flex items-center gap-3">
                 <MuscleIcon muscle={exercise.muscle_primary} name={baseName(exercise)} className="size-10" />
-                <h2 className="min-w-0 break-words text-[24px] font-bold uppercase leading-7">{exName(exercise.name)}</h2>
+                <h2 className="min-w-0 break-words text-lg font-semibold leading-6">{exName(exercise.name)}</h2>
               </div>
               {we.notes && <p className="whitespace-pre-wrap break-words text-sm text-muted">{we.notes}</p>}
               <ul className="mt-2 flex flex-col">

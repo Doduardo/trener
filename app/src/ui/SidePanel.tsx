@@ -36,10 +36,10 @@ export function SideNav({ current, onChange }: { current: Tab; onChange: (t: Tab
                   onClick={() => onChange(id)}
                   className={[
                     'group relative flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent',
-                    on ? 'bg-surface-2 font-semibold text-accent-text' : 'font-medium text-muted hover:bg-surface-2 hover:text-text',
+                    on ? 'bg-surface-2 font-semibold text-text' : 'font-medium text-muted hover:bg-surface-2 hover:text-text',
                   ].join(' ')}
                 >
-                  <span aria-hidden className={['absolute left-0 h-5 w-0.5 rounded-pill bg-accent transition-opacity', on ? 'opacity-100' : 'opacity-0'].join(' ')} />
+                  <span aria-hidden className={['absolute left-0 h-5 w-0.5 bg-accent-line transition-opacity', on ? 'opacity-100' : 'opacity-0'].join(' ')} />
                   <Icon className="size-5" strokeWidth={on ? 2 : 1.75} aria-hidden />
                   {t(label)}
                 </button>
@@ -69,19 +69,19 @@ export function SideSummary() {
       <div className="border-t border-border pt-4">
         <p className="meta slash">{coach ? t('Teraz otvorené') : t('Môj tréning')}</p>
         {coach && <p className="mt-1 text-lg font-semibold"><FlipName name={client ? clientName(client) : '…'} /></p>}
-        <dl className={['mt-4 grid gap-3 text-center', coach ? 'grid-cols-2' : 'grid-cols-1'].join(' ')}>
-          <div className="rounded-md bg-surface-2 py-2">
-            <dd className="tnum text-xl font-bold">{numbers?.workouts ?? '–'}</dd>
+        <dl className={['mt-4 grid gap-3', coach ? 'grid-cols-2' : 'grid-cols-1'].join(' ')}>
+          <div className="py-1">
+            <dd className="figure text-[32px] leading-9">{numbers?.workouts ?? '–'}</dd>
             <dt className="text-xs text-muted">{t('Tréningy')}</dt>
           </div>
           {coach && (
-            <div className="rounded-md bg-surface-2 py-2">
-              <dd className="tnum text-xl font-bold">{numbers?.clients ?? '–'}</dd>
+            <div className="py-1">
+              <dd className="figure text-[32px] leading-9">{numbers?.clients ?? '–'}</dd>
               <dt className="text-xs text-muted">{t('Klienti')}</dt>
             </div>
           )}
         </dl>
-        <Link to="/profile" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-surface-2 text-sm font-semibold hover:bg-border">
+        <Link to="/profile" className="mt-4 flex min-h-11 items-center justify-center rounded-md border border-border-input text-sm font-semibold hover:bg-surface-2">
           {t('Profil')}
         </Link>
       </div>

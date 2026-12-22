@@ -61,7 +61,7 @@ export default function App() {
   )
 }
 
-const SPLASH_MS = 900 // the drawn F, its fill and the word take this long; a quicker start still lets them finish
+const SPLASH_MS = 900 // the carved letter and the name take this long; a quicker start still lets them finish
 const SPLASH_OUT_MS = 220
 
 function Main() {

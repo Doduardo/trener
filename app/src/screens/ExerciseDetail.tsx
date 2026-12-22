@@ -28,9 +28,9 @@ const shortDate = lazyDate({ day: 'numeric', month: 'numeric' })
 /** A record tile; its figure runs up from zero the first time the exercise is opened. */
 function Record({ label, value, format, run }: { label: string; value: number; format: (v: number) => string; run: boolean }) {
   return (
-    <div className="rounded-md bg-surface-2 p-3">
+    <div className="border-t border-border pt-2">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="tnum font-heading text-xl font-semibold">
+      <dd className="figure text-[30px] leading-9">
         <CountUp to={value} format={format} run={run} />
       </dd>
     </div>
@@ -114,7 +114,7 @@ export function ExerciseDetail() {
       <header className="mb-4 flex items-center gap-3">
         <MuscleIcon muscle={exercise.muscle_primary} name={baseName(exercise)} className="size-14" />
         <div className="min-w-0">
-          <h1 className="break-words text-[24px] font-bold leading-8">{name}</h1>
+          <h1 className="break-words !font-sans text-[22px] font-semibold !tracking-normal leading-7">{name}</h1>
           <p className="text-sm text-muted">{exercise.muscle_primary} · {exercise.equipment}</p>
         </div>
       </header>

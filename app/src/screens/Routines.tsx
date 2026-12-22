@@ -175,7 +175,7 @@ export function Routines() {
   const loose = data?.routines.filter((r) => r.routine.folder_id == null) ?? []
 
   const list = (items: RoutineSummary[]) => (
-    <div className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
+    <div className="ledger flex flex-col">
       {items.map((it) => (
         <RoutineCard key={it.routine.id} item={it} onMenu={() => setSheet({ kind: 'routine', id: it.routine.id })} />
       ))}
@@ -230,7 +230,7 @@ export function Routines() {
                     <MoreHorizontal className="size-5" aria-hidden />
                   </button>
                 </div>
-                {items.length === 0 ? <p className="rounded-lg bg-surface px-4 py-3 text-sm text-muted">{t('Priečinok je prázdny. Rutinu do neho presunieš v jej úprave.')}</p> : list(items)}
+                {items.length === 0 ? <p className="border-y border-border py-3 text-sm text-muted">{t('Priečinok je prázdny. Rutinu do neho presunieš v jej úprave.')}</p> : list(items)}
               </section>
             )
           })}

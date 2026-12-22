@@ -12,6 +12,7 @@ import { fmtDate, fmtDayMonth, fmtDuration, fmtNo, fmtTime, fmtVolume, plural, w
 import { reasonText, reasonTone } from '../lib/when'
 import { Toast } from '../ui/Chrome'
 import { Logo } from '../ui/Logo'
+import { NextWorkout } from '../ui/NextWorkout'
 import { ScheduleSheet } from '../ui/ScheduleSheet'
 import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { useIsCoach } from '../lib/role'
@@ -35,18 +36,31 @@ export function Home() {
   const [toast, setToast] = useState<string | null>(null)
   const todayDay = useDay()
   const newest = latest?.[0]
+  // the workout to do next stands on its own above the lists: today's first one still ahead
+  const next = today?.find((x) => !x.session.done)
+  const restOfToday = today?.filter((x) => x !== next) ?? []
 
   return (
     <main className="pt-4">
-      <div className="mb-3 lg:hidden">
+      <div className="mb-5 lg:hidden">
         <Logo size="sm" />
       </div>
-      <h1 className="rule-top mb-4 text-[48px] font-bold leading-[48px]">{t('Prehľad')}</h1>
+      <h1 className="rule-top mb-4 screen-title">{t('Prehľad')}</h1>
 
       {starter.error && (
         <p role="alert" className="mb-3 rounded-md bg-danger-soft p-3 text-sm text-danger-text" onClick={starter.clearError}>
           {starter.error}
         </p>
+      )}
+
+      {next && (
+        <NextWorkout
+          client={next.client}
+          session={next.session}
+          coach={coach}
+          busy={starter.busy}
+          onStart={active ? undefined : () => void starter.routine(next.client.id, next.session.routine_id)}
+        />
       )}
 
       {today && (
@@ -56,37 +70,37 @@ export function Home() {
             <button type="button" onClick={() => setScheduling({})} className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-accent-text">
               <CalendarPlus className="size-4" aria-hidden />{' '}{t('Naplánovať')}</button>
           </div>
-          {today.length > 0 ? (
-            <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
-              {today.map(({ client: c, session: sn }) => (
+          {restOfToday.length > 0 ? (
+            <ul className="ledger flex flex-col">
+              {restOfToday.map(({ client: c, session: sn }) => (
                 <li key={c.id + sn.plan_id + sn.routine_id}>
-                  <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 border-l-2 border-accent py-3 pl-3 text-left">
+                  <Link to={'/routines/' + sn.routine_id} className="flex min-h-16 w-full items-center justify-between gap-3 py-3 text-left">
                     <span className="min-w-0">
-                      {coach && <span className="block truncate text-sm font-semibold text-accent-text">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>}
+                      {coach && <span className="block truncate text-sm font-medium text-muted">{c.is_self ? clientName(c) + t(' (tvoj tréning)') : c.name}</span>}
                       <span className="item-title block break-words">{sn.routine_name}</span>
                       <span className="block text-sm text-muted">
                         {sn.single ? (sn.time ? sn.time + ' · ' : '') + t('Naplánovaný tréning') : sn.plan_name + t(', týždeň ') + sn.week}
                         {sn.done && t(' · hotovo')}
                       </span>
                     </span>
-                    {sn.done ? <Check className="size-5 shrink-0 text-accent-text" aria-label={t('Dnes už odtrénované')} /> : <ChevronRight className="size-5 shrink-0 text-accent-text" aria-hidden />}
+                    {sn.done ? <Check className="size-5 shrink-0 text-accent-text" aria-label={t('Dnes už odtrénované')} /> : <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />}
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="rounded-lg bg-surface px-4 py-3 text-sm text-muted">{t('Dnes nie je nič naplánované.')}</p>
+            !next && <p className="border-y border-border py-3 text-sm text-muted">{t('Dnes nie je nič naplánované.')}</p>
           )}
 
           {upcoming && upcoming.length > 0 && (
             <div className="mt-5">
               <h3 className="meta mb-2">{t('Naplánované')}</h3>
-              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
+              <ul className="ledger flex flex-col">
                 {upcoming.slice(0, 3).map(({ client: c, session: sn }) => {
                   const label = sn.day - todayDay === 1 ? t('Zajtra') : weekdayShort()[weekdayOfDay(sn.day) - 1] + ' ' + fmtDayMonth(sn.day)
                   const body = (
                     <>
-                      <span className="w-20 shrink-0 text-sm font-semibold text-accent-text">
+                      <span className="w-20 shrink-0 text-sm font-semibold">
                         {label}
                         {sn.time && <span className="block text-sm font-normal text-muted">{sn.time}</span>}
                       </span>
@@ -127,7 +141,7 @@ export function Home() {
       {overview && overview.attention.length > 0 && (
         <section className="mt-8" aria-labelledby="attention-title">
           <h2 id="attention-title" className="meta slash mb-3">{t('Dať pozor')}</h2>
-          <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
+          <ul className="ledger flex flex-col">
             {overview.attention.slice(0, 4).map(({ client, reasons }) => (
               <li key={client.id}>
                 <Link to={'/clients/' + client.id} className="block py-3">
@@ -153,14 +167,14 @@ export function Home() {
             <h2 id="latest-title" className="meta slash">{t('Posledné tréningy')}</h2>
             <Link to="/history" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Celá história')}</Link>
           </div>
-          <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
+          <ul className="ledger flex flex-col">
             {latest.map((it) => {
               const w = it.workout
               const mine = coach ? names?.get(w.client_id) : undefined
               return (
                 <li key={w.id} className="flex items-center gap-2 py-3">
                   <Link to={'/history/' + w.id} className="min-w-0 flex-1">
-                    <p className="nums flex items-baseline gap-2 truncate">{numbers.get(w.id) != null && <span className="meta tnum text-accent-text">{fmtNo(numbers.get(w.id)!)}</span>}{mine && <span className="truncate text-base font-bold text-accent-text">{mine}</span>}</p>
+                    <p className="nums flex items-baseline gap-2 truncate">{numbers.get(w.id) != null && <span className="meta tnum">{fmtNo(numbers.get(w.id)!)}</span>}{mine && <span className="truncate text-base font-semibold">{mine}</span>}</p>
                     <p className="item-title truncate">{w.title || t('Tréning')}</p>
                     <p className="nums text-[15px] text-muted">
                       {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
@@ -177,7 +191,7 @@ export function Home() {
                       disabled={starter.busy}
                       onClick={() => void starter.repeat(w.client_id, w.id)}
                       title={t('Zopakovať tento tréning')}
-                      className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-surface-2 disabled:opacity-50"
+                      className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border-input disabled:opacity-50"
                     >
                       <RotateCcw className="size-5" aria-hidden />
                     </button>

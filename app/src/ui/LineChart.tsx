@@ -35,12 +35,12 @@ export function LineChart({ points, unit, summary }: { points: Point[]; unit: st
           </g>
         ))}
         {points.length > 1 && (
-          <path d={path + ' L' + x(points.length - 1).toFixed(1) + ' ' + y(lo).toFixed(1) + ' L' + x(0).toFixed(1) + ' ' + y(lo).toFixed(1) + ' Z'} fill="var(--accent)" fillOpacity="0.1" />
+          <path d={path + ' L' + x(points.length - 1).toFixed(1) + ' ' + y(lo).toFixed(1) + ' L' + x(0).toFixed(1) + ' ' + y(lo).toFixed(1) + ' Z'} fill="var(--accent-line)" fillOpacity="0.1" />
         )}
-        {points.length > 1 && <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
+        {points.length > 1 && <path d={path} fill="none" stroke="var(--accent-line)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
         {points.map((p, i) => (
           <g key={i}>
-            <circle cx={x(i)} cy={y(p.value)} r={p.pr ? 5 : 3.5} fill={p.pr ? 'var(--pr)' : 'var(--accent)'} stroke="var(--surface)" strokeWidth="1.5" />
+            <circle cx={x(i)} cy={y(p.value)} r={p.pr ? 5 : 3.5} fill={p.pr ? 'var(--pr)' : 'var(--accent-line)'} stroke="var(--surface)" strokeWidth="1.5" />
           </g>
         ))}
         <text x={pad.l} y={H - 6} fontSize="10" fill="var(--text-muted)">{points[0].label}</text>

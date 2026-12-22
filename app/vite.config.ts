@@ -15,12 +15,12 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon-180x180.png', 'favicon.ico'],
       manifest: {
-        name: 'Forge',
-        short_name: 'Forge',
+        name: 'ARETE',
+        short_name: 'ARETE',
         description: 'Systém pre tréningy, plánovanie a sledovanie výsledkov. Funguje aj bez internetu.',
         lang: 'sk',
-        theme_color: '#171819',
-        background_color: '#171819',
+        theme_color: '#141210',
+        background_color: '#141210',
         display: 'standalone',
         orientation: 'portrait',
         start_url: './',
@@ -34,9 +34,10 @@ export default defineConfig({
       },
       workbox: {
         // Everything the app needs, so it opens with no network.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}', 'assets/*.webp'],
+        // sculptures only the design page shows, and
         // the fonts' Cyrillic, Greek and Vietnamese letters: the browser fetches them online if a name ever needs them
-        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
+        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2', '**/*-full-*.webp', '**/medal-{consistency,progress}-*.webp'],
         navigateFallback: 'index.html',
         // exercise pictures: fetched once when first shown, then kept for offline
         runtimeCaching: [

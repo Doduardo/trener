@@ -17,8 +17,8 @@ function Card({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb'
   const [fresh] = useState(() => isFresh(workout.id))
   return (
     <div className={fresh ? 'row-new' : undefined}>
-    <Link to={to} onClick={(e) => flyClick(e, () => navigate(to), () => flightFound(workout.id, 'h1'))} className={['block rounded-lg bg-surface px-4 py-3', fresh ? 'row-new-lit' : ''].join(' ')}>
-      {clientName && <p className="mb-0.5 text-base font-bold text-accent-text">{clientName}</p>}
+    <Link to={to} onClick={(e) => flyClick(e, () => navigate(to), () => flightFound(workout.id, 'h1'))} className={['block border-y border-border py-3', fresh ? 'row-new-lit' : ''].join(' ')}>
+      {clientName && <p className="mb-0.5 text-base font-semibold">{clientName}</p>}
       <h3 className="item-title break-words" data-flight={workout.id} style={flightStyle(workout.id, 'title')}>{workout.title || t('Tréning')}</h3>
       <p className="nums text-[15px] text-muted" style={flightStyle(workout.id, 'when')}>
         {fmtDate(workout.started_at)} · {fmtTime(workout.started_at)} ·{' '}
@@ -65,8 +65,8 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
       <div className={['flex items-stretch', fresh ? 'row-new-lit -mx-4 rounded-md px-4' : ''].join(' ')}>
         <Link to={to} onClick={(e) => flyClick(e, () => navigate(to), () => flightFound(workout.id, 'h1'))} className="block min-w-0 flex-1 py-3">
           <p className="nums flex items-baseline gap-2 truncate">
-            {no != null && <span className="meta tnum text-accent-text">{fmtNo(no)}</span>}
-            {clientName && <span className="truncate text-base font-bold text-accent-text">{clientName}</span>}
+            {no != null && <span className="meta tnum">{fmtNo(no)}</span>}
+            {clientName && <span className="truncate text-base font-semibold">{clientName}</span>}
           </p>
           <h3 className="item-title truncate" data-flight={workout.id} style={flightStyle(workout.id, 'title')}>{workout.title || t('Tréning')}</h3>
           <p className="nums truncate text-[15px] text-muted" style={flightStyle(workout.id, 'when')}>
@@ -138,7 +138,7 @@ export function WorkoutList({
           <Heading id={'m-' + g.month} className="meta slash mb-2">
             {g.month}
           </Heading>
-          <div className="flex flex-col rounded-lg bg-surface px-4">
+          <div className="flex flex-col border-y border-border">
             {g.items.map((it) => (
               <Row key={it.workout.id} item={it} unit={unit} clientName={clientNames?.get(it.workout.client_id)} />
             ))}

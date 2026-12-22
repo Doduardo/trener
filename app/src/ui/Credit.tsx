@@ -34,7 +34,7 @@ export function CreditCard({ credit, compact }: { credit: Credit; compact?: bool
   return (
     <section aria-label={t('Kredit')} className={['rounded-lg p-4', toneClass[tone]].join(' ')}>
       <p className="text-xs font-medium uppercase tracking-wide">{t('Kredit')}</p>
-      <p className="tnum text-3xl font-bold">{fmtMoney(credit.balanceCents)}</p>
+      <p className="figure text-4xl">{fmtMoney(credit.balanceCents)}</p>
       <p className="text-base font-semibold">{creditSummary(credit)}</p>
       {!compact && credit.priceCents > 0 && <p className="tnum text-sm">{t('Cena tréningu {fmtMoney}', { fmtMoney: fmtMoney(credit.priceCents) })}</p>}
     </section>

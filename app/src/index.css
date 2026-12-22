@@ -13,23 +13,23 @@ body {
 .paper {
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f0f0ec;
-  --border: #d4d4cc;
-  --text: #17171a;
-  --text-muted: #5a5a62;
-  --accent: #3a7a00;
-  --accent-text: #3a7a00;
-  --accent-soft: #e4f5cc;
-  --success: #126b36;
-  --danger: #b42318;
+  --surface-2: #f3efe7;
+  --border: #d8cfc0;
+  --text: #1b1917;
+  --text-muted: #514a42;
+  --text-faint: #675f55;
+  --accent: #8e2c20;
+  --accent-line: #8e2c20;
+  --accent-text: #8e2c20;
+  --accent-soft: #f3ddd6;
+  --success: #3f6539;
+  --danger: #9c1f3f;
+  --danger-text: #9c1f3f;
+  --pr: #856234;
+  --pr-text: #75542a;
+  --on-pr: #ffffff;
   background: #ffffff;
-  color: #17171a;
-}
-
-:root[data-palette='orange'] .paper {
-  --accent: #b83d00;
-  --accent-text: #b83d00;
-  --accent-soft: #ffe9dd;
+  color: #1b1917;
 }
 
 @media print {

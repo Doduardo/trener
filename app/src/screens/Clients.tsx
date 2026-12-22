@@ -94,7 +94,7 @@ export function Clients() {
     <main className="pt-4">
       <PullToSync>
       <header className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="rule-top text-[48px] font-bold leading-[48px]">{t('Klienti')}</h1>
+        <h1 className="rule-top screen-title">{t('Klienti')}</h1>
         <Button size="icon" aria-label={t('Pridať')} title={t('Pridať')} onClick={() => setAdding(true)}>
           <Plus className="size-5" aria-hidden />
         </Button>
@@ -158,9 +158,9 @@ export function Clients() {
         />
       )}
 
-      {rows && others.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
+      {rows && others.length > 0 && shown.length === 0 && <p className="border-y border-border py-4 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
       {shown.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
+        <ul className="ledger flex flex-col">
           {shown.map(({ client, credit, activity, next, reasons }) => (
             <li key={client.id} className="flex items-stretch">
               <Link to={'/clients/' + client.id} className="flex min-h-16 min-w-0 flex-1 flex-col justify-center gap-0.5 py-3">
@@ -218,7 +218,7 @@ export function Clients() {
 
       {view === 'archived' && archived && panel(
         <section aria-label={t('Archivovaní ({length})', { length: archived.length })}>
-          <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
+          <ul className="ledger flex flex-col">
             {archived.map((c) => (
               <li key={c.id}>
                 <Link to={'/clients/' + c.id} className="flex min-h-12 items-center py-3 text-muted">

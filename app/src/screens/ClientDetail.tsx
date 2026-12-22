@@ -164,7 +164,7 @@ function ActionTile({ icon, label, onClick, primary }: { icon: React.ReactNode; 
     <button
       type="button"
       onClick={onClick}
-      className={['flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-center text-sm font-semibold leading-tight', primary ? 'cut bg-accent text-on-accent' : 'border border-border-input text-text'].join(' ')}
+      className={['flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-center text-sm font-semibold leading-tight', primary ? 'bg-accent text-on-accent' : 'border border-border-input text-text'].join(' ')}
     >
       {icon}
       {label}
@@ -326,7 +326,7 @@ export function ClientDetail() {
         </div>
       </div>
       <header className="mb-4">
-        <h1 className="break-words text-[38px] font-bold leading-10">{clientName(client)}</h1>
+        <h1 className="break-words page-title">{clientName(client)}</h1>
         <p className="nums text-[15px] text-muted">{statsText}</p>
       </header>
 
@@ -372,7 +372,7 @@ export function ClientDetail() {
                   <span className="item-title min-w-0 truncate">{next.routine_name}</span>
                 </Link>
               ) : (
-                <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Nič naplánované.')}</p>
+                <p className="border-y border-border py-4 text-muted">{t('Nič naplánované.')}</p>
               )}
             </section>
           )}
@@ -398,7 +398,7 @@ export function ClientDetail() {
             {recent === undefined ? (
               <div className="h-28 animate-pulse rounded-lg bg-surface-2" role="status" aria-busy="true" aria-label={t('Načítavam tréningy')} />
             ) : recent.length === 0 ? (
-              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
+              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {recent.slice(0, 3).map((it) => (
@@ -424,9 +424,9 @@ export function ClientDetail() {
               )}
             </div>
             {scheduled && scheduled.length === 0 ? (
-              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ nič naplánované. Vyber rutinu a deň, a tréning sa objaví na obrazovke Tréning v ten deň.')}</p>
+              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ nič naplánované. Vyber rutinu a deň, a tréning sa objaví na obrazovke Tréning v ten deň.')}</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
+              <ul className="ledger flex flex-col">
                 {scheduled?.map((x) => (
                   <li key={x.plan_id}>
                     <button
@@ -449,9 +449,9 @@ export function ClientDetail() {
           <section aria-labelledby="routines-title">
             <h2 id="routines-title" className="meta slash mb-2">{t('Rutiny')}</h2>
             {routines && routines.routines.length === 0 ? (
-              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadna rutina. Vzniknú pri importe tréningov alebo v záložke Rutiny.')}</p>
+              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadna rutina. Vzniknú pri importe tréningov alebo v záložke Rutiny.')}</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
+              <ul className="ledger flex flex-col">
                 {routines?.routines.map((r) => (
                   <li key={r.routine.id}>
                     <Link to={'/routines/' + r.routine.id} className="block min-h-14 py-3">
@@ -484,9 +484,9 @@ export function ClientDetail() {
               </p>
             )}
             {programs && programs.length === 0 ? (
-              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.')}</p>
+              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.')}</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">
+              <ul className="ledger flex flex-col">
                 {programs?.map((p) => (
                   <li key={p.plan.id}>
                     <Link to={'/plans/' + p.plan.id} className="flex min-h-14 items-center justify-between gap-3 py-3">
@@ -511,7 +511,7 @@ export function ClientDetail() {
           {recent === undefined ? (
             <div className="h-28 animate-pulse rounded-lg bg-surface-2" role="status" aria-busy="true" aria-label={t('Načítavam históriu')} />
           ) : recent.length === 0 ? (
-            <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
+            <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
           ) : (
             <>
               <WorkoutList items={recent} unit={unit} headingLevel={2} />
@@ -531,9 +531,9 @@ export function ClientDetail() {
           <section className="mt-6" aria-labelledby="ledger-title">
             <h2 id="ledger-title" className="meta slash mb-2">{t('Platby a tréningy')}</h2>
             {ledger && ledger.length === 0 ? (
-              <p className="rounded-lg bg-surface px-4 py-4 text-muted">{t('Zatiaľ žiadna platba ani odpočítaný tréning.')}</p>
+              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadna platba ani odpočítaný tréning.')}</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface px-4">{ledger?.map((e) => <LedgerRow key={e.kind + e.id} entry={e} onDelete={setToDelete} />)}</ul>
+              <ul className="ledger flex flex-col">{ledger?.map((e) => <LedgerRow key={e.kind + e.id} entry={e} onDelete={setToDelete} />)}</ul>
             )}
           </section>
         </TabPanel>

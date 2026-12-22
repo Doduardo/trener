@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CountUp } from '../ui/CountUp'
 import { MuscleMap } from '../ui/BodyMap'
-import { Trophy } from 'lucide-react'
+import medal from '../assets/sculptures/medal-strength.webp'
 import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { db } from '../data/db'
@@ -18,9 +18,9 @@ import { t } from '../i18n'
 /** A figure of the workout; it runs up from zero when the screen opens. */
 function Stat({ label, value, format }: { label: string; value: number; format: (v: number) => string }) {
   return (
-    <div className="rounded-lg bg-surface p-4">
-      <dt className="text-xs font-medium text-muted">{label}</dt>
-      <dd className="tnum text-lg font-semibold">
+    <div className="border-t border-border pt-3">
+      <dt className="meta">{label}</dt>
+      <dd className="figure text-[32px] leading-10">
         <CountUp to={value} format={format} run />
       </dd>
     </div>
@@ -109,9 +109,9 @@ export function Finish() {
 
   return (
     <main className="pt-4">
-      <h1 className="mb-4 text-xl font-bold">{t('Dokončiť tréning')}</h1>
+      <h1 className="page-title mb-4">{t('Dokončiť tréning')}</h1>
 
-      <dl className="mb-4 grid grid-cols-2 gap-2">
+      <dl className="mb-6 grid grid-cols-2 gap-x-6 gap-y-4">
         <Stat label={t('Cviky')} value={exerciseCount} format={whole} />
         <Stat label={t('Série')} value={done.length} format={whole} />
         <Stat label={t('Objem')} value={volumeOf(done)} format={(v) => fmtVolume(v, unit)} />
@@ -121,14 +121,12 @@ export function Finish() {
       {records.length > 0 && (
         <section aria-label={t('Nové rekordy')} className="mb-4 flex flex-col gap-2">
           {records.map((r, i) => (
-            <div key={r.id} className="pr-card flex items-center gap-3 rounded-lg border border-pr/40 bg-pr-soft p-3" style={{ animationDelay: i * 120 + 'ms' }}>
-              <span className="pr-stamp flex size-11 shrink-0 items-center justify-center rounded-full bg-pr text-pr-soft" style={{ animationDelay: 160 + i * 120 + 'ms' }}>
-                <Trophy className="size-6" aria-hidden />
-              </span>
+            <div key={r.id} className="pr-card flex items-center gap-4 rounded-lg bg-pr-soft p-4" style={{ animationDelay: i * 120 + 'ms' }}>
+              <img src={medal} alt="" width={320} height={320} className="medal-in size-16 shrink-0" style={{ animationDelay: 160 + i * 120 + 'ms' }} />
               <div className="min-w-0">
-                <p className="font-heading text-lg font-bold uppercase leading-6 tracking-wide text-pr">{t('Nový rekord')}</p>
+                <p className="font-heading text-lg font-semibold leading-6 text-pr-text">{t('Nový rekord')}</p>
                 <p className="text-sm">
-                  {r.name} · <span className="tnum font-semibold text-pr">{r.value}</span>
+                  {r.name} · <span className="tnum font-semibold text-pr-text">{r.value}</span>
                 </p>
               </div>
             </div>
@@ -137,7 +135,7 @@ export function Finish() {
       )}
 
       {done.length > 0 && (
-        <section aria-labelledby="muscles-title" className="mb-4 rounded-lg bg-surface p-4">
+        <section aria-labelledby="muscles-title" className="mb-4 border-y border-border py-4">
           <h2 id="muscles-title" className="meta slash mb-2">{t('Svaly v tomto tréningu')}</h2>
           <MuscleMap muscles={muscles} empty={t('Len zahrievacie série.')} animate />
         </section>
@@ -161,7 +159,7 @@ export function Finish() {
         const after = credit.balanceCents - (charge ? credit.priceCents : 0)
         const left = Math.max(0, Math.floor(after / credit.priceCents))
         return (
-          <section aria-labelledby="charge-title" className="mb-4 rounded-lg bg-surface p-4">
+          <section aria-labelledby="charge-title" className="mb-4 border-y border-border py-4">
             <h2 id="charge-title" className="meta slash">{t('Kredit klienta')}</h2>
             <label className="mt-2 flex min-h-11 items-center gap-3">
               <input type="checkbox" checked={charge} onChange={(e) => setCharge(e.target.checked)} className="size-5 accent-[var(--accent)]" />

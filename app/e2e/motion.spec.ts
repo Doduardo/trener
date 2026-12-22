@@ -5,7 +5,7 @@ test.use({ reducedMotion: 'no-preference' })
 
 test('screens fade in, sheets slide up and a finished set pops', async ({ page }) => {
   await page.goto('/#/training')
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'forge-fade'))).toBe(true)
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'arete-fade'))).toBe(true)
 
   await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
@@ -15,12 +15,12 @@ test('screens fade in, sheets slide up and a finished set pops', async ({ page }
   await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
 
   await page.getByRole('button', { name: /^Možnosti, Kliky/ }).click()
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'forge-sheet'))).toBe(true)
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'arete-sheet'))).toBe(true)
   await page.keyboard.press('Escape')
 
   await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('10')
   await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'forge-pop'))).toBe(true)
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).animationName === 'arete-pop'))).toBe(true)
 })
 
 test('opening a screen covers the old one, going back uncovers it, a tab slides in the order of the bar', async ({ page }) => {
@@ -143,7 +143,7 @@ test('a finished set lights its row and fills its segment, a new set comes in, a
   await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('10')
   await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
   await expect(rows.first()).toHaveAttribute('data-done', 'true')
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el, '::after').animationName === 'forge-ring'))).toBe(true)
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el, '::after').animationName === 'arete-ring'))).toBe(true)
   await expect(page.locator('.segs > i.on')).toHaveCount(1)
 
   await page.getByRole('button', { name: /^Pridať sériu/ }).first().click()
@@ -227,7 +227,7 @@ test.describe('with reduced motion', () => {
 
 test('"Uložené" sits just above the tab bar with a tick, then slides away', async ({ page }) => {
   await page.goto('/#/profile/settings')
-  await page.getByRole('radio', { name: 'Oranžová' }).click()
+  await page.getByRole('radio', { name: 'Svetlý' }).click()
   const note = page.getByRole('status').filter({ hasText: 'Uložené' }).locator('p')
   await expect(note).toBeVisible()
   await expect(note.locator('svg')).toHaveCount(1) // the tick

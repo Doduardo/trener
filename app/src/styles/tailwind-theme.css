@@ -20,6 +20,7 @@
   --color-accent-2: var(--accent-2);
   --color-accent-text: var(--accent-text);
   --color-on-accent: var(--on-accent);
+  --color-accent-line: var(--accent-line);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
   --color-danger-text: var(--danger-text);
@@ -33,20 +34,22 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-pr: var(--pr);
+  --color-pr-text: var(--pr-text);
+  --color-on-pr: var(--on-pr);
   --color-pr-soft: var(--pr-soft);
 
   --font-sans: var(--font-sans);
-  --font-brand: var(--font-brand);
+  --font-editorial: var(--font-editorial);
   --font-heading: var(--font-heading);
   --font-mono: var(--font-mono);
 
   --text-xs: 12px;     --text-xs--line-height: 16px;
   --text-sm: 14px;     --text-sm--line-height: 20px;
   --text-base: 16px;   --text-base--line-height: 24px;
-  --text-lg: 22px;     --text-lg--line-height: 28px;
-  --text-xl: 32px;     --text-xl--line-height: 36px;
+  --text-lg: 18px;     --text-lg--line-height: 26px;
+  --text-xl: 26px;     --text-xl--line-height: 34px;
   --text-display: 40px; --text-display--line-height: 44px;
-  --text-num: 24px;    --text-num--line-height: 28px;
+  --text-num: 20px;    --text-num--line-height: 28px;
   --text-timer: 48px;  --text-timer--line-height: 52px;
 
   --radius-sm: var(--radius-sm);

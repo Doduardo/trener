@@ -44,12 +44,12 @@ export function Training() {
 
   return (
     <main className="pt-4">
-      <h1 className="rule-top mb-4 text-[48px] font-bold leading-[48px]">{t('Tréning')}</h1>
+      <h1 className="rule-top mb-4 screen-title">{t('Tréning')}</h1>
 
       {/* a running workout is in the strip above the tab bar; another can't start until it ends */}
       {!active && (
-        <Button variant="primary" size="lg" className="w-full justify-start gap-3 text-lg" onClick={() => ask('empty')} loading={starter.busy} disabled={!clients}>
-          <Plus className="size-6" aria-hidden />{' '}{t('Začať prázdny tréning')}</Button>
+        <Button variant="primary" size="lg" className="w-full gap-3" onClick={() => ask('empty')} loading={starter.busy} disabled={!clients}>
+          <Plus className="size-5" aria-hidden />{' '}{t('Začať prázdny tréning')}</Button>
       )}
 
       {(starter.error || note) && (
@@ -76,12 +76,12 @@ export function Training() {
         </section>
       )}
 
-      <Link to="/exercises" className="mt-8 flex min-h-16 items-center gap-3 rounded-lg bg-surface px-4 py-3">
+      <Link to="/exercises" className="mt-8 flex min-h-16 items-center gap-3 border-y border-border py-3">
         <span className="flex size-6 shrink-0 items-center justify-center text-accent-text" aria-hidden>
           <Dumbbell className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[26px] font-bold uppercase leading-7">{t('Cviky')}</span>
+          <span className="item-title block">{t('Cviky')}</span>
           <span className="block truncate text-sm text-muted">{t('Knižnica a vlastné cviky')}</span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />

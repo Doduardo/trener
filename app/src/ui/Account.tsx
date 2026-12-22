@@ -100,7 +100,7 @@ export function AccountSection() {
       <h2 id="account-title" className="sr-only">{t('Účet a synchronizácia')}</h2>
       <div className="rounded-lg bg-surface p-4">
         <div className="mb-3 flex items-center gap-3">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-accent-soft font-heading text-xl font-bold uppercase text-accent-text">
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-pill border border-border bg-surface-2 font-heading text-xl font-semibold uppercase text-text">
             {(sync.email ?? '?').charAt(0)}
           </span>
           <div className="min-w-0">

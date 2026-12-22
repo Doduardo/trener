@@ -1,14 +1,15 @@
-import { Flame, Share2 } from 'lucide-react'
+import { Check, Share2 } from 'lucide-react'
 import { FlipName } from './Roll'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Unit } from '../data/core'
 import { dayOfDate } from '../data/plans'
 import { clientReport } from '../data/report'
 import type { Client } from '../data/types'
-import { mondayOf, type WeekSummary } from '../data/week'
+import { mondayOf, weekTotals, type WeekSummary } from '../data/week'
 import { canShareFile, downloadFile, shareFile } from '../lib/files'
-import { fmtDayMonth, plural } from '../lib/format'
+import { fmtDayMonth, fmtVolume, plural } from '../lib/format'
+import { useKeptQuery } from '../lib/kept'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
 import { MuscleMap } from './BodyMap'
@@ -29,9 +30,22 @@ async function shareWeek(client: Client, week: WeekSummary, unit: Unit) {
   const report = await clientReport(client.id, localStart(monday), now.getTime())
   const { weekImage } = await import('./weekImage')
   const blob = await weekImage({ client: clientName(client), monday, done: week.done, goal: week.goal, streak: week.streak, report, muscles: week.muscles, unit })
-  const file = new File([blob], 'Forge ' + clientName(client) + ' ' + fmtDayMonth(monday).replace(/\s/g, '') + '.png', { type: 'image/png' })
+  const file = new File([blob], 'ARETE ' + clientName(client) + ' ' + fmtDayMonth(monday).replace(/\s/g, '') + '.png', { type: 'image/png' })
   if (canShareFile(file)) await shareFile(file)
   else downloadFile(file)
+}
+
+/** Hours and minutes as 3:12. */
+const clock = (ms: number) => Math.floor(ms / 3_600_000) + ':' + String(Math.floor(ms / 60_000) % 60).padStart(2, '0')
+
+/** One figure of the week over its label; thin lines stand between them. */
+function WeekFigure({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col-reverse px-3 first:pl-0 last:pr-0">
+      <dt className="meta !text-[11px]">{label}</dt>
+      <dd className="figure whitespace-nowrap text-[30px] leading-9">{children}</dd>
+    </div>
+  )
 }
 
 /** This week of the open client: workouts against the weekly goal, the streak, and the muscles of the last 7 days. */
@@ -44,6 +58,7 @@ export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?:
   useEffect(() => {
     shownWeek = key
   }, [key])
+  const totals = useKeptQuery('week-totals:' + key, () => weekTotals(client.id), [key])
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   async function share() {
@@ -79,40 +94,45 @@ export function WeekCard({ week, who, client, unit }: { week: WeekSummary; who?:
         </span>
       </div>
       {failed && <p role="alert" className="mb-2 text-sm text-danger-text">{t('Obrázok sa nepodarilo pripraviť. Skús to znova.')}</p>}
-      <div className="rounded-lg bg-surface p-4">
-        <div className="flex items-end justify-between gap-3">
-          <p>
-            <span className="tnum font-heading text-[40px] font-bold leading-none">{week.done}</span>
-            <span className="tnum font-heading text-2xl font-bold text-muted"> / {week.goal}</span>
-            {met ? (
-              <span className={['block origin-left text-sm font-semibold text-accent-text', animate ? 'week-met' : ''].join(' ')} style={animate ? { animationDelay: 120 + week.done * 130 + 'ms' } : undefined}>
-                {t('Cieľ týždňa splnený')}
-              </span>
-            ) : (
-              <span className="block text-sm text-muted">{t('tréningov zo cieľa')}</span>
-            )}
-          </p>
-          {week.streak > 0 && (
-            <p className="inline-flex items-center gap-1.5 rounded-sm bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent-text">
-              <Flame className="size-4" aria-hidden />
-              {week.streak} {plural(week.streak, 'týždeň', 'týždne', 'týždňov')} {t('po sebe')}
-            </p>
-          )}
-        </div>
+      <div className="border-y border-border py-5">
+        <dl className="grid grid-cols-[1fr_1.15fr_1.4fr] divide-x divide-border">
+          <WeekFigure label={t('Tréningy')}>
+            {week.done}
+            <span className="text-faint">/{week.goal}</span>
+          </WeekFigure>
+          <WeekFigure label={t('Čas')}>{clock(totals?.durationMs ?? 0)}<small className="text-lg text-muted"> h</small></WeekFigure>
+          <WeekFigure label={t('Objem')}>{fmtVolume(totals?.volumeKg ?? 0, unit).replace(/\s*\D+$/, '')}<small className="text-lg text-muted"> {unit}</small></WeekFigure>
+        </dl>
         <div
-          className="mt-3 grid gap-1"
+          className="mt-5 grid gap-1"
           style={{ gridTemplateColumns: `repeat(${Math.max(week.goal, week.done)}, minmax(0, 1fr))` }}
           role="img"
           aria-label={t('{done} z {goal} tréningov tento týždeň', { done: week.done, goal: week.goal })}
         >
           {Array.from({ length: Math.max(week.goal, week.done) }, (_, i) => (
-            <span key={i} className="relative h-2 overflow-hidden rounded-sm bg-surface-2">
-              {i < week.done && <span className={['absolute inset-0 origin-left bg-accent', animate ? 'week-fill' : ''].join(' ')} style={animate ? { animationDelay: 120 + i * 130 + 'ms' } : undefined} />}
+            <span key={i} className="relative h-1 overflow-hidden bg-border">
+              {i < week.done && <span className={['absolute inset-0 origin-left bg-accent-line', animate ? 'week-fill' : ''].join(' ')} style={animate ? { animationDelay: 120 + i * 130 + 'ms' } : undefined} />}
             </span>
           ))}
         </div>
 
-        <h3 className="meta mb-2 mt-5">{t('Svaly za posledných 7 dní')}</h3>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-sm">
+          {met ? (
+            <p className={['inline-flex origin-left items-center gap-1.5 font-semibold', animate ? 'week-met' : ''].join(' ')} style={animate ? { animationDelay: 120 + week.done * 130 + 'ms' } : undefined}>
+              <Check className="size-4 text-accent-text" aria-hidden />
+              {t('Cieľ týždňa splnený')}
+            </p>
+          ) : (
+            <p className="text-muted">{week.done}/{week.goal} {t('tréningov zo cieľa')}</p>
+          )}
+          {week.streak > 0 && (
+            <p className="text-muted">
+              {week.streak} {plural(week.streak, 'týždeň', 'týždne', 'týždňov')} {t('po sebe')}
+            </p>
+          )}
+        </div>
+
+        <h3 className="meta mb-3 mt-6">{t('Svaly za posledných 7 dní')}</h3>
         <MuscleMap muscles={week.muscles} empty={t('Za posledných 7 dní nie je žiadny tréning.')} animate={animate} />
       </div>
     </section>

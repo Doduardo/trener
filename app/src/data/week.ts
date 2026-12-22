@@ -2,6 +2,7 @@ import Dexie from 'dexie'
 import { db } from './db'
 import { getSetting } from './core'
 import { dayOfDate } from './plans'
+import { volumeOf } from './workouts'
 
 export const DEFAULT_WEEKLY_GOAL = 3
 export const MAX_WEEKLY_GOAL = 7
@@ -71,4 +72,16 @@ export async function musclesSince(clientId: string, days: number, now = new Dat
     await db.workouts.where('[client_id+started_at]').between([clientId, since], [clientId, Dexie.maxKey]).toArray()
   ).flatMap((w) => (w.status === 'done' ? [w.id] : []))
   return musclesOf(ids)
+}
+
+/** Time trained and weight lifted by one client in finished workouts since Monday. Only reads. */
+export async function weekTotals(clientId: string, now = new Date()): Promise<{ durationMs: number; volumeKg: number }> {
+  const thisMonday = mondayOf(dayOfDate(now))
+  // a day of slack for time zones; the calendar day decides
+  const since = now.getTime() - 8 * 86_400_000
+  const workouts = (
+    await db.workouts.where('[client_id+started_at]').between([clientId, since], [clientId, Dexie.maxKey]).toArray()
+  ).filter((w) => w.status === 'done' && dayOfDate(new Date(w.started_at)) >= thisMonday)
+  const sets = workouts.length ? await db.workout_sets.where('workout_id').anyOf(workouts.map((w) => w.id)).toArray() : []
+  return { durationMs: workouts.reduce((n, w) => n + ((w.ended_at ?? w.started_at) - w.started_at), 0), volumeKg: volumeOf(sets) }
 }

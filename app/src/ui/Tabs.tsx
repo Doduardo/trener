@@ -55,7 +55,7 @@ export function Tabs<T extends string>({ label, value, options, onChange }: { la
           className={['pointer-events-none absolute -bottom-px left-0 h-0.5', moved ? 'tab-slide' : ''].join(' ')}
           style={{ width: `${100 / options.length}%`, transform: `translateX(${index * 100}%)` }}
         >
-          <span key={index} className={['block h-full w-full bg-accent', hops > 0 ? 'tab-liquid' : ''].join(' ')} style={stretch(hops)} />
+          <span key={index} className={['block h-full w-full bg-accent-line', hops > 0 ? 'tab-liquid' : ''].join(' ')} style={stretch(hops)} />
         </span>
       )}
     </div>

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { setNewPassword } from '../sync/supabase'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Inputs'
-import { Logo } from '../ui/Logo'
+import { AuthShell } from '../ui/AuthShell'
 import { t } from '../i18n'
 
 const problem = {
@@ -37,16 +37,13 @@ export function NewPassword() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10">
-      <h1 className="mb-6">
-        <Logo size="lg" />
-      </h1>
+    <AuthShell>
       <h2 className="mb-1 text-lg font-semibold">{t('Nové heslo')}</h2>
       <p className="mb-4 text-sm text-muted">{t('Vyber si nové heslo. Aspoň 8 znakov.')}</p>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Field label={t('Nové heslo')} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={error} required />
         <Button type="submit" size="lg" loading={busy} disabled={!password}>{t('Uložiť heslo')}</Button>
       </form>
-    </main>
+    </AuthShell>
   )
 }

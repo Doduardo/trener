@@ -17,5 +17,5 @@ export function useHops(index: number): { hops: number; moved: boolean } {
   return state
 }
 
-/** The stretch of the liquid keyframe (forge-liquid): a little more for every option passed, up to three. */
+/** The stretch of the liquid keyframe (arete-liquid): a little more for every option passed, up to three. */
 export const stretch = (hops: number, per = 0.18): CSSProperties => ({ '--stretch': String(1 + Math.min(hops, 3) * per) }) as CSSProperties

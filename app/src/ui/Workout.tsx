@@ -20,7 +20,7 @@ export function Badge({
 }) {
   const tones = {
     neutral: 'bg-surface-2 text-text',
-    pr: 'bg-pr-soft text-pr',
+    pr: 'bg-pr-soft text-pr-text',
     accent: 'bg-accent-soft text-accent-text',
     success: 'bg-success-soft text-success',
     muted: 'bg-surface-2 text-muted',
@@ -81,7 +81,7 @@ const gridCols = (usesWeight: boolean, timed = false) =>
     : timed
     ? 'grid-cols-[36px_minmax(0,1fr)_44px_96px_44px]'
     : usesWeight
-      ? 'grid-cols-[36px_minmax(0,1fr)_72px_72px_44px]'
+      ? 'grid-cols-[36px_minmax(0,1fr)_72px_72px_44px] max-[359px]:grid-cols-[32px_minmax(0,1fr)_58px_52px_44px]'
       : 'grid-cols-[36px_minmax(0,1fr)_72px_44px]'
 
 type SetRowProps = {
@@ -246,12 +246,12 @@ export function SetRow({
         onClick={onMenu}
         aria-label={label + t(', možnosti')}
         // 32 px to look at, 44 px to hit: the ring around it takes the tap too
-        className="tnum relative flex size-8 items-center justify-center rounded-sm bg-surface-2 text-base font-bold text-text after:absolute after:-inset-1.5"
+        className="tnum relative flex size-8 items-center justify-center rounded-sm bg-surface-2 text-base font-semibold text-text after:absolute after:-inset-1.5"
       >
         {letter || position}
       </button>
       {!(usesWeight && time) && (
-        <span className="tnum truncate text-center text-sm text-faint" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
+        <span className="tnum truncate text-center text-sm text-faint max-[359px]:text-xs" aria-label={previous ? t('Minule {previous}', { previous }) : t('Minule nič')}>
           {previous ?? '-'}
         </span>
       )}
@@ -392,7 +392,7 @@ export function ExerciseCard({
   const [pops, setPops] = useState(!done)
   if (!done && !pops) setPops(true)
   return (
-    <section data-anchor={anchor} className={['border-t border-border pt-5', superset ? 'border-l-2 border-l-accent pl-3' : ''].join(' ')}>
+    <section data-anchor={anchor} className={['border-t border-border pt-5', superset ? 'border-l-2 border-l-accent-line pl-3' : ''].join(' ')}>
       <header className="mb-3 flex items-center justify-between gap-2">
         {(() => {
           const body = (
@@ -400,7 +400,7 @@ export function ExerciseCard({
               {muscle && <MuscleIcon muscle={muscle} name={imageName} className="size-10" />}
               <div className="min-w-0">
                 {index != null && <p className="meta tnum">{String(index).padStart(2, '0')} · {muscleLabel(muscle ?? '')}</p>}
-                <h3 className="break-words text-[24px] font-bold uppercase leading-7">{name}</h3>
+                <h3 className="break-words text-lg font-semibold leading-6">{name}</h3>
                 {superset && <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">{superset}</p>}
               </div>
             </>
@@ -445,7 +445,7 @@ export function ExerciseCard({
         </div>
       )}
       {note && <p className="mb-3 text-sm text-muted">{note}</p>}
-      <div className={['meta mb-2 grid gap-2 px-2 !text-faint', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
+      <div className={['meta mb-2 grid gap-2 px-2 !text-faint max-[359px]:!text-[10px] max-[359px]:!tracking-normal', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>
         {!(usesWeight && timed) && <span className="text-center">{t('Minule')}</span>}
         {usesWeight && <span className="text-center">{unit}</span>}
@@ -541,17 +541,17 @@ export function RestTimerBar({
   const over = left <= 0
   const secs = Math.ceil(left)
   const ratio = over || span.current.total <= 0 ? 0 : Math.min(1, (left * 1000) / span.current.total)
-  const ghost = over ? '!text-on-accent' : ''
+  const ghost = over ? '!text-on-accent' : '!text-text'
   return (
-    <div role="timer" aria-label={t('Časovač oddychu')} className={['glass relative flex min-h-14 items-center gap-1 overflow-hidden rounded-float pl-5 pr-1.5', over ? 'text-on-accent' : 'text-accent-text'].join(' ')}>
+    <div role="timer" aria-label={t('Časovač oddychu')} className={['raised relative flex min-h-14 items-center gap-1 overflow-hidden rounded-float pl-5 pr-1.5', over ? 'text-on-accent' : 'text-text'].join(' ')}>
       {/* the rest is over: an accent layer fades in over the bar */}
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent transition-opacity duration-[120ms] ease-out" style={{ opacity: over ? 1 : 0 }} />
       {/* what is left of the rest: a thin line that shortens towards the right */}
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] origin-left bg-accent transition-transform duration-[250ms] ease-linear" style={{ transform: 'scaleX(' + ratio + ')' }} />
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] origin-left bg-accent-line transition-transform duration-[250ms] ease-linear" style={{ transform: 'scaleX(' + ratio + ')' }} />
       {over && <RestDone />}
       {/* the last three seconds beat once each, so the end is felt coming without watching the clock */}
-      <span key={over ? 'over' : secs <= 3 ? secs : 'run'} className={['tnum relative inline-block text-xl font-bold', !over && secs <= 3 ? 'rest-beat' : ''].join(' ')}>
-        {over ? t('Oddych skončil') : <Roll text={formatClock(secs)} />}
+      <span key={over ? 'over' : secs <= 3 ? secs : 'run'} className={['tnum relative inline-block text-[28px] font-semibold leading-9', !over && secs <= 3 ? 'rest-beat' : ''].join(' ')}>
+        {over ? <span className="text-lg">{t('Oddych skončil')}</span> : <Roll text={formatClock(secs)} />}
       </span>
       <span className="flex-1" />
       <Button variant="ghost" size="icon" className={'relative ' + ghost} aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>

@@ -9,11 +9,11 @@ const variants: Record<Variant, string> = {
   primary: 'bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-hover',
   secondary: 'border border-border-input bg-transparent text-text',
   ghost: 'bg-transparent text-accent-text',
-  danger: 'bg-danger text-on-danger',
+  danger: 'border border-danger bg-danger-soft text-danger-text',
 }
 const sizes: Record<Size, string> = {
   md: 'min-h-11 px-4 text-base',
-  lg: 'min-h-[52px] px-6 text-base',
+  lg: 'min-h-[52px] px-6 text-[15px] tracking-[0.04em]',
   icon: 'size-11 p-0',
 }
 
@@ -40,7 +40,6 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-md font-semibold',
-        variant === 'primary' && size === 'lg' ? 'cut' : '',
         'transition duration-150 active:scale-[0.97] active:brightness-95 disabled:opacity-50 disabled:pointer-events-none',
         variants[variant],
         sizes[size],

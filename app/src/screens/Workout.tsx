@@ -388,7 +388,7 @@ export function WorkoutScreen() {
 
   return (
     <main className="pt-2">
-      <div className="glass-bar sticky top-[var(--safe-top)] z-10 -mx-4 mb-4 border-b border-border/60 px-4 pb-3 pt-2">
+      <div className="bar sticky top-[var(--safe-top)] z-10 -mx-4 mb-4 border-b border-border px-4 pb-3 pt-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -400,7 +400,7 @@ export function WorkoutScreen() {
             <ChevronDown className="size-6" aria-hidden />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-heading text-[22px] font-bold uppercase leading-6">{workout.title || t('Tréning')}</p>
+            <p className="truncate text-lg font-semibold leading-6">{workout.title || t('Tréning')}</p>
             <p className="truncate text-sm leading-5 text-muted">{client ? clientName(client) : ''}</p>
           </div>
           <Button onClick={() => { rememberScrollSpot(workout.id); navigate('/workout/finish') }}>{t('Dokončiť')}</Button>
@@ -408,17 +408,17 @@ export function WorkoutScreen() {
         <dl className="tnum mt-3 grid grid-cols-[1fr_1.3fr_1fr] gap-2">
           <div>
             <dt className="meta">{t('Trvanie')}</dt>
-            <dd className="text-[34px] font-bold leading-9 text-accent-text">
+            <dd className="text-[22px] font-semibold leading-7">
               <ElapsedClock startedAt={workout.started_at} />
             </dd>
           </div>
           <div>
             <dt className="meta">{t('Objem')}</dt>
-            <dd className="text-[34px] font-bold leading-9"><Roll text={fmtVolume(volumeOf(allSets), unit)} /></dd>
+            <dd className="text-[22px] font-semibold leading-7"><Roll text={fmtVolume(volumeOf(allSets), unit)} /></dd>
           </div>
           <div>
             <dt className="meta">{t('Série')}</dt>
-            <dd className="text-[34px] font-bold leading-9">
+            <dd className="text-[22px] font-semibold leading-7">
               <Roll text={String(allSets.filter((x) => x.completed).length)} />
               <span className="text-muted">/{allSets.length}</span>
             </dd>

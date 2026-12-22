@@ -2,12 +2,12 @@ import { useCoachOverview } from '../hooks'
 import { fmtMoney } from '../lib/format'
 import { t } from '../i18n'
 
-/** One cell of a grouped stat card. `accent` marks the one number that matters most. */
+/** One figure of a group. `accent` marks the one number that matters most: a short red line under it. */
 export function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <div>
       <dt className="meta">{label}</dt>
-      <dd className={['tnum text-[40px] font-bold leading-10', accent ? 'text-accent-text' : ''].join(' ')}>{value}</dd>
+      <dd className={['figure w-fit text-[38px] leading-10', accent ? 'border-b-2 border-accent-line' : ''].join(' ')}>{value}</dd>
     </div>
   )
 }
@@ -19,7 +19,7 @@ export function CoachNumbers() {
   return (
     <section className="mb-6" aria-labelledby="numbers-title">
       <h2 id="numbers-title" className="meta slash mb-3">{t('Čísla')}</h2>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 rounded-lg bg-surface p-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border py-4">
         <Stat label={t('Tréningov za 7 dní')} value={String(overview.sessions7)} />
         <Stat label={t('Tréningov za 30 dní')} value={String(overview.sessions30)} />
         <Stat label={t('Prijaté za 30 dní')} value={fmtMoney(overview.paid30Cents)} accent />

@@ -5,10 +5,18 @@ import { Button } from './ui/Button'
 import { BottomSheet, ClientSwitcher, EmptyState, WorkoutDock } from './ui/Chrome'
 import { Field, SegmentedControl, useDraft } from './ui/Inputs'
 import { LineChart } from './ui/LineChart'
+import { Logo, LogoMark } from './ui/Logo'
+import { GalleryRow, SculpturePanel } from './ui/Sculpture'
+import type { Theme as SculptureTheme } from './lib/sculpture'
+import medalConsistency from './assets/sculptures/medal-consistency.webp'
+import medalProgress from './assets/sculptures/medal-progress.webp'
+import medalStrength from './assets/sculptures/medal-strength.webp'
 import { Badge, ExerciseCard, RestTimerBar, RpePicker, SetRow } from './ui/Workout'
 import type { SetType } from './ui/Workout'
 
 type Theme = 'system' | 'light' | 'dark'
+
+const KINDS: [SculptureTheme, string][] = [['push', 'Push'], ['pull', 'Pull'], ['legs', 'Nohy'], ['full', 'Celé telo'], ['strength', 'Sila'], ['core', 'Core'], ['recovery', 'Regenerácia']]
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -67,6 +75,28 @@ export function DesignPage() {
           ]}
         />
       </header>
+
+      <Section title="Značka">
+        <div className="flex items-center gap-6">
+          <LogoMark className="size-16" />
+          <LogoMark mono className="size-8" />
+          <Logo size="lg" />
+        </div>
+        <p lang="en" className="editorial text-2xl">Become your own masterpiece.</p>
+      </Section>
+
+      <Section title="Galéria">
+        <div className="obsidian overflow-hidden rounded-lg px-4 pb-6"><GalleryRow /></div>
+        {KINDS.map(([kind, name]) => (
+          <SculpturePanel key={kind} theme={kind} className="flex min-h-[176px] items-end p-4">
+            <p className="page-title font-heading">{name}</p>
+          </SculpturePanel>
+        ))}
+        {/* the medals of consistency and progress wait for the achievements of a later phase (docs/pantheon.md) */}
+        <div className="flex gap-4">
+          {[medalConsistency, medalStrength, medalProgress].map((m) => <img key={m} src={m} alt="" width={320} height={320} className="size-24" />)}
+        </div>
+      </Section>
 
       <Section title="Pruh prebiehajúceho tréningu a prepínač klienta">
         <WorkoutDock info={{ exercise: 'Drep s činkou', set: 2, sets: 3, done: 4, total: 9 }} client="Klient A" startedAt={Date.now() - 1421000} restEndsAt={Date.now() + 72000} onOpen={() => {}} />

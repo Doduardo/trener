@@ -67,7 +67,7 @@ export function LineChart({ points, format, formatDate, label, animate = false, 
       onPointerCancel={() => setAt(null)}
     >
       <line x1={PAD.l} x2={W - PAD.r} y1={PAD.t + ih} y2={PAD.t + ih} stroke="var(--border)" />
-      <line x1={PAD.l} x2={W - PAD.r} y1={PAD.t} y2={PAD.t} stroke="var(--border)" strokeDasharray="3 3" />
+      <line x1={PAD.l} x2={W - PAD.r} y1={PAD.t} y2={PAD.t} stroke="var(--border)" strokeOpacity="0.6" />
       <text x={PAD.l - 6} y={PAD.t + 4} textAnchor="end" fontSize="10" fill="var(--text-muted)">
         {format(hi)}
       </text>
@@ -77,7 +77,7 @@ export function LineChart({ points, format, formatDate, label, animate = false, 
         </text>
       )}
       {points.length > 1 && (
-        <path d={path} pathLength={1} className={animate ? 'chart-draw' : undefined} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={path} pathLength={1} className={animate ? 'chart-draw' : undefined} fill="none" stroke="var(--accent-line)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
       )}
       {points.map((p) => (
         <circle
@@ -85,7 +85,7 @@ export function LineChart({ points, format, formatDate, label, animate = false, 
           cx={x(p.at)}
           cy={y(p.value)}
           r="3.5"
-          fill="var(--accent)"
+          fill="var(--accent-line)"
           stroke="var(--surface)"
           strokeWidth="1.5"
           className={animate ? 'chart-dot' : undefined}
@@ -104,7 +104,7 @@ export function LineChart({ points, format, formatDate, label, animate = false, 
       {shown && (
         <g className="chart-pick" pointerEvents="none">
           <line x1={x(shown.at)} x2={x(shown.at)} y1={PAD.t} y2={PAD.t + ih} stroke="var(--text-muted)" strokeDasharray="2 3" />
-          <circle cx={x(shown.at)} cy={y(shown.value)} r="6" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2.5" />
+          <circle cx={x(shown.at)} cy={y(shown.value)} r="6" fill="var(--accent-line)" stroke="var(--surface)" strokeWidth="2.5" />
           <rect x={tipX} y={0} width={tipW} height={15} rx="4" fill="var(--surface-2)" />
           <text x={tipX + tipW / 2} y={11} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text)">
             {tip}
@@ -144,7 +144,7 @@ export function BarChart({ bars, format, label }: BarProps) {
         const cx = PAD.l + slot * i + slot / 2
         return (
           <g key={i}>
-            {b.value > 0 && <rect x={cx - bw / 2} y={PAD.t + ih - h} width={bw} height={h} rx="2" fill="var(--accent)" />}
+            {b.value > 0 && <rect x={cx - bw / 2} y={PAD.t + ih - h} width={bw} height={h} rx="2" fill="var(--accent-line)" />}
             {i % every === 0 && (
               <text x={cx} y={H - 5} textAnchor="middle" fontSize="9" fill="var(--text-muted)">
                 {b.label}

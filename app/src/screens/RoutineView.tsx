@@ -14,6 +14,8 @@ import { Button } from '../ui/Button'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { MuscleIcon } from '../ui/MuscleIcon'
+import { SculpturePanel } from '../ui/Sculpture'
+import { workoutTheme } from '../lib/sculpture'
 
 const TYPE_NAME: Record<SetType, string> = { normal: '', warm_up: 'zahrievacia', drop: 'drop', failure: 'do zlyhania' }
 
@@ -64,7 +66,7 @@ export function RoutineView() {
     return (
       <main className="pt-2">
         {back}
-        <h1 className="mb-2 text-[38px] font-bold leading-10">{t('Rutina sa nenašla')}</h1>
+        <h1 className="mb-2 page-title">{t('Rutina sa nenašla')}</h1>
         <p className="text-muted">{t('Možno bola zmazaná.')}</p>
       </main>
     )
@@ -74,11 +76,13 @@ export function RoutineView() {
   return (
     <main className="pt-2">
       {back}
-      <h1 className="break-words text-[38px] font-bold leading-10">{routine.name}</h1>
-      <p className="mt-1 text-muted">
+      <SculpturePanel theme={workoutTheme(routine.name, routine.exercises.map((e) => muscles.get(e.exercise_id) ?? ''))} className="flex min-h-[184px] flex-col justify-end p-4 pr-[42%]">
+      <h1 className="page-title">{routine.name}</h1>
+      <p className="mt-1 text-sm text-muted">
         {client && !client.is_self ? client.name + ' · ' : ''}
         {routine.exercises.length} {plural(routine.exercises.length, 'cvik', 'cviky', 'cvikov')} · {sets} {plural(sets, 'séria', 'série', 'sérií')}
       </p>
+      </SculpturePanel>
       {routine.notes && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-surface px-4 py-3 text-sm">{routine.notes}</p>}
 
       {starter.error && (
@@ -99,12 +103,12 @@ export function RoutineView() {
         </Link>
       </div>
 
-      <ol className="mt-6 flex flex-col gap-3" aria-label={t('Cviky v rutine')}>
+      <ol className="mt-6 flex flex-col" aria-label={t('Cviky v rutine')}>
         {routine.exercises.map((e, i) => (
-          <li key={i} className="rounded-lg bg-surface px-4 py-3">
+          <li key={i} className="border-t border-border py-4">
             <div className="flex items-center gap-3">
               <MuscleIcon muscle={muscles.get(e.exercise_id) ?? ''} name={rawNames.get(e.exercise_id)} className="size-10" />
-              <h2 className="min-w-0 break-words text-[24px] font-bold uppercase leading-7">{names.get(e.exercise_id) ?? t('Cvik')}</h2>
+              <h2 className="min-w-0 break-words text-lg font-semibold leading-6">{names.get(e.exercise_id) ?? t('Cvik')}</h2>
             </div>
             {e.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{e.notes}</p>}
             <ol className="mt-2 flex flex-col gap-1" aria-label={t('Série')}>

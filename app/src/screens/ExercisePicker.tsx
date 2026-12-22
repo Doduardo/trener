@@ -87,7 +87,7 @@ export function ExerciseBrowser({
   return (
     <main className="pt-4">
       <header className="mb-3 flex items-center justify-between">
-        <h1 className="text-[38px] font-bold leading-10">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         <div className="flex items-center gap-1">
           <Button variant="secondary" size="icon" aria-label={t('Vlastný')} title={t('Vlastný')} onClick={() => setForm({ mode: 'new', name: '' })}>
             <Plus className="size-5" aria-hidden />
@@ -213,7 +213,7 @@ export function ExerciseBrowser({
         >
           <Button
             size="lg"
-            className="w-full !rounded-pill shadow-pop ![clip-path:none]"
+            className="w-full shadow-pop"
             onClick={add}
             loading={busy}
             // read out with the real count at once, while the one drawn waits for the squares to land
@@ -340,7 +340,7 @@ function flyInto(from: HTMLElement, into: HTMLElement): Promise<void> {
   const size = Math.min(a.width, a.height, 40) || 40
   const sq = document.createElement('div')
   sq.setAttribute('aria-hidden', 'true')
-  Object.assign(sq.style, { position: 'fixed', left: '0', top: '0', width: size + 'px', height: size + 'px', background: 'var(--accent)', zIndex: '30', pointerEvents: 'none', borderRadius: '6px' })
+  Object.assign(sq.style, { position: 'fixed', left: '0', top: '0', width: size + 'px', height: size + 'px', background: 'var(--accent-line)', zIndex: '30', pointerEvents: 'none', borderRadius: '6px' })
   document.body.appendChild(sq)
   const x0 = a.left + (a.width - size) / 2
   const y0 = a.top + (a.height - size) / 2

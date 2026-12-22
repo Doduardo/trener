@@ -89,7 +89,7 @@ export function History() {
     <main className="pt-4">
       <PullToSync>
       <header className="mb-3 flex items-center justify-between gap-2">
-        <h1 className="rule-top text-[48px] font-bold leading-[48px]">{t('História')}</h1>
+        <h1 className="rule-top screen-title">{t('História')}</h1>
         <div role="group" aria-label={t('Zobrazenie')} className="inline-flex rounded-md bg-surface-2 p-1">
           {([['list', t('Zoznam'), List], ['calendar', t('Kalendár'), CalendarDays]] as const).map(([v, label, Icon]) => (
             <button
@@ -134,7 +134,7 @@ export function History() {
           ))}
         </div>
       ) : items.length === 0 && (needle !== '' || view === 'calendar') ? (
-        <p className="rounded-lg bg-surface px-4 py-4 text-muted">
+        <p className="border-y border-border py-4 text-muted">
           {needle !== '' ? t('Nič sa nezhoduje s „{query}".', { query }) : picked != null ? t('V tento deň nebol žiadny tréning.') : t('V tomto mesiaci nebol žiadny tréning.')}
         </p>
       ) : items.length === 0 ? (

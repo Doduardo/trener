@@ -5,7 +5,7 @@ import type { Role } from '../lib/role'
 import { RoleOptions } from '../ui/RoleOptions'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Inputs'
-import { Logo } from '../ui/Logo'
+import { AuthShell } from '../ui/AuthShell'
 import { t } from '../i18n'
 
 /** What to say about a failed sign-in, in words a person can act on. */
@@ -115,10 +115,7 @@ export function Login({ problem }: { problem?: string | null } = {}) {
 
   if (sentTo)
     return (
-      <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10">
-        <h1 className="mb-6">
-          <Logo size="lg" />
-        </h1>
+      <AuthShell>
         <h2 className="mb-2 text-lg font-semibold">{t('Skontroluj e-mail')}</h2>
         <p role="status" className="mb-6 text-muted">{t('Poslali sme potvrdzovací odkaz na {email}. Po jeho otvorení sa appka prihlási.', { email: sentTo })}</p>
         <Button
@@ -132,16 +129,12 @@ export function Login({ problem }: { problem?: string | null } = {}) {
         >
           {t('Späť na prihlásenie')}
         </Button>
-      </main>
+      </AuthShell>
     )
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-10">
-      <h1 className="mb-2">
-        <Logo size="lg" />
-      </h1>
-      <p className="mb-1 font-heading text-base font-semibold text-text">Forge your progress.</p>
-      <p className="mb-8 text-sm text-muted">{t('Systém pre tréningy, plánovanie a sledovanie výsledkov.')}</p>
+    <AuthShell>
+      <p className="mb-6 text-sm text-muted">{t('Systém pre tréningy, plánovanie a sledovanie výsledkov.')}</p>
       <h2 className="mb-4 text-lg font-semibold">{mode === 'in' ? t('Prihlás sa do svojho účtu.') : mode === 'up' ? t('Vytvor si účet.') : t('Zabudnuté heslo')}</h2>
       {mode === 'reset' ? (
         <>
@@ -238,6 +231,6 @@ export function Login({ problem }: { problem?: string | null } = {}) {
           </p>
         </>
       )}
-    </main>
+    </AuthShell>
   )
 }

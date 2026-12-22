@@ -27,34 +27,29 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
   const shown = useTabs()
   const waiting = useApproval().pending
   const index = shown.findIndex((s) => s.id === current)
-  // how far the pill travels this time: a longer way stretches it more
+  // how far the line travels this time: a longer way stretches it more
   const last = useRef(index)
   const hops = Math.abs(index - last.current)
   useEffect(() => {
     last.current = index
   }, [index])
   return (
-    <>
-    {/* Under the floating bar (and the strip or rest bar above it) the page is blurred and darkened from the bottom edge up,
-        so nothing sharp shows in the gaps around them. It fades out upwards instead of ending in a line. */}
-    <div aria-hidden className="tab-scrim no-print pointer-events-none fixed inset-x-0 bottom-0 z-[9] lg:hidden" />
     <nav
       aria-label={t('Hlavná navigácia')}
-      // floats above the bottom edge; what scrolls under it shows through blurred, so the icons stay readable
-      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] glass rounded-pill lg:hidden"
-      style={{ bottom: 'var(--tabbar-gap)' }}
+      className="bar no-print fixed inset-x-0 bottom-0 z-10 border-t border-border lg:hidden"
+      style={{ paddingBottom: 'var(--safe-bottom)' }}
     >
-      <ul className="relative flex h-[60px] items-stretch px-1.5">
+      <ul className="relative mx-auto flex h-[60px] max-w-[560px] items-stretch px-1.5">
         {index >= 0 && (
-          // one pill for the open tab, sliding under the icons (they are drawn above it)
+          // one red line for the open tab, gliding along the bar's upper edge
           <li
             aria-hidden
-            className="tab-slide pointer-events-none absolute inset-y-0 left-1.5 flex items-center justify-center"
+            className="tab-slide pointer-events-none absolute -top-px left-1.5 flex h-0.5 justify-center"
             style={{ width: `calc((100% - 0.75rem) / ${shown.length})`, transform: `translateX(${index * 100}%)` }}
           >
             <span
               key={index}
-              className={['tab-glass h-11 w-[60px] rounded-pill', hops > 0 ? 'tab-liquid' : ''].join(' ')}
+              className={['h-full w-10 bg-accent-line', hops > 0 ? 'tab-liquid' : ''].join(' ')}
               style={{ '--stretch': String(1 + Math.min(hops, 3) * 0.18) } as CSSProperties}
             />
           </li>
@@ -62,36 +57,30 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
         {shown.map(({ id, label, Icon }) => {
           const on = id === current
           return (
-            <li key={id} className="relative flex-1">
+            <li key={id} className="relative min-w-0 flex-1">
               <button
                 type="button"
                 aria-current={on ? 'page' : undefined}
                 aria-label={t(label)}
-                title={t(label)}
                 onClick={() => onChange(id)}
                 className={[
-                  'group flex h-full w-full items-center justify-center outline-none transition-colors',
-                  on ? 'text-accent-text' : 'text-muted hover:text-text focus-visible:text-accent-text',
+                  'group flex h-full w-full flex-col items-center justify-center gap-1 rounded-md transition-colors focus-visible:-outline-offset-4',
+                  on ? 'text-text' : 'text-faint hover:text-text',
                 ].join(' ')}
               >
-                {/* icons only: the open tab sits in the sliding pill so it reads without a label */}
-                <span className="relative flex h-11 w-[60px] items-center justify-center">
-                <Icon
-                  className="tab-icon size-[26px] transition-transform group-active:scale-90"
-                  strokeWidth={on ? 2.25 : 1.75}
-                  aria-hidden
-                />
-                {id === 'profile' && waiting > 0 && (
-                  <span className="absolute right-3 top-1.5 size-2.5 rounded-pill bg-danger ring-2 ring-bg" role="img" aria-label={t('Čaká na schválenie: {n}', { n: waiting })} />
-                )}
+                <span className="relative">
+                  <Icon className="size-[22px] transition-transform group-active:scale-90" strokeWidth={on ? 2 : 1.6} aria-hidden />
+                  {id === 'profile' && waiting > 0 && (
+                    <span className="absolute -right-1.5 -top-1 size-2.5 rounded-pill bg-danger ring-2 ring-bg" role="img" aria-label={t('Čaká na schválenie: {n}', { n: waiting })} />
+                  )}
                 </span>
+                <span className={['max-w-full truncate text-[11px] leading-3', on ? 'font-semibold' : 'font-medium'].join(' ')} aria-hidden>{t(label)}</span>
               </button>
             </li>
           )
         })}
       </ul>
     </nav>
-    </>
   )
 }
 
@@ -114,7 +103,7 @@ export function ClientSwitcher({
       aria-haspopup="dialog"
       disabled={locked}
       onClick={onOpen}
-      className="flex min-h-11 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-base font-semibold disabled:opacity-70"
+      className="flex min-h-11 items-center gap-1.5 rounded-md border border-border-input px-4 text-base font-semibold disabled:opacity-70"
     >
       {locked && <Lock className="size-4 text-muted" aria-hidden />}
       <FlipName name={name} />
@@ -162,26 +151,26 @@ export function WorkoutDock({
     <button
       type="button"
       onClick={onOpen}
-      className="relative flex min-h-14 w-full items-center gap-3 overflow-hidden glass rounded-float py-2 pl-4 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="relative flex min-h-14 w-full items-center gap-3 overflow-hidden raised rounded-float py-2 pl-4 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-text"
     >
       <span aria-hidden className={['size-2 shrink-0 rounded-pill bg-accent', resting ? 'animate-pulse' : ''].join(' ')} />
       <span className="min-w-0 flex-1">
         {/* read out with what is on it, so a screen reader hears the exercise and the rest too */}
         <span className="sr-only">{t('Späť do prebiehajúceho tréningu')}: </span>
         <span className="block truncate text-sm font-semibold">{line}</span>
-        {sub && <span className={['block truncate text-xs', resting || restOver ? 'tnum font-semibold text-accent-text' : 'text-muted'].join(' ')}>{sub}</span>}
+        {sub && <span className={['block truncate text-xs', resting || restOver ? 'tnum font-semibold text-text' : 'text-muted'].join(' ')}>{sub}</span>}
       </span>
-      <span className="tnum shrink-0 text-base font-bold text-accent-text">{formatClock((now - startedAt) / 1000)}</span>
+      <span className="tnum shrink-0 text-base font-semibold">{formatClock((now - startedAt) / 1000)}</span>
       <ChevronUp className="size-5 shrink-0 text-muted" aria-hidden />
       {/* how much of the workout is ticked: a thin line along the bottom edge */}
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent transition-transform duration-300 ease-out" style={{ transform: `scaleX(${info.total ? info.done / info.total : 0})` }} />
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent-line transition-transform duration-300 ease-out" style={{ transform: `scaleX(${info.total ? info.done / info.total : 0})` }} />
     </button>
   )
 }
 
 export function EmptyState({ icon, text, action }: { icon: ReactNode; text: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg bg-surface px-4 py-8 text-center">
+    <div className="flex flex-col items-center gap-4 border-y border-border px-4 py-10 text-center">
       <div className="text-muted" aria-hidden>
         {icon}
       </div>
@@ -210,7 +199,7 @@ export function Toast({ message, action, done = false }: { message: string | nul
     >
       {shown && (
         <p
-          className={['glass toast-note flex items-center gap-2.5 rounded-pill py-2 text-sm font-medium text-text', leaving ? 'toast-out' : 'rise-in', shown.done ? 'pl-2' : 'pl-4', action && !leaving ? 'pr-2' : 'pr-4'].join(' ')}
+          className={['raised flex items-center gap-2.5 rounded-md py-2 text-sm font-medium text-text', leaving ? 'toast-out' : 'rise-in', shown.done ? 'pl-2' : 'pl-4', action && !leaving ? 'pr-2' : 'pr-4'].join(' ')}
           onAnimationEnd={(e) => {
             if (leaving && e.target === e.currentTarget) setLast(null)
           }}
@@ -222,7 +211,7 @@ export function Toast({ message, action, done = false }: { message: string | nul
           )}
           <span className="py-0.5">{shown.message}</span>
           {action && !leaving && (
-            <button type="button" onClick={action.onClick} className="pointer-events-auto -my-2 min-h-11 shrink-0 rounded-pill px-3 font-bold uppercase tracking-wide text-accent-text underline-offset-2 active:underline">
+            <button type="button" onClick={action.onClick} className="pointer-events-auto -my-2 min-h-11 shrink-0 rounded-md px-3 font-semibold text-accent-text underline-offset-2 active:underline">
               {action.label}
             </button>
           )}
@@ -452,14 +441,14 @@ export function BottomSheet({
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
-      className="sheet m-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet bg-surface p-4 text-text shadow-pop backdrop:bg-black/50"
+      className="sheet m-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet bg-surface p-4 text-text shadow-pop backdrop:bg-black/60"
       style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}
     >
       <div className="mx-auto max-w-[560px]">
         <div className="sheet-grip -mt-4 mb-1 flex h-8 cursor-grab touch-none items-center justify-center pt-4" aria-hidden>
           <div className="sheet-handle h-1 rounded-pill bg-border" />
         </div>
-        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="mb-3 text-lg font-semibold">
+        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="mb-4 text-lg font-semibold">
           {title}
         </h2>
         {children}

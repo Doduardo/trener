@@ -30,12 +30,12 @@ function colours() {
     probe.style.color = `var(${v})`
     return getComputedStyle(probe).color
   }
-  const c = { bg: read('--bg'), surface: read('--surface'), text: read('--text'), muted: read('--text-muted'), border: read('--border'), accent: read('--accent'), pr: read('--pr') }
+  const c = { bg: read('--bg'), surface: read('--surface'), text: read('--text'), muted: read('--text-muted'), border: read('--border'), accent: read('--accent-line'), pr: read('--pr-text') }
   probe.remove()
   return c
 }
 
-const heading = (px: number) => `700 ${px}px 'Barlow Condensed', 'Arial Narrow', sans-serif`
+const heading = (px: number) => `600 ${px}px 'Cinzel Variable', Cinzel, serif`
 const body = (px: number, weight = 500) => `${weight} ${px}px 'Inter Variable', Inter, system-ui, sans-serif`
 
 /** Text cut with an ellipsis to fit `max` pixels. */
@@ -76,20 +76,22 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
 
   // header: the brand mark, the week
   ctx.fillStyle = c.accent
-  ctx.fillRect(PAD, 92, 56, 8)
-  ctx.font = heading(34)
-  ctx.fillText('FORGE', PAD, 150)
+  ctx.fillRect(PAD, 172, 80, 4)
+  ctx.fillStyle = c.text
+  ctx.font = heading(40)
+  ctx.fillText('ARETE', PAD, 150)
   ctx.fillStyle = c.muted
+  ctx.font = body(26, 600)
   ctx.textAlign = 'right'
   ctx.fillText((t('Týždeň') + ' ' + fmtDayMonth(input.monday) + ' – ' + fmtDayMonth(input.monday + 6)).toUpperCase(), W - PAD, 150)
   ctx.textAlign = 'left'
 
   ctx.fillStyle = c.text
-  ctx.font = heading(96)
-  ctx.fillText(fit(ctx, input.client.toUpperCase(), W - 2 * PAD), PAD, 264)
+  ctx.font = heading(72)
+  ctx.fillText(fit(ctx, input.client, W - 2 * PAD), PAD, 264)
 
   // workouts against the goal
-  ctx.font = heading(200)
+  ctx.font = heading(170)
   ctx.fillStyle = c.text
   const doneText = String(input.done)
   ctx.fillText(doneText, PAD, 470)
@@ -100,8 +102,8 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
   ctx.font = body(34)
   ctx.fillText(input.done >= input.goal ? t('Cieľ týždňa splnený') : t('tréningov zo cieľa'), PAD, 524)
   if (input.streak > 0) {
-    ctx.font = heading(40)
-    ctx.fillStyle = c.accent
+    ctx.font = body(34, 600)
+    ctx.fillStyle = c.muted
     ctx.textAlign = 'right'
     ctx.fillText(input.streak + ' ' + plural(input.streak, 'týždeň', 'týždne', 'týždňov') + ' ' + t('po sebe'), W - PAD, 524)
     ctx.textAlign = 'left'
@@ -120,10 +122,10 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
   if (a.volumeKg > 0) stats.push([t('Objem'), fmtVolume(a.volumeKg, input.unit)])
   stats.forEach(([label, value], i) => {
     const x = PAD + i * 300
-    ctx.font = heading(30)
+    ctx.font = body(26, 600)
     ctx.fillStyle = c.muted
     ctx.fillText(label.toUpperCase(), x, 652)
-    ctx.font = heading(64)
+    ctx.font = heading(54)
     ctx.fillStyle = c.text
     ctx.fillText(value, x, 716)
   })
@@ -132,20 +134,20 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
   const records = input.report.exercises.filter((e) => e.records > 0).slice(0, 3)
   let y = 800
   if (records.length > 0) {
-    ctx.font = heading(30)
+    ctx.font = body(26, 600)
     ctx.fillStyle = c.pr
     ctx.fillText(t('Nové rekordy').toUpperCase(), PAD, y)
     y += 56
     for (const e of records) {
       const value = headline(e, input.unit)
-      ctx.font = heading(44)
+      ctx.font = body(34, 600)
       ctx.fillStyle = c.pr
       ctx.textAlign = 'right'
       ctx.fillText(value, W - PAD, y)
       const vw = ctx.measureText(value).width
       ctx.textAlign = 'left'
       ctx.fillStyle = c.text
-      ctx.fillText(fit(ctx, exName(e.exercise.name).toUpperCase(), W - 2 * PAD - vw - 32), PAD, y)
+      ctx.fillText(fit(ctx, exName(e.exercise.name), W - 2 * PAD - vw - 32), PAD, y)
       y += 58
     }
     y += 24
@@ -153,7 +155,7 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
 
   const rows = Object.entries(input.muscles).sort((p, q) => q[1] - p[1])
   if (rows.length > 0 && y < H - 300) {
-    ctx.font = heading(30)
+    ctx.font = body(26, 600)
     ctx.fillStyle = c.muted
     ctx.fillText(t('Svaly za posledných 7 dní').toUpperCase(), PAD, y)
     const load = partLoad(input.muscles)
@@ -187,7 +189,7 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
 
   ctx.font = body(24)
   ctx.fillStyle = c.muted
-  ctx.fillText(t('Tréningový denník Forge'), PAD, H - 56)
+  ctx.fillText(t('Tréningový denník ARETE'), PAD, H - 56)
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'))
 }

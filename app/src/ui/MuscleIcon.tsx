@@ -19,7 +19,7 @@ export function MuscleIcon({ muscle, name, className = 'size-12' }: { muscle: st
   const back = look.view === 'back'
   return (
     <svg viewBox={box} className={className + ' shrink-0 rounded-md bg-surface-2 p-1'} aria-hidden focusable="false">
-      <BodyShapes back={back} paint={(p) => (look.lit.includes(p) ? 'var(--accent)' : 'var(--border)')} />
+      <BodyShapes back={back} paint={(p) => (look.lit.includes(p) ? 'var(--accent-line)' : 'var(--border)')} />
     </svg>
   )
 }
