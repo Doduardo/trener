@@ -23,7 +23,7 @@ import { AsideBlock, Page } from '../ui/Page'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
-import { SketchPose } from '../ui/ExerciseSketch'
+import { Niche } from '../ui/Niche'
 
 /** The field to mark, and how many times finishing the set has failed (each failure shakes the field once). */
 type Invalid = Record<string, { field: 'weight' | 'reps' | 'time'; n: number }>
@@ -470,7 +470,7 @@ export function WorkoutScreen() {
 
       {exercises.length === 0 ? (
         <EmptyState
-          icon={<SketchPose pose="stand" />}
+          icon={<Niche figure="david" />}
           text={t('Tréning je prázdny. Pridaj prvý cvik.')}
           action={
             <Link to="/exercises" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-4 font-semibold text-on-accent">

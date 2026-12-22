@@ -124,7 +124,7 @@ const part: Part = {
     'Čo zahrnúť': 'What to include',
     'Vyber aspoň jednu časť.': 'Pick at least one part.',
     'Tlačiť alebo uložiť ako PDF': 'Print or save as PDF',
-    'V okne tlače zvoľ „Uložiť ako PDF“ a súbor pošli klientovi. Meno trénera na výkaze nastavíš v Profile.': 'In the print window choose “Save as PDF” and send the file to the client. You set the coach name on the report in Profile.',
+    'V okne tlače zvoľ „Uložiť ako PDF“ a súbor pošli klientovi. Meno trénera na výkaze nastavíš v Nastaveniach.': 'In the print window choose “Save as PDF” and send the file to the client. You set the coach name on the report in Settings.',
     'Pripravujem výkaz…': 'Preparing the report…',
     // Clients
     Pridať: 'Add',

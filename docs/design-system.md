@@ -31,6 +31,7 @@ Cinzel for the logo, screen titles, section titles (`.meta.slash`) and workout n
 - **Phone:** one column, tab bar at the bottom, secondary actions in a bottom sheet. Touch targets are at least 44 px.
 - **From 1024 px:** side column (232 px), tables for History and Clients, sheets become dialogs in the middle.
 - **From 1280 px:** `ui/Page` shows a context panel. Its content belongs to that screen only; a screen with nothing to add (Overview, Profile) has none. Never repeat one summary on every page.
+- **Overview and Profile:** the overview is the day and the clients; your own week, latest workouts, calendar and numbers are on the profile (without clients the overview shows the week too). Everything one sets is behind the gear on the profile.
 - One column of text or fields stays within 760 px; tables, grids and the overview use the room up to 1600 px.
 - `scrollbar-gutter: stable` keeps the page from jumping when the scrollbar comes and goes.
 
@@ -41,6 +42,8 @@ Cinzel for the logo, screen titles, section titles (`.meta.slash`) and workout n
 - **Active workout:** set rows 60 px, weight and reps 24 px, rest timer 34 px. Finishing is possible at the top and after the last set. No sculptures here.
 - **Sculptures:** `SculpturePanel` and `SculptureCrop` pick the figure from the workout's name or its muscles (`src/lib/sculpture.ts`). All are cut out and graded to one light from the upper right; they stand on `.obsidian`, dark in both themes. Replace a file in `app/src/assets/sculptures/` to swap one.
 - **Exercises as statues:** listed in `STATUES` (`src/data/exerciseImages.ts`), so far the barbell squat and the bench press. Files are `public/exercises/statue-<id>-0`, `-1` (600 × 800, same statue, camera and base) and `-thumb` (square). Have a coach check the technique before adding one.
+- **Lines** separate the rows of a list or a group of figures. A sentence such as “nothing planned” stands without them, and icon buttons beside a section title have no frame.
+- **Empty screens:** `ui/Niche` puts one marble statue in a dark arch (`niche-*.webp`, 400 px high, kept offline).
 - **Drawn statues:** the moving athlete (`src/ui/sketch`), the muscle map (`src/ui/muscleMap.ts`) and the small pictures share `--marble*`, `--bronze` and `--niche`, the same in both themes. Untrained muscles are marble, trained ones turn terracotta. Exercises stand in the dark niche (`bg-niche`), like the statue photos.
 - **Icons:** the main sections use our own set in `src/ui/icons.tsx` (temple, dumbbell, scroll, busts); tools stay Lucide. `.lucide` gives both straight ends and sharp corners.
 - **Logo:** `app/brand/` has the sigma mark and the wordmark (its E is a Greek sigma, SOKRATΣS; plain text stays SOKRATES) as SVG for dark and light grounds and in one colour, drawn from the Cinzel outlines (SIL Open Font License). App icons come from `app/public/icon.svg` with `npx pwa-assets-generator`.

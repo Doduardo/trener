@@ -1,17 +1,15 @@
-import { CalendarPlus, RotateCcw } from 'lucide-react'
+import { CalendarPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listClients } from '../data/clients'
-import { useActiveWorkout, useCoachOverview, useLatestWorkouts, useMyWeek, useStartFor, useToday, useUnit, useUpcoming, useWorkoutNumbers } from '../hooks'
+import { useActiveWorkout, useCoachOverview, useMyWeek, useStartFor, useToday, useUnit, useUpcoming } from '../hooks'
 import { t } from '../i18n'
-import { clientName } from '../i18n/clientName'
 import { useDay } from '../lib/day'
-import { fmtDate, fmtDuration, fmtMoney, fmtNo, fmtTime, fmtVolume, plural } from '../lib/format'
-import { useKeptQuery } from '../lib/kept'
+import { fmtMoney } from '../lib/format'
 import { useIsCoach } from '../lib/role'
 import { dayLabel } from '../lib/when'
 import { Button } from '../ui/Button'
 import { Toast } from '../ui/Chrome'
+import { LatestWorkouts } from '../ui/LatestWorkouts'
 import { Logo } from '../ui/Logo'
 import { NextWorkout } from '../ui/NextWorkout'
 import { Page } from '../ui/Page'
@@ -22,9 +20,9 @@ import type { ScheduledEdit } from '../ui/ScheduleSheet'
 import { WeekCard } from '../ui/WeekCard'
 
 /**
- * S01: the first look of the day, in four parts that stand apart: what is planned (with the next workout as the main
- * action), what clients need (a coach only), your own week, and the latest workouts. A phone stacks them in this
- * order; a wide window puts them side by side.
+ * S01: the first look of the day, in parts that stand apart: what is planned (with the next workout as the main
+ * action), what clients need, and their latest workouts. Your own week and workouts live on the profile; only without
+ * clients are they here too. A phone stacks the parts in this order; a wide window puts them side by side.
  */
 export function Home() {
   const coach = useIsCoach()
@@ -34,18 +32,16 @@ export function Home() {
   const upcoming = useUpcoming()
   const overview = useCoachOverview()
   const today = useToday()
-  const latest = useLatestWorkouts(3)
-  const names = useKeptQuery('client-names-all', async () => new Map((await listClients(true)).map((c) => [c.id, clientName(c)])), [])
-  const numbers = useWorkoutNumbers()
   const week = useMyWeek()
   const [scheduling, setScheduling] = useState<{ editing?: ScheduledEdit } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const todayDay = useDay()
-  const newest = latest?.[0]
   // the workout to do next stands on its own above the lists: today's first one still ahead
   const next = today?.find((x) => !x.session.done)
   const restOfToday = today?.filter((x) => x !== next) ?? []
   const clients = coach && overview && overview.activeClients > 0 ? overview : null
+  // known whether there are clients: until then nothing of the right column, so it does not swap
+  const ready = !coach || overview !== undefined
 
   return (
     <Page className="pt-4">
@@ -96,7 +92,7 @@ export function Home() {
                   ))}
                 </ul>
               ) : (
-                <p className="border-y border-border py-3 text-sm text-muted">{next ? t('Okrem ďalšieho tréningu dnes nič.') : t('Dnes nie je nič naplánované.')}</p>
+                <p className="py-2 text-sm text-muted">{next ? t('Okrem ďalšieho tréningu dnes nič.') : t('Dnes nie je nič naplánované.')}</p>
               )}
 
               {upcoming && upcoming.length > 0 && (
@@ -143,7 +139,7 @@ export function Home() {
             </dl>
             <h3 className="meta mb-2 mt-6">{t('Dať pozor')}</h3>
             {clients.attention.length === 0 ? (
-              <p className="border-y border-border py-3 text-sm text-muted">{t('Kredity aj termíny sú v poriadku.')}</p>
+              <p className="py-2 text-sm text-muted">{t('Kredity aj termíny sú v poriadku.')}</p>
             ) : (
               <ul className="ledger">
                 {clients.attention.slice(0, 5).map(({ client, reasons }) => (
@@ -161,42 +157,9 @@ export function Home() {
         )}
 
         <div className={['flex min-w-0 flex-col gap-10 lg:col-start-2 lg:row-start-1', clients ? 'lg:row-span-2 2xl:col-start-3 2xl:row-span-1' : ''].join(' ')}>
-          {week && <WeekCard week={week.week} title={coach ? t('Môj týždeň') : t('Tento týždeň')} client={week.client} unit={unit} />}
+          {ready && !clients && week && <WeekCard week={week.week} title={t('Tento týždeň')} client={week.client} unit={unit} />}
 
-          {latest && latest.length > 0 && (
-            <section aria-labelledby="latest-title">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <h2 id="latest-title" className="meta slash">{t('Posledné tréningy')}</h2>
-                <Link to="/history" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-text">{t('Celá história')}</Link>
-              </div>
-              <ul className="ledger">
-                {latest.map((it) => {
-                  const w = it.workout
-                  const mine = coach ? names?.get(w.client_id) : undefined
-                  return (
-                    <li key={w.id} className="flex items-center gap-2">
-                      <Link to={'/history/' + w.id} className="row-link min-w-0 flex-1 py-3">
-                        <p className="nums flex items-baseline gap-2 truncate text-sm">{numbers.get(w.id) != null && <span className="meta tnum">{fmtNo(numbers.get(w.id)!)}</span>}{mine && <span className="truncate font-semibold">{mine}</span>}</p>
-                        <p className="item-title truncate">{w.title || t('Tréning')}</p>
-                        <p className="nums text-sm text-muted">
-                          {fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
-                        </p>
-                        <p className="nums text-sm text-muted">
-                          {it.exercises.length} {plural(it.exercises.length, 'cvik', 'cviky', 'cvikov')} · {it.setCount} {plural(it.setCount, 'séria', 'série', 'sérií')}
-                          {it.volumeKg > 0 && ' · ' + fmtVolume(it.volumeKg, unit)}
-                        </p>
-                      </Link>
-                      {it === newest && it.exercises.length > 0 && !active && (
-                        <Button variant="secondary" size="icon" aria-label={t('Zopakovať tento tréning')} title={t('Zopakovať tento tréning')} disabled={starter.busy} onClick={() => void starter.repeat(w.client_id, w.id)}>
-                          <RotateCcw className="size-5" aria-hidden />
-                        </Button>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          )}
+          {ready && <LatestWorkouts whose={clients ? 'clients' : 'all'} />}
         </div>
       </div>
 

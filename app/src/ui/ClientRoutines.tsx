@@ -9,6 +9,9 @@ import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { useIsCoach } from '../lib/role'
 import { workoutTheme } from '../lib/sculpture'
+import { Button } from './Button'
+import { EmptyState } from './Chrome'
+import { Niche } from './Niche'
 import { SculptureCrop } from './Sculpture'
 
 function preview(s: RoutineSummary): string {
@@ -21,7 +24,7 @@ function preview(s: RoutineSummary): string {
  * The routines of every client in one list, or of the one chosen. With everyone, each shows whose it is. Tapping one opens
  * it to look through and start; nothing starts from the list itself.
  */
-export function ClientRoutines({ clientId }: { clientId: string | null }) {
+export function ClientRoutines({ clientId, onNew }: { clientId: string | null; onNew: () => void }) {
   const coach = useIsCoach() // someone who trains alone has only their own
   const items = useKeptQuery('client-routines:' + clientId + ':' + coach, async () => {
     const clients = (await listClients()).filter((c) => (coach || c.is_self) && (clientId == null || c.id === clientId))
@@ -33,9 +36,11 @@ export function ClientRoutines({ clientId }: { clientId: string | null }) {
   if (items === undefined) return null
   if (items.length === 0)
     return (
-      <p className="border-y border-border py-4 text-muted">
-        {clientId == null ? t('Zatiaľ žiadna rutina. Vytvor ju tlačidlom Nová rutina, alebo importuj tréningy v Profile.') : t('Tento klient zatiaľ nemá žiadnu rutinu.')}
-      </p>
+      <EmptyState
+        icon={<Niche figure="atlas" />}
+        text={clientId == null ? t('Zatiaľ nemáš žiadnu rutinu. Rutina je hotový plán cvikov a sérií, ktorý spustíš jedným ťuknutím.') : t('Tento klient zatiaľ nemá žiadnu rutinu.')}
+        action={<Button variant="secondary" onClick={onNew}>{t('Vytvoriť rutinu')}</Button>}
+      />
     )
 
   return (

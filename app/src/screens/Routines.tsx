@@ -15,7 +15,7 @@ import { Field } from '../ui/Inputs'
 import { useIsCoach } from '../lib/role'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
-import { SketchPose } from '../ui/ExerciseSketch'
+import { Niche } from '../ui/Niche'
 
 type Sheet =
   | { kind: 'routine'; id: string }
@@ -207,7 +207,7 @@ export function Routines() {
         <p className="text-muted">{t('Načítavam…')}</p>
       ) : data.routines.length === 0 && data.folders.length === 0 ? (
         <EmptyState
-          icon={<SketchPose pose="crouch" />}
+          icon={<Niche figure="atlas" />}
           text={t('Zatiaľ nemáš žiadnu rutinu. Rutina je hotový plán cvikov a sérií, ktorý spustíš jedným ťuknutím.')}
           action={<Button onClick={() => navigate('/routines/new')}>{t('Vytvoriť rutinu')}</Button>}
         />
@@ -230,7 +230,7 @@ export function Routines() {
                     <MoreHorizontal className="size-5" aria-hidden />
                   </button>
                 </div>
-                {items.length === 0 ? <p className="border-y border-border py-3 text-sm text-muted">{t('Priečinok je prázdny. Rutinu do neho presunieš v jej úprave.')}</p> : list(items)}
+                {items.length === 0 ? <p className="py-2 text-sm text-muted">{t('Priečinok je prázdny. Rutinu do neho presunieš v jej úprave.')}</p> : list(items)}
               </section>
             )
           })}

@@ -133,7 +133,6 @@ const part: Part = {
     'Súkromné poznámky': 'Private notes',
     'Vidíš ich len ty.': 'Only you can see them.',
     'Pre koho trénuješ?': 'Who is training?',
-    'Zatiaľ žiadna rutina. Vytvor ju tlačidlom Nová rutina, alebo importuj tréningy v Profile.': 'No routines yet. Create one with the New routine button, or import workouts in Profile.',
     'Tento klient zatiaľ nemá žiadnu rutinu.': 'This client has no routine yet.',
     'Všetky rutiny': 'All routines',
     'Cena tréningu nie je nastavená': 'Workout price is not set',

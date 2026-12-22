@@ -261,7 +261,7 @@ export function ClientReport() {
           )}
           <Button size="lg" disabled={!report || report.empty || nothingChosen || customInvalid} onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden />{' '}{t('Tlačiť alebo uložiť ako PDF')}</Button>
-          <p className="text-sm text-muted">{t('V okne tlače zvoľ „Uložiť ako PDF“ a súbor pošli klientovi. Meno trénera na výkaze nastavíš v Profile.')}</p>
+          <p className="text-sm text-muted">{t('V okne tlače zvoľ „Uložiť ako PDF“ a súbor pošli klientovi. Meno trénera na výkaze nastavíš v Nastaveniach.')}</p>
         </div>
       </div>
 

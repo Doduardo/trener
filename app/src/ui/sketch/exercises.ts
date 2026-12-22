@@ -198,12 +198,3 @@ const BY_NAME: Record<string, Sketch> = {
 export function exerciseSketch(name: string | undefined): Sketch | null {
   return (name && BY_NAME[name]) || null
 }
-
-/** Still poses for empty screens: which drawn exercise, which of its key frames, and a box around the figure. */
-export const POSES = {
-  stand: { sketch: burpees, frame: 0, view: '-34 -196 80 202' },
-  jump: { sketch: burpees, frame: 6, view: '-40 -232 86 246' },
-  crouch: { sketch: burpees, frame: 1, view: '-38 -120 108 126' },
-  hang: { sketch: deadHang, frame: 1, view: '-44 -224 88 236' },
-} as const
-export type PoseName = keyof typeof POSES

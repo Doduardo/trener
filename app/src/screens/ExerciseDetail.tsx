@@ -17,7 +17,8 @@ import { EmptyState } from '../ui/Chrome'
 import { CountUp } from '../ui/CountUp'
 import { LineChart } from '../ui/Charts'
 import { ExercisePictures } from '../ui/ExercisePictures'
-import { ExerciseSketch, SketchPose } from '../ui/ExerciseSketch'
+import { ExerciseSketch } from '../ui/ExerciseSketch'
+import { Niche } from '../ui/Niche'
 import { MuscleIcon } from '../ui/MuscleIcon'
 import { exerciseSketch } from '../ui/sketch/exercises'
 import { Tabs, TabPanel } from '../ui/Tabs'
@@ -140,7 +141,7 @@ export function ExerciseDetail() {
             </div>
           )}
           {sessions.length === 0 ? (
-            <EmptyState icon={<SketchPose pose="stand" />} text={t('S týmto cvikom ešte nie je žiadny dokončený tréning. Rekordy a graf sa ukážu po prvom.')} />
+            <EmptyState icon={<Niche figure="laocoon" />} text={t('S týmto cvikom ešte nie je žiadny dokončený tréning. Rekordy a graf sa ukážu po prvom.')} />
           ) : (
             <>
               <h2 className="meta slash mb-2">{t('Rekordy')}</h2>
@@ -171,7 +172,7 @@ export function ExerciseDetail() {
       {tab === 'history' && (
         <TabPanel id="history">
           {sessions.length === 0 ? (
-            <EmptyState icon={<SketchPose pose="crouch" />} text={t('S týmto cvikom ešte nie je žiadny dokončený tréning.')} />
+            <EmptyState icon={<Niche figure="discobolus" />} text={t('S týmto cvikom ešte nie je žiadny dokončený tréning.')} />
           ) : (
             <ol className="flex flex-col gap-3">
               {[...sessions].reverse().map((s) => (

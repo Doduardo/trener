@@ -8,29 +8,51 @@ const CSV = [
   '"Plán A","Dec 9, 2026, 4:10 PM","Dec 9, 2026, 5:07 PM","","Hollow Hold",,"",0,"normal",,,,45,',
 ].join('\n')
 
-test('Profile is a short list, and each row opens its own screen with a way back', async ({ page }) => {
+test('Profile is about you; settings and what belongs to them open from the gear, each with a way back', async ({ page }) => {
   await page.goto('/#/profile')
   await expect(page.getByRole('heading', { name: 'Profil', level: 1 })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Záloha a export/ })).toContainText('Zatiaľ nezálohované')
+  await expect(page.getByRole('region', { name: 'Tento týždeň' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Môj tréning' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Záloha a export|Import/ })).toHaveCount(0)
   await expectAccessible(page)
 
-  await page.getByRole('link', { name: /Nastavenia/ }).click()
+  await page.getByRole('link', { name: 'Nastavenia' }).click()
   await expect(page.getByRole('heading', { name: 'Nastavenia', level: 1 })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Záloha a export/ })).toContainText('Zatiaľ nezálohované')
   await expect(page.getByRole('radio', { name: 'Kilogramy (kg)' })).toBeChecked()
   await page.getByRole('radio', { name: 'Libry (lb)' }).click()
   await expectAccessible(page)
   await page.getByRole('link', { name: 'Profil' }).click()
-  await expect(page.getByRole('link', { name: /Nastavenia/ })).toContainText('lb')
+  await expect(page.getByRole('region', { name: 'Tento týždeň' }).getByText('lb')).toBeVisible()
 
+  await page.getByRole('link', { name: 'Nastavenia' }).click()
   await page.getByRole('link', { name: /Záloha a export/ }).click()
   await expect(page.getByRole('heading', { name: 'Záloha a export', level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Pripraviť zálohu' })).toBeVisible()
   await expectAccessible(page)
-
-  await page.goto('/#/profile')
+  await page.getByRole('link', { name: 'Nastavenia' }).click()
   await page.getByRole('link', { name: /Import/ }).click()
   await expect(page.getByRole('heading', { name: 'Import', level: 1 })).toBeVisible()
   await expect(page.getByLabel('Vybrať súbor CSV s tréningami')).toBeAttached()
+})
+
+test('with clients the overview is about them, and your own week and workouts are on the profile', async ({ page }) => {
+  await page.goto('/#/')
+  // without clients the overview still shows your week
+  await expect(page.getByRole('region', { name: 'Tento týždeň' })).toBeVisible()
+  await page.goto('/#/profile/import')
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Ala Prvá.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await expect(page.getByText(/Hotovo/)).toBeVisible()
+
+  await page.goto('/#/')
+  await expect(page.getByRole('region', { name: 'Posledné tréningy' }).getByText('Ala Prvá').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Tento týždeň' })).toHaveCount(0)
+  await page.goto('/#/profile')
+  await expect(page.getByRole('region', { name: 'Tento týždeň' })).toBeVisible()
+  // a client's workout is not mine
+  await expect(page.getByText('Ala Prvá')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Posledné tréningy' })).toHaveCount(0)
 })
 
 test('Clients can be searched without diacritics, and each row has its own schedule button', async ({ page }) => {

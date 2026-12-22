@@ -1,4 +1,4 @@
-import { ChevronLeft, Moon, Smartphone, Sun } from 'lucide-react'
+import { ChevronLeft, ChevronRight, HardDriveDownload, Moon, Smartphone, Sun, Upload, UserCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -24,7 +24,11 @@ import type { Role } from '../lib/role'
 import type { Theme } from '../lib/theme'
 import { decideAccount, refreshApproval, setRequireApproval, useApproval } from '../sync/approval'
 import type { AccountRow } from '../sync/approval'
-import { fmtAgo } from '../lib/format'
+import { fmtAgo, plural } from '../lib/format'
+import { useKeptQuery } from '../lib/kept'
+import { getBackupStatus } from '../data/backup'
+import { useSync } from '../sync/SyncProvider'
+import { AccountActions, AccountSection } from '../ui/Account'
 
 function RestField({ seconds, onSaved }: { seconds: number; onSaved: () => void }) {
   const [text, setText] = useState<string | null>(null)
@@ -60,7 +64,7 @@ function GoalField({ onSaved }: { onSaved: () => void }) {
         onChange={(e) => void setSetting('weekly_goal', e.target.value).then(onSaved)}
         options={Array.from({ length: MAX_WEEKLY_GOAL }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
       />
-      <p className="mt-1 text-sm text-muted">{t('Na prehľade sa ukáže, koľko tréningov je tento týždeň hotových a koľko týždňov po sebe bol cieľ splnený.')}</p>
+      <p className="mt-1 text-sm text-muted">{t('V profile sa ukáže, koľko tréningov je tento týždeň hotových a koľko týždňov po sebe bol cieľ splnený.')}</p>
     </div>
   )
 }
@@ -103,12 +107,16 @@ function GymField({ setting, label, helper, autoComplete, onSaved }: { setting: 
   )
 }
 
-function SubPage({ title, children }: { title: string; children: ReactNode }) {
+/** `up` is where the page belongs: settings to the profile, everything else to settings. */
+function SubPage({ title, up = 'settings', actions, children }: { title: string; up?: 'profile' | 'settings'; actions?: ReactNode; children: ReactNode }) {
   return (
     <main className="pt-2">
-      <Link to="/profile" className="inline-flex min-h-11 items-center gap-1 text-accent-text">
-        <ChevronLeft className="size-4" aria-hidden />{' '}{t('Profil')}</Link>
-      <h1 className="mb-4 page-title">{title}</h1>
+      <Link to={up === 'profile' ? '/profile' : '/profile/settings'} className="inline-flex min-h-11 items-center gap-1 text-accent-text">
+        <ChevronLeft className="size-4" aria-hidden />{' '}{up === 'profile' ? t('Profil') : t('Nastavenia')}</Link>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="page-title">{title}</h1>
+        {actions}
+      </div>
       {children}
     </main>
   )
@@ -162,7 +170,53 @@ function RestPushField() {
   )
 }
 
-/** Units, the default rest and the name on reports. */
+function Row({ to, icon, title, hint, warn }: { to: string; icon: ReactNode; title: string; hint: string; warn?: boolean }) {
+  return (
+    <li>
+      <Link to={to} className="flex min-h-16 items-center gap-4 row-link py-3">
+        <span className="flex size-6 shrink-0 items-center justify-center text-accent-text" aria-hidden>
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">{title}</span>
+          <span className={['block truncate text-sm', warn ? 'font-medium text-warning' : 'text-muted'].join(' ')}>{hint}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+      </Link>
+    </li>
+  )
+}
+
+/** What has a screen of its own: backup, who may sign up, import. */
+function MorePages() {
+  const backup = useKeptQuery('backup-status', () => getBackupStatus(), [])
+  const synced = useSync() != null
+  const coach = useIsCoach()
+  const ap = useApproval()
+  return (
+    <ul className="mb-8 ledger">
+      <Row
+        to="/profile/backup"
+        icon={<HardDriveDownload className="size-5" />}
+        title={t('Záloha a export')}
+        hint={backup == null ? ' ' : backup.lastBackupAt == null ? t('Zatiaľ nezálohované') : t('Naposledy {when}', { when: fmtAgo(backup.lastBackupAt) })}
+        warn={!synced && backup != null && backup.lastBackupAt == null}
+      />
+      {ap.admin && (
+        <Row
+          to="/profile/approval"
+          icon={<UserCheck className="size-5" />}
+          title={t('Schvaľovanie registrácií')}
+          hint={ap.pending > 0 ? ap.pending + ' ' + plural(ap.pending, 'čaká na schválenie', 'čakajú na schválenie', 'čaká na schválenie') : ap.requireApproval ? t('Nikto nečaká') : t('Schvaľovanie je vypnuté')}
+          warn={ap.pending > 0}
+        />
+      )}
+      <Row to="/profile/import" icon={<Upload className="size-5" />} title={t('Import')} hint={coach ? t('Tréningy z CSV, viac klientov naraz') : t('Tréningy z CSV')} />
+    </ul>
+  )
+}
+
+/** The account, the pages that belong under settings, and every setting: look, units, the default rest, the name on reports. */
 export function ProfileSettings() {
   const unit = useUnit()
   const rest = useRestSeconds()
@@ -179,8 +233,10 @@ export function ProfileSettings() {
     return () => clearTimeout(id)
   }, [savedAt])
   return (
-    <SubPage title={t('Nastavenia')}>
-      <p className="-mt-2 mb-4 text-sm text-muted">{t('Zmeny sa ukladajú hneď, tlačidlo Uložiť netreba.')}</p>
+    <SubPage title={t('Nastavenia')} up="profile" actions={<AccountActions />}>
+      <AccountSection />
+      <MorePages />
+      <p className="mb-4 text-sm text-muted">{t('Zmeny sa ukladajú hneď, tlačidlo Uložiť netreba.')}</p>
       <section className="mb-6" aria-labelledby="theme-title">
         <h2 id="theme-title" className="meta slash mb-2">{t('Vzhľad')}</h2>
         <div className="border-t border-border pt-4">
@@ -331,7 +387,7 @@ export function ProfileApproval() {
   if (ap.admin === false) {
     return (
       <SubPage title={t('Schvaľovanie registrácií')}>
-        <p className="border-y border-border py-4 text-muted">{t('Túto stránku vidí len hlavný administrátor.')}</p>
+        <p className="py-2 text-muted">{t('Túto stránku vidí len hlavný administrátor.')}</p>
       </SubPage>
     )
   }
@@ -376,7 +432,7 @@ export function ProfileApproval() {
 
       <h2 className="meta slash mb-2">{t('Čakajú na schválenie')} ({pending.length})</h2>
       {pending.length === 0 ? (
-        <p className="mb-6 border-y border-border py-4 text-muted">{ap.admin == null ? t('Načítavam…') : t('Nikto nečaká.')}</p>
+        <p className="mb-6 py-2 text-muted">{ap.admin == null ? t('Načítavam…') : t('Nikto nečaká.')}</p>
       ) : (
         <ul className="mb-6 ledger flex flex-col">
           {pending.map((a) => (

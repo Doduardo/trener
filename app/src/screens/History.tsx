@@ -21,7 +21,7 @@ import { fmtDuration, fmtVolume } from '../lib/format'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { clientName } from '../i18n/clientName'
-import { SketchPose } from '../ui/ExerciseSketch'
+import { Niche } from '../ui/Niche'
 
 const PAGE = 50
 /** Searching and the calendar look at far more than one page. */
@@ -181,14 +181,14 @@ export function History() {
           ))}
         </div>
       ) : items.length === 0 && (needle !== '' || view === 'calendar') ? (
-        <p className="border-y border-border py-4 text-muted">
+        <p className="py-2 text-muted">
           {needle !== '' ? t('Nič sa nezhoduje s „{query}".', { query }) : picked != null ? t('V tento deň nebol žiadny tréning.') : t('V tomto mesiaci nebol žiadny tréning.')}
         </p>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={<SketchPose pose="jump" />}
+          icon={<Niche figure="discobolus" />}
           text={
-            filter === ALL
+            filter === ALL || clients?.find((c) => c.id === filter)?.is_self
               ? t('Zatiaľ tu nie je žiadny tréning. Prvý sa zobrazí po uložení.')
               : (names?.get(filter) ?? t('Tento klient')) + t(' zatiaľ nemá žiadny tréning.')
           }

@@ -51,7 +51,7 @@ function WeekFigure({ label, children }: { label: string; children: ReactNode })
 export function WeekCard({ week, title, client, unit, muscles = true }: { /** Off where the page shows a muscle map of its own. */ muscles?: boolean; week: WeekSummary; title: string; client: Client; unit: Unit }) {
   const met = week.done >= week.goal
   // The week fills in when it is first shown in this run of the app, and again after a new workout; coming back to
-  // Prehľad otherwise shows it as it is.
+  // the page otherwise shows it as it is.
   const key = client.id + ':' + week.done + ':' + Object.values(week.muscles).join(',')
   const [animate] = useState(() => shownWeek !== key)
   useEffect(() => {

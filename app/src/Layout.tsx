@@ -33,7 +33,7 @@ function moveOf(from: string, to: string, pop: boolean): PageMove {
   const b = TAB_ORDER.indexOf(moveTab(to))
   if (a !== b) return b > a ? 'tab-right' : 'tab-left'
   // in the same tab: back up (the back button, or the tab's own button from deeper in it), or deeper
-  const out = pop || TAB_ROOTS.has(to)
+  const out = pop || TAB_ROOTS.has(to) || (to === '/profile/settings' && from.startsWith('/profile/'))
   if (narrow()) return out ? 'uncover' : 'cover'
   return out ? 'back' : 'push'
 }

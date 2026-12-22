@@ -232,13 +232,13 @@ export async function listWorkouts(clientId: string, limit = 50): Promise<Histor
   return items
 }
 
-/** Finished workouts of every client, newest first. For the coach's overall history. */
-export function listAllWorkouts(limit = 50): Promise<HistoryItem[]> {
+/** Finished workouts of every client, newest first, or of all but one. For the coach's overall history. */
+export function listAllWorkouts(limit = 50, except?: string): Promise<HistoryItem[]> {
   return db.transaction('r', [db.workouts, db.workout_exercises, db.workout_sets, db.exercises], async () => {
     const workouts = await db.workouts
       .orderBy('started_at')
       .reverse()
-      .filter((w) => w.status === 'done')
+      .filter((w) => w.status === 'done' && w.client_id !== except)
       .limit(limit)
       .toArray()
     const items: HistoryItem[] = []

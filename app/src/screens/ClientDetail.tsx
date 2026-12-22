@@ -338,7 +338,7 @@ export function ClientDetail() {
                   <span className="item-title min-w-0 break-words">{next.routine_name}</span>
                 </Link>
               ) : (
-                <p className="border-y border-border py-4 text-muted">{t('Nič naplánované.')}</p>
+                <p className="py-2 text-muted">{t('Nič naplánované.')}</p>
               )}
             </section>
           )}
@@ -412,7 +412,7 @@ export function ClientDetail() {
             {recent === undefined ? (
               <div className="h-28 animate-pulse rounded-lg bg-surface-2" role="status" aria-busy="true" aria-label={t('Načítavam tréningy')} />
             ) : recent.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
+              <p className="py-2 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {recent.slice(0, 3).map((it) => (
@@ -438,7 +438,7 @@ export function ClientDetail() {
               )}
             </div>
             {scheduled && scheduled.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ nič naplánované. Vyber rutinu a deň, a tréning sa objaví na obrazovke Tréning v ten deň.')}</p>
+              <p className="py-2 text-muted">{t('Zatiaľ nič naplánované. Vyber rutinu a deň, a tréning sa objaví na obrazovke Tréning v ten deň.')}</p>
             ) : (
               <ul className="ledger flex flex-col">
                 {scheduled?.map((x) => (
@@ -463,7 +463,7 @@ export function ClientDetail() {
           <section aria-labelledby="routines-title">
             <h2 id="routines-title" className="meta slash mb-2">{t('Rutiny')}</h2>
             {routines && routines.routines.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadna rutina. Vzniknú pri importe tréningov alebo v záložke Rutiny.')}</p>
+              <p className="py-2 text-muted">{t('Zatiaľ žiadna rutina. Vzniknú pri importe tréningov alebo v záložke Rutiny.')}</p>
             ) : (
               <ul className="ledger flex flex-col">
                 {routines?.routines.map((r) => (
@@ -498,7 +498,7 @@ export function ClientDetail() {
               </p>
             )}
             {programs && programs.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.')}</p>
+              <p className="py-2 text-muted">{t('Zatiaľ žiadny plán. Rozpíš viac týždňov tréningov z rutín tohto klienta.')}</p>
             ) : (
               <ul className="ledger flex flex-col">
                 {programs?.map((p) => (
@@ -525,7 +525,7 @@ export function ClientDetail() {
           {recent === undefined ? (
             <div className="h-28 animate-pulse rounded-lg bg-surface-2" role="status" aria-busy="true" aria-label={t('Načítavam históriu')} />
           ) : recent.length === 0 ? (
-            <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
+            <p className="py-2 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
           ) : (
             <>
               <WorkoutList items={recent} unit={unit} headingLevel={2} />
@@ -545,7 +545,7 @@ export function ClientDetail() {
           <section className="mt-6" aria-labelledby="ledger-title">
             <h2 id="ledger-title" className="meta slash mb-2">{t('Platby a tréningy')}</h2>
             {ledger && ledger.length === 0 ? (
-              <p className="border-y border-border py-4 text-muted">{t('Zatiaľ žiadna platba ani odpočítaný tréning.')}</p>
+              <p className="py-2 text-muted">{t('Zatiaľ žiadna platba ani odpočítaný tréning.')}</p>
             ) : (
               <ul className="ledger flex flex-col">{ledger?.map((e) => <LedgerRow key={e.kind + e.id} entry={e} onDelete={setToDelete} />)}</ul>
             )}

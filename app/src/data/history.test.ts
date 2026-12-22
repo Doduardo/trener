@@ -23,6 +23,10 @@ describe('history across clients', () => {
     const all = await listAllWorkouts()
     expect(all.map((i) => i.workout.title)).toEqual(['B2', 'A2', 'B1', 'A1'])
     expect(await listAllWorkouts(2)).toHaveLength(2)
+    const first = all[0].workout.client_id
+    const others = await listAllWorkouts(50, first)
+    expect(others).toHaveLength(all.filter((x) => x.workout.client_id !== first).length)
+    expect(others.some((x) => x.workout.client_id === first)).toBe(false)
     expect((await listWorkouts(a.clientId)).map((i) => i.workout.title)).toEqual(['A2', 'A1'])
     expect((await listWorkouts(b.clientId)).map((i) => i.workout.title)).toEqual(['B2', 'B1'])
   })

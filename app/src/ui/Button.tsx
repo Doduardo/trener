@@ -53,13 +53,13 @@ export function Button({
   )
 }
 
-/** A link that looks exactly like a secondary icon button, for the icon actions in a screen's header. */
-export function IconLink({ to, label, children }: { to: string; label: string; children: ReactNode }) {
+/** A link that looks exactly like a secondary icon button, for the icon actions in a screen's header; `plain` has no frame, beside a section title. */
+export function IconLink({ to, label, plain = false, children }: { to: string; label: string; plain?: boolean; children: ReactNode }) {
   return (
     <Link
       to={to}
       aria-label={label}
-      className={['inline-flex items-center justify-center gap-2 rounded-md font-semibold transition duration-150 active:scale-[0.97] active:brightness-95', variants.secondary, sizes.icon].join(' ')}
+      className={['inline-flex items-center justify-center gap-2 rounded-md font-semibold transition duration-150 active:scale-[0.97] active:brightness-95', plain ? variants.ghost : variants.secondary, sizes.icon].join(' ')}
     >
       {children}
     </Link>

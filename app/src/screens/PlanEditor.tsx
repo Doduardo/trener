@@ -194,7 +194,7 @@ export function PlanEditor() {
 
       <h2 className="mb-2 mt-6 meta slash">{t('Týždne')}</h2>
       {routines.length === 0 && (
-        <p className="mb-3 border-y border-border py-3 text-sm text-muted">{t('{p0} Vytvor ju v časti Rutiny (v hornej lište prepni na tohto klienta) alebo skopíruj existujúcu.', { p0: client.is_self ? t('Zatiaľ nemáš žiadnu rutinu.') : t('{name} zatiaľ nemá žiadnu rutinu.', { name: client.name }) })}</p>
+        <p className="mb-3 py-2 text-sm text-muted">{t('{p0} Vytvor ju v časti Rutiny (v hornej lište prepni na tohto klienta) alebo skopíruj existujúcu.', { p0: client.is_self ? t('Zatiaľ nemáš žiadnu rutinu.') : t('{name} zatiaľ nemá žiadnu rutinu.', { name: client.name }) })}</p>
       )}
       <ol className="flex flex-col gap-3">
         {Array.from({ length: weeks }, (_, w) => w + 1).map((week) => {

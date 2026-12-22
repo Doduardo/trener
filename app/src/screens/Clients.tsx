@@ -23,7 +23,7 @@ import { ScheduleSheet } from '../ui/ScheduleSheet'
 import { PullToSync } from '../ui/PullToSync'
 import { t } from '../i18n'
 import { clientName } from '../i18n/clientName'
-import { SketchPose } from '../ui/ExerciseSketch'
+import { Niche } from '../ui/Niche'
 
 type Sort = 'attention' | 'name' | 'recent'
 const SORTS: { value: Sort; label: string }[] = [
@@ -176,13 +176,13 @@ export function Clients() {
 
       {rows && others.length === 0 && (
         <EmptyState
-          icon={<SketchPose pose="hang" />}
+          icon={<Niche figure="hercules" />}
           text={t('Zatiaľ nemáš žiadneho klienta. Pridaj prvého, nastav mu cenu tréningu a zapisuj mu platby.')}
           action={<Button onClick={() => setAdding(true)}>{t('Pridať klienta')}</Button>}
         />
       )}
 
-      {rows && others.length > 0 && shown.length === 0 && <p className="border-y border-border py-4 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
+      {rows && others.length > 0 && shown.length === 0 && <p className="py-2 text-muted">{t('Nikto sa nezhoduje s „{query}".', { query })}</p>}
       {desktop && shown.length > 0 && (
         <table className="data-table">
           <thead>

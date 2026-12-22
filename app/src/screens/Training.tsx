@@ -104,21 +104,21 @@ export function Training() {
         <section className="mt-8" aria-labelledby="routines-title">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 id="routines-title" className="meta slash">{t('Rutiny')}</h2>
-            <div className="flex items-center gap-2">
-              <IconLink to="/routines/manage" label={t('Spravovať')}>
+            <div className="-mr-2 flex items-center">
+              <IconLink plain to="/routines/manage" label={t('Spravovať')}>
                 <Settings2 className="size-5" aria-hidden />
               </IconLink>
-              <Button variant="secondary" size="icon" aria-label={t('Nová rutina')} onClick={() => ask('routine')}>
+              <Button variant="ghost" size="icon" aria-label={t('Nová rutina')} onClick={() => ask('routine')}>
                 <ClipboardPlus className="size-5" aria-hidden />
               </Button>
             </div>
           </div>
           <div className="lg:max-w-[360px]"><ClientFilter clients={clients} value={filter} onChange={setFilter} label={t('Čie rutiny zobraziť')} /></div>
-          <ClientRoutines clientId={filter === ALL_CLIENTS ? null : filter} />
+          <ClientRoutines clientId={filter === ALL_CLIENTS ? null : filter} onNew={() => ask('routine')} />
         </section>
       )}
 
-      {!room && <Link to="/exercises" className="row-link mt-8 flex min-h-16 items-center gap-3 border-y border-border py-3">
+      {!room && <Link to="/exercises" className="row-link mt-6 flex min-h-16 items-center gap-3 py-3">
         <span className="flex size-6 shrink-0 items-center justify-center text-accent-text" aria-hidden>
           <Halter className="size-5" />
         </span>

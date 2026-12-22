@@ -156,14 +156,17 @@ export function useVisibleClients() {
   return useKeptQuery('clients:' + coach, async () => (await listClients()).filter((c) => coach || c.is_self), [coach])
 }
 
-/** The last finished workouts: of everyone for a coach, else only your own. undefined while loading. */
-export function useLatestWorkouts(n: number) {
+export type Whose = 'all' | 'mine' | 'clients'
+/** The last finished workouts: of everyone, your own, or the clients'. Who trains alone always gets only their own. undefined while loading. */
+export function useLatestWorkouts(n: number, whose: Whose) {
   const coach = useIsCoach()
-  return useKeptQuery('latest:' + n + ':' + coach, async () => {
-    if (coach) return listAllWorkouts(n)
+  const which = coach ? whose : 'mine'
+  return useKeptQuery('latest:' + n + ':' + which, async () => {
+    if (which === 'all') return listAllWorkouts(n)
     const me = (await listClients()).find((c) => c.is_self)
+    if (which === 'clients') return listAllWorkouts(n, me?.id)
     return me ? listWorkouts(me.id, n) : []
-  }, [n, coach])
+  }, [n, which])
 }
 
 /** The clients who trained most recently, for quick switching. undefined while loading. */

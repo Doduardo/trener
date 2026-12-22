@@ -103,7 +103,7 @@ By default anyone who signs up gets in. With this step a new account (e-mail or 
    if someone tampers with the app.
 2. Make yourself the admin: a separate query, with your own e-mail:
    `insert into public.admins (user_id) select id from auth.users where email = 'tvoj@email.sk';`
-3. In the app: Profil, Schvaľovanie registrácií. A red dot on the Profil tab shows that someone waits. There you approve,
+3. In the app: Profil, Nastavenia (the gear), Schvaľovanie registrácií. A red dot on the Profil tab shows that someone waits. There you approve,
    decline, take access away again, or switch the whole thing off ("Vyžadovať schválenie nových účtov").
 4. Optional, a notification on your phone when someone signs up (needs the rest notification from the section below
    to be turned on in the app's settings and its VAPID secrets):
@@ -139,7 +139,7 @@ The starter exercises have two pictures each (start and end of the movement) in 
 
 ## Import of workouts from CSV
 
-Profile, section Import: one CSV file (the export of the Hevy app) belongs to one client. The screen shows a preview
+Profile, Nastavenia, Import: one CSV file (the export of the Hevy app) belongs to one client. The screen shows a preview
 (workouts, sets, new exercises, what is already there) before anything is stored. Exercises are matched by name,
 missing ones are added as custom exercises with a guessed muscle group. Imported workouts are free (they do not use
 up credit) and have stable ids, so importing the same file twice adds nothing. Code: `src/data/workoutImport.ts`,

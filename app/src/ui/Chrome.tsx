@@ -182,7 +182,7 @@ export function WorkoutDock({
 
 export function EmptyState({ icon, text, action }: { icon: ReactNode; text: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 border-y border-border px-4 py-10 text-center">
+    <div className="flex flex-col items-center gap-4 px-4 py-8 text-center">
       <div className="text-muted" aria-hidden>
         {icon}
       </div>

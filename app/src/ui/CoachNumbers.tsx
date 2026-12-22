@@ -17,7 +17,7 @@ export function CoachNumbers() {
   const overview = useCoachOverview()
   if (!overview || overview.activeClients === 0) return null
   return (
-    <section className="mb-6" aria-labelledby="numbers-title">
+    <section aria-labelledby="numbers-title">
       <h2 id="numbers-title" className="meta slash mb-3">{t('Čísla')}</h2>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border py-4">
         <Stat label={t('Tréningy za 7 dní')} value={String(overview.sessions7)} />

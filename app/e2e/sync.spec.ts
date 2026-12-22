@@ -193,7 +193,7 @@ test('signed in: the app opens, changes reach the server, and it works without a
   // the phone's own "me" and the starter exercises went up too, once
   expect(server.rows.filter((r) => r.tbl === 'clients' && r.data.is_self === true)).toHaveLength(1)
 
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/settings')
   await expect(page.getByText('tester@example.com')).toBeVisible()
   await expect(page.getByText(/Všetko je na serveri/)).toBeVisible()
   await expectAccessible(page)
@@ -202,9 +202,9 @@ test('signed in: the app opens, changes reach the server, and it works without a
   server.down = true
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Profil', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nastavenia', level: 1 })).toBeVisible()
   await addClient(page, 'Offline Boris')
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/settings')
   await expect(page.getByText(/Bez internetu/)).toBeVisible({ timeout: 15_000 })
   expect(clientNames(server)).not.toContain('Offline Boris')
 
@@ -227,7 +227,7 @@ test('signing out with "delete from this device" empties the phone, signing in b
   await addClient(page, 'Návrat Cyril')
   await expect.poll(() => clientNames(server)).toContain('Návrat Cyril')
 
-  await page.goto('/#/profile')
+  await page.goto('/#/profile/settings')
   await page.getByRole('button', { name: 'Odhlásiť sa' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByRole('checkbox', { name: /Zmazať dáta z tohto zariadenia/ })).toBeChecked()
@@ -597,6 +597,7 @@ test.describe('approval of new accounts', () => {
     // a dot on Profil says that someone waits
     await expect(page.getByRole('img', { name: 'Čaká na schválenie: 2' })).toBeVisible()
     await page.getByRole('button', { name: 'Profil' }).click()
+    await page.getByRole('link', { name: 'Nastavenia, Čaká na schválenie: 2' }).click()
     await page.getByRole('link', { name: /Schvaľovanie registrácií/ }).click()
     await expect(page.getByText('nova@example.com')).toBeVisible()
     // the admin cannot take away their own access
@@ -618,8 +619,8 @@ test.describe('approval of new accounts', () => {
     await attach(page, newServer())
     await page.goto('/')
     await signIn(page)
-    await page.goto('/#/profile')
-    await expect(page.getByRole('heading', { name: 'Profil', level: 1 })).toBeVisible()
+    await page.goto('/#/profile/settings')
+    await expect(page.getByRole('heading', { name: 'Nastavenia', level: 1 })).toBeVisible()
     await expect(page.getByRole('link', { name: /Schvaľovanie registrácií/ })).toHaveCount(0)
   })
 })
