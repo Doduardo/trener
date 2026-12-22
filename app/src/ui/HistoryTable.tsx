@@ -105,7 +105,7 @@ export function HistoryTable({ groups, unit, clientNames }: { groups: MonthGroup
       {groups.map((g) => (
         <tbody key={g.key}>
           <tr>
-            <th scope="rowgroup" colSpan={columns} className="sticky top-0 z-[5] bg-bg !pb-2 !pt-4">
+            <th scope="rowgroup" colSpan={columns} className="sticky top-0 glass-top z-[5] !pb-2 !pt-4">
               <div className="flex items-baseline gap-3">
                 <h2 className="meta slash">{g.month}</h2>
                 {g.count != null && <span className="nums">{fmtSessions(g.count)}</span>}

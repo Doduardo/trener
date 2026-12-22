@@ -36,13 +36,12 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
   }, [index])
   return (
     <>
-    {/* Under the floating bar (and the strip or rest bar above it) the page is blurred and darkened from the bottom edge up,
-        so nothing sharp shows in the gaps around them. It fades out upwards instead of ending in a line. */}
+    {/* Under the floating bar (and the strip or rest bar above it) the page dims a little towards the bottom edge. */}
     <div aria-hidden className="tab-scrim no-print pointer-events-none fixed inset-x-0 bottom-0 z-[9] lg:hidden" />
     <nav
       aria-label={t('Hlavná navigácia')}
       // floats above the bottom edge; what scrolls under it shows through blurred, so the icons stay readable
-      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] tab-float rounded-pill lg:hidden"
+      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] glass rounded-pill lg:hidden"
       style={{ bottom: 'var(--tabbar-gap)' }}
     >
       <ul className="relative flex h-[60px] items-stretch px-1.5">
@@ -163,7 +162,7 @@ export function WorkoutDock({
     <button
       type="button"
       onClick={onOpen}
-      className="relative flex min-h-14 w-full items-center gap-3 overflow-hidden raised rounded-float py-2 pl-4 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-text"
+      className="relative flex min-h-14 w-full items-center gap-3 overflow-hidden glass glass-text rounded-float py-2 pl-4 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-text"
     >
       <span aria-hidden className={['size-2 shrink-0 rounded-pill bg-accent', resting ? 'animate-pulse' : ''].join(' ')} />
       <span className="min-w-0 flex-1">

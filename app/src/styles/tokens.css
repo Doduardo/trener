@@ -4,7 +4,8 @@
    page dark in both (the panels a sculpture stands in).
    Fonts by role: Cinzel for the logo, screen titles and workout titles; Cormorant Garamond for editorial
    lines and large figures one only reads; Inter for everything one works with (fields, tables, exercise names).
-   Flat surfaces and thin lines: no glow, glass, decorative gradients or cards inside cards.
+   Flat surfaces and thin lines: no glow, decorative gradients or cards inside cards. Glass only where
+   something floats over the scrolling page.
    Contrast is checked for WCAG AA; where a brand colour alone misses it, the role next to it says which one to use. */
 
 :root, .obsidian {
@@ -102,6 +103,12 @@
   --shadow-card: none;
   --shadow-pop: 0 8px 24px rgba(0, 0, 0, .45);
 
+  /* glass (.glass): the light on its upper edge, its outline, and how the page behind is dimmed or lit */
+  --glass-rim: rgb(255 255 255 / 0.22);
+  --glass-edge: rgb(255 255 255 / 0.1);
+  --glass-sheen: rgb(255 255 255 / 0.08);
+  --glass-light: 0.6;
+
   --motion-fast: 150ms;
   --motion-base: 200ms;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -178,6 +185,10 @@
   --rpe-9: #a8501f;
   --rpe-10: #9c1f3f;
   --shadow-pop: 0 8px 24px rgba(21, 20, 18, .16);
+  --glass-rim: rgb(255 255 255 / 0.9);
+  --glass-edge: rgb(21 20 18 / 0.12);
+  --glass-sheen: rgb(255 255 255 / 0.45);
+  --glass-light: 1.12;
 }
 
 /* a panel that stays dark in the light theme too: the tokens above, plus the colours they stand for */
@@ -238,7 +249,7 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 /* a list as an engraved ledger: thin lines between the rows, none above the first or below the last */
 .ledger > * + * { border-top: 1px solid var(--border); }
 /* the title of a group in a long list: it stays at the top, on the page's colour, while its rows scroll by */
-.group-head { position: sticky; top: var(--safe-top); z-index: 5; align-items: baseline; justify-content: space-between; gap: 12px; margin-inline: -16px; padding: 8px 16px; background: var(--bg); }
+.group-head { position: sticky; top: var(--safe-top); z-index: 5; align-items: baseline; justify-content: space-between; gap: 12px; margin-inline: -16px; padding: 8px 16px; }
 /* the same list as cards from a tablet up: each card has its own edge */
 @media (min-width: 768px) { .ledger.card-grid > * { border: 0; } }
 /* the personal record */
@@ -368,21 +379,52 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 }
 /* what floats over the page: a solid, slightly raised slab with an engraved edge */
 .raised { background: var(--surface-2); border: 1px solid var(--border); box-shadow: var(--shadow-pop); }
-.bar { background: var(--bg); }
 .tab-slide { transition: transform 420ms cubic-bezier(0.3, 1.25, 0.45, 1); }
 /* the same glide for an indicator whose width changes too (options of different widths) */
 .glide { transition: transform 420ms cubic-bezier(0.3, 1.25, 0.45, 1), width 420ms cubic-bezier(0.3, 1.25, 0.45, 1); }
 .tab-liquid { animation: app-liquid 460ms cubic-bezier(0.3, 0.9, 0.4, 1); }
-/* The phone's tab bar floats: a solid pill of icons (its shape is the owner's decision, see docs/design-system.md). */
-.tab-float { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-pop); }
-/* the page fades out behind the bar, so nothing half-cut shows in the gaps around it */
+/* Glass, only for what floats over the page while it scrolls: the tab bar (a pill of icons, its shape is the owner's
+   decision), the strip of a running workout and the rest timer. The page behind is blurred and pulled towards the
+   surface colour, so icons and text on it stay readable over a dark sculpture as well as over light marble. */
+.glass {
+  --glass-tint: 56%;
+  background: linear-gradient(to bottom, var(--glass-sheen), transparent 55%), color-mix(in srgb, var(--surface) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5) brightness(var(--glass-light));
+  backdrop-filter: blur(12px) saturate(1.5) brightness(var(--glass-light));
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-edge), var(--shadow-pop);
+}
+/* small text needs a calmer ground than icons */
+.glass.glass-text { --glass-tint: 66%; }
+/* A sticky head over its own list: invisible at the top of the page, and once rows pass under it they blur and fade out
+   below its edge instead of being cut by a line. The parent has a z-index, so the layer stays behind the words. */
+.glass-top::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -8px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 14px);
+  mask-image: linear-gradient(to top, transparent, #000 14px);
+  pointer-events: none;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--surface); }
+  .glass-top::before { background: var(--bg); }
+}
+/* asked for less transparency or more contrast: solid again */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--border); }
+  .glass-top::before { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* the page dims a little towards the bottom edge, so the bar stands out and still has something to show through */
 .tab-scrim {
   height: calc(var(--tabbar-h) + var(--safe-bottom) + var(--rest-h, 0px) + 24px);
-  background: var(--bg);
-  -webkit-mask-image: linear-gradient(to top, #000 70%, transparent);
-  mask-image: linear-gradient(to top, #000 70%, transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 45%, transparent), transparent);
 }
-.tab-pill { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.tab-pill { background: color-mix(in srgb, color-mix(in srgb, var(--accent) 24%, var(--surface)) 72%, transparent); box-shadow: inset 0 1px 0 var(--glass-rim); }
 /* a set row: the accent edge grows from the middle, a faint accent tint sits behind the figures */
 .set-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent-line); transform: scaleY(0); transition: transform var(--dur-1) var(--ease-out); }
 .set-row::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent-soft); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out); }

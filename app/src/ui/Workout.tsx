@@ -543,7 +543,7 @@ export function RestTimerBar({
   const ratio = over || span.current.total <= 0 ? 0 : Math.min(1, (left * 1000) / span.current.total)
   const ghost = over ? '!text-on-accent' : '!text-text'
   return (
-    <div role="timer" aria-label={t('Časovač oddychu')} className={['raised relative flex min-h-[68px] items-center gap-1 overflow-hidden rounded-float pl-5 pr-2', over ? 'text-on-accent' : 'text-text'].join(' ')}>
+    <div role="timer" aria-label={t('Časovač oddychu')} className={['glass glass-text relative flex min-h-[68px] items-center gap-1 overflow-hidden rounded-float pl-5 pr-2', over ? 'text-on-accent' : 'text-text'].join(' ')}>
       {/* the rest is over: an accent layer fades in over the bar */}
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent transition-opacity duration-[120ms] ease-out" style={{ opacity: over ? 1 : 0 }} />
       {/* what is left of the rest: a thin line that shortens towards the right */}

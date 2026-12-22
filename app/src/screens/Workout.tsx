@@ -415,7 +415,7 @@ export function WorkoutScreen() {
         </AsideBlock>
       )}
     >
-      <div className="bar sticky top-[var(--safe-top)] z-10 -mx-4 mb-4 border-b border-border px-4 pb-3 pt-2">
+      <div className="glass-top sticky top-[var(--safe-top)] z-10 -mx-4 mb-4 px-4 pb-3 pt-2">
         <div className="flex items-center gap-2">
           <button
             type="button"

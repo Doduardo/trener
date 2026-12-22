@@ -51,7 +51,7 @@ export function ClientRoutines({ clientId, onNew }: { clientId: string | null; o
       {items.map(({ client, routines }) => (
         <li key={client.id} className="md:contents">
           {named && (
-            <div className="group-head flex md:hidden">
+            <div className="group-head glass-top flex md:hidden">
               <h3 className="min-w-0 truncate text-base font-semibold">{clientName(client)}</h3>
               <span className="meta nums shrink-0">{routines.length} {plural(routines.length, 'rutina', 'rutiny', 'rutín')}</span>
             </div>

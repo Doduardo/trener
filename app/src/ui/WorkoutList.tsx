@@ -125,7 +125,7 @@ export function WorkoutList({
     <>
       {groups.map((g) => (
         <section key={g.key} className="mb-6" aria-labelledby={'m-' + g.key}>
-          <div className="group-head flex">
+          <div className="group-head glass-top flex">
             <Heading id={'m-' + g.key} className="meta slash">
               {g.month}
             </Heading>
