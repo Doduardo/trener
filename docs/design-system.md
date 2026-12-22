@@ -43,7 +43,7 @@ Cinzel for the logo, screen titles, section titles (`.meta.slash`) and workout n
 - **Exercises as statues:** listed in `STATUES` (`src/data/exerciseImages.ts`), so far the barbell squat and the bench press. Files are `public/exercises/statue-<id>-0`, `-1` (600 × 800, same statue, camera and base) and `-thumb` (square). Have a coach check the technique before adding one.
 - **Drawn statues:** the moving athlete (`src/ui/sketch`), the muscle map (`src/ui/muscleMap.ts`) and the small pictures share `--marble*`, `--bronze` and `--niche`, the same in both themes. Untrained muscles are marble, trained ones turn terracotta. Exercises stand in the dark niche (`bg-niche`), like the statue photos.
 - **Icons:** the main sections use our own set in `src/ui/icons.tsx` (temple, dumbbell, scroll, busts); tools stay Lucide. `.lucide` gives both straight ends and sharp corners.
-- **Logo:** `app/brand/` has the sigma mark and the wordmark as SVG for dark and light grounds and in one colour, drawn from the Cinzel outlines (SIL Open Font License). App icons come from `app/public/icon.svg` with `npx pwa-assets-generator`.
+- **Logo:** `app/brand/` has the sigma mark and the wordmark (its E is a Greek sigma, SOKRATΣS; plain text stays SOKRATES) as SVG for dark and light grounds and in one colour, drawn from the Cinzel outlines (SIL Open Font License). App icons come from `app/public/icon.svg` with `npx pwa-assets-generator`.
 
 ## Words
 

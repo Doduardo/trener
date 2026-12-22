@@ -4,6 +4,7 @@ import type { ExerciseProgress, Report } from '../data/report'
 import { fmtDayMonth, fmtSetTime, fmtVolume, plural } from '../lib/format'
 import { t } from '../i18n'
 import { exName, muscleLabel } from '../i18n/exercises'
+import { WORD, WORD_RED } from './wordmark'
 import { bodySvg, FULL, partLoad, type BodyPart, type Shape } from './muscleMap'
 
 export interface WeekImageInput {
@@ -78,8 +79,13 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
   ctx.fillStyle = c.accent
   ctx.fillRect(PAD, 172, 80, 4)
   ctx.fillStyle = c.text
-  ctx.font = heading(40)
-  ctx.fillText('SOKRATES', PAD, 150)
+  ctx.save()
+  ctx.translate(PAD, 150)
+  ctx.scale(0.41, 0.41)
+  for (const d of WORD) ctx.fill(new Path2D(d))
+  ctx.fillStyle = c.accent
+  ctx.fill(new Path2D(WORD_RED))
+  ctx.restore()
   ctx.fillStyle = c.muted
   ctx.font = body(26, 600)
   ctx.textAlign = 'right'
