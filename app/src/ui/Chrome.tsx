@@ -27,29 +27,34 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
   const shown = useTabs()
   const waiting = useApproval().pending
   const index = shown.findIndex((s) => s.id === current)
-  // how far the line travels this time: a longer way stretches it more
+  // how far the pill travels this time: a longer way stretches it more
   const last = useRef(index)
   const hops = Math.abs(index - last.current)
   useEffect(() => {
     last.current = index
   }, [index])
   return (
+    <>
+    {/* Under the floating bar (and the strip or rest bar above it) the page is blurred and darkened from the bottom edge up,
+        so nothing sharp shows in the gaps around them. It fades out upwards instead of ending in a line. */}
+    <div aria-hidden className="tab-scrim no-print pointer-events-none fixed inset-x-0 bottom-0 z-[9] lg:hidden" />
     <nav
       aria-label={t('Hlavná navigácia')}
-      className="bar no-print fixed inset-x-0 bottom-0 z-10 border-t border-border lg:hidden"
-      style={{ paddingBottom: 'var(--safe-bottom)' }}
+      // floats above the bottom edge; what scrolls under it shows through blurred, so the icons stay readable
+      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] tab-float rounded-pill lg:hidden"
+      style={{ bottom: 'var(--tabbar-gap)' }}
     >
-      <ul className="relative mx-auto flex h-[60px] max-w-[560px] items-stretch px-1.5">
+      <ul className="relative flex h-[60px] items-stretch px-1.5">
         {index >= 0 && (
-          // one red line for the open tab, gliding along the bar's upper edge
+          // one pill for the open tab, sliding under the icons (they are drawn above it)
           <li
             aria-hidden
-            className="tab-slide pointer-events-none absolute -top-px left-1.5 flex h-0.5 justify-center"
+            className="tab-slide pointer-events-none absolute inset-y-0 left-1.5 flex items-center justify-center"
             style={{ width: `calc((100% - 0.75rem) / ${shown.length})`, transform: `translateX(${index * 100}%)` }}
           >
             <span
               key={index}
-              className={['h-full w-10 bg-accent-line', hops > 0 ? 'tab-liquid' : ''].join(' ')}
+              className={['tab-pill h-11 w-full max-w-[60px] rounded-pill', hops > 0 ? 'tab-liquid' : ''].join(' ')}
               style={{ '--stretch': String(1 + Math.min(hops, 3) * 0.18) } as CSSProperties}
             />
           </li>
@@ -62,25 +67,31 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
                 type="button"
                 aria-current={on ? 'page' : undefined}
                 aria-label={t(label)}
+                title={t(label)}
                 onClick={() => onChange(id)}
                 className={[
-                  'group flex h-full w-full flex-col items-center justify-center gap-1 rounded-md transition-colors focus-visible:-outline-offset-4',
-                  on ? 'text-text' : 'text-faint hover:text-text',
+                  'group flex h-full w-full items-center justify-center outline-none transition-colors',
+                  on ? 'text-accent-text' : 'text-muted hover:text-text focus-visible:text-accent-text',
                 ].join(' ')}
               >
-                <span className="relative">
-                  <Icon className="size-[22px] transition-transform group-active:scale-90" strokeWidth={on ? 2 : 1.6} aria-hidden />
-                  {id === 'profile' && waiting > 0 && (
-                    <span className="absolute -right-1.5 -top-1 size-2.5 rounded-pill bg-danger ring-2 ring-bg" role="img" aria-label={t('Čaká na schválenie: {n}', { n: waiting })} />
-                  )}
+                {/* icons only: the open tab sits in the sliding pill so it reads without a label */}
+                <span className="relative flex h-11 w-full max-w-[60px] items-center justify-center">
+                <Icon
+                  className="tab-icon size-[26px] transition-transform group-active:scale-90"
+                  strokeWidth={on ? 2.25 : 1.75}
+                  aria-hidden
+                />
+                {id === 'profile' && waiting > 0 && (
+                  <span className="absolute right-3 top-1.5 size-2.5 rounded-pill bg-danger ring-2 ring-bg" role="img" aria-label={t('Čaká na schválenie: {n}', { n: waiting })} />
+                )}
                 </span>
-                <span className={['max-w-full truncate text-[11px] leading-3', on ? 'font-semibold' : 'font-medium'].join(' ')} aria-hidden>{t(label)}</span>
               </button>
             </li>
           )
         })}
       </ul>
     </nav>
+    </>
   )
 }
 

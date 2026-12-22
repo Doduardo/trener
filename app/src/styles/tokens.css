@@ -4,7 +4,8 @@
    page dark in both (the panels a sculpture stands in).
    Fonts by role: Cinzel for screen titles, section labels and workout titles; Cormorant Garamond for large
    figures and editorial lines; Inter for everything one works with (fields, tables, exercise names).
-   Flat surfaces and thin engraved lines. No glow, glass, decorative gradients or gold borders. */
+   Flat surfaces and thin engraved lines. No glow, glass, decorative gradients or gold borders;
+   the one exception is the floating tab bar on the phone (.tab-float), which the owner asked to keep. */
 
 :root, .obsidian {
   color-scheme: dark;
@@ -84,9 +85,10 @@
 
   --content-max: 560px;
   --header-h: 52px;
-  /* The tab bar stands on the bottom edge: --tabbar-h plus --safe-bottom is its top, which is what everything
-     fixed above it adds up. */
-  --tabbar-h: 60px;
+  /* The floating tab bar is 60 px tall. It sits 8 px above the bottom edge, or on an iPhone partly in the home-indicator
+     area. --tabbar-h + --safe-bottom is the top of the bar, which is what everything fixed above it adds up. */
+  --tabbar-gap: max(8px, calc(var(--safe-bottom) - 14px));
+  --tabbar-h: calc(60px + var(--tabbar-gap) - var(--safe-bottom));
   --tap-min: 44px;
   --set-row-h: 52px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -307,6 +309,28 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 /* the same glide for an indicator whose width changes too (options of different widths) */
 .glide { transition: transform 420ms cubic-bezier(0.3, 1.25, 0.45, 1), width 420ms cubic-bezier(0.3, 1.25, 0.45, 1); }
 .tab-liquid { animation: arete-liquid 460ms cubic-bezier(0.3, 0.9, 0.4, 1); }
+/* The phone's tab bar is the one floating, translucent piece of the app: a pill of icons over the blurred page. */
+.tab-float {
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: var(--shadow-pop);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tab-float {
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+  }
+}
+.tab-scrim {
+  height: calc(var(--tabbar-h) + var(--safe-bottom) + var(--rest-h, 0px) + 36px);
+  background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 85%, transparent) 45%, transparent 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to top, #000 60%, transparent);
+  mask-image: linear-gradient(to top, #000 60%, transparent);
+}
+.tab-pill { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 /* a set row: the accent edge grows from the middle, a faint accent tint sits behind the figures */
 .set-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent-line); transform: scaleY(0); transition: transform var(--dur-1) var(--ease-out); }
 .set-row::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent-soft); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out); }

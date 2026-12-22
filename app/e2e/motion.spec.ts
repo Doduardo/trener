@@ -60,7 +60,8 @@ test('a sheet can be pulled down by its handle', { tag: '@safari' }, async ({ pa
   const box = (await sheet.boundingBox())!
   await page.mouse.move(195, box.y + 12)
   await page.mouse.down()
-  await page.mouse.move(195, box.y + 200, { steps: 6 })
+  // past a third of its height, so it closes however slowly the machine moves the mouse (a shorter pull needs a flick)
+  await page.mouse.move(195, box.y + 12 + box.height * 0.5, { steps: 6 })
   await page.mouse.up()
   await expect(sheet).toHaveCount(0)
 })

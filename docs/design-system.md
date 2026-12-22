@@ -12,3 +12,7 @@ Concept: *The Gallery of Strength*. Live sample of every part: open the app at `
 - **Artwork:** cut from the ARETE concept image and enlarged. Replace a file in `app/src/assets/sculptures/` to swap a figure.
 
 Kept on purpose, although they carry older names: the storage keys `seria-*` and `forge-access-*`, the database and the routes. Renaming them would lose people's settings or data.
+
+## Phone tab bar
+
+The one floating, translucent element: a pill of icons without visible labels (each button keeps its name for screen readers), with a red-tinted pill gliding to the open tab. This is a decision by the owner; do not turn it into a full-width bar with labels. Everything fixed above it is placed with `--tabbar-h` + `--safe-bottom`.
