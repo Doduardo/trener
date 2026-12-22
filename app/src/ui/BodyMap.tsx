@@ -6,9 +6,9 @@ import { FULL, MAIN_GROUPS, muscleParts, partLoad, type BodyPart } from './muscl
 
 const paintFor = (side: Map<BodyPart, number>) => (p: BodyPart) => {
   const n = side.get(p) ?? 0
-  if (n <= 0) return 'var(--border)'
+  if (n <= 0) return 'var(--marble)'
   const share = Math.round(35 + 65 * Math.min(1, n / FULL))
-  return `color-mix(in srgb, var(--accent) ${share}%, var(--border))`
+  return `color-mix(in srgb, var(--accent) ${share}%, var(--marble))`
 }
 
 /**

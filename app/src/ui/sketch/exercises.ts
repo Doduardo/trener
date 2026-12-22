@@ -9,8 +9,8 @@ const BENCH = { x0: -104, x1: -56, y: -45 }
 const REAR: Pt = [-70, BENCH.y - 2]
 const BENCH_SVG =
   `<rect x="${BENCH.x0}" y="${BENCH.y}" width="${BENCH.x1 - BENCH.x0}" height="7" rx="3" fill="var(--sk-wood)"/>` +
-  `<rect x="${BENCH.x0 + 6}" y="${BENCH.y + 7}" width="4" height="${-BENCH.y - 7}" fill="var(--sk-iron)"/>` +
-  `<rect x="${BENCH.x1 - 10}" y="${BENCH.y + 7}" width="4" height="${-BENCH.y - 7}" fill="var(--sk-iron)"/>`
+  `<rect x="${BENCH.x0 + 6}" y="${BENCH.y + 7}" width="4" height="${-BENCH.y - 7}" fill="var(--sk-wood)"/>` +
+  `<rect x="${BENCH.x1 - 10}" y="${BENCH.y + 7}" width="4" height="${-BENCH.y - 7}" fill="var(--sk-wood)"/>`
 const bulgarian: Sketch = {
   view: '-110 -190 160 196',
   lit: ['quads', 'glutes'],
@@ -51,7 +51,7 @@ function hang(p: Params): Joints {
   return {
     Hp: R(Hp), T: R(T), N: R(j.N), leg: RL(lg), legF: RL(j.legF), arm: RA(a), armF: RA(j.armF),
     back: GROUND + `<line x1="-30" y1="${BAR[1]}" x2="40" y2="${BAR[1]}" stroke="var(--sk-iron)" stroke-width="1" opacity=".5"/>`,
-    front: `<circle cx="${BAR[0]}" cy="${BAR[1]}" r="2.6" fill="var(--sk-iron)" stroke="var(--surface)" stroke-width="1"/>`,
+    front: `<circle cx="${BAR[0]}" cy="${BAR[1]}" r="2.6" fill="var(--sk-iron)" stroke="var(--sk-line)" stroke-width="1"/>`,
   }
 }
 
@@ -106,9 +106,9 @@ const thruster: Sketch = {
     }, -20, 70)
     const { j, B } = make(b)
     j.back = GROUND +
-      `<circle cx="${f1(B[0])}" cy="${f1(B[1])}" r="22" fill="var(--surface-2)" stroke="var(--sk-iron)" stroke-width="3"/>` +
-      `<circle cx="${f1(B[0])}" cy="${f1(B[1])}" r="12" fill="none" stroke="var(--sk-iron)" stroke-width="1.2" opacity=".6"/>`
-    j.front = `<circle cx="${f1(B[0])}" cy="${f1(B[1])}" r="3.4" fill="var(--sk-iron)" stroke="var(--surface)" stroke-width="1.2"/>`
+      `<circle cx="${f1(B[0])}" cy="${f1(B[1])}" r="22" fill="var(--sk-iron)" stroke="var(--sk-line)" stroke-width="2"/>` +
+      `<circle cx="${f1(B[0])}" cy="${f1(B[1])}" r="16" fill="none" stroke="var(--sk-line)" stroke-width="1.4" opacity=".6"/>`
+    j.front = `<circle cx="${f1(B[0])}" cy="${f1(B[1])}" r="3.4" fill="var(--sk-iron)" stroke="var(--sk-line)" stroke-width="1.2"/>`
     return j
   },
 }
@@ -203,7 +203,7 @@ export function exerciseSketch(name: string | undefined): Sketch | null {
 export const POSES = {
   stand: { sketch: burpees, frame: 0, view: '-34 -196 80 202' },
   jump: { sketch: burpees, frame: 6, view: '-40 -232 86 246' },
-  crouch: { sketch: burpees, frame: 1, view: '-30 -112 86 118' },
+  crouch: { sketch: burpees, frame: 1, view: '-38 -120 108 126' },
   hang: { sketch: deadHang, frame: 1, view: '-44 -224 88 236' },
 } as const
 export type PoseName = keyof typeof POSES

@@ -4,7 +4,7 @@ import type { ExerciseProgress, Report } from '../data/report'
 import { fmtDayMonth, fmtSetTime, fmtVolume, plural } from '../lib/format'
 import { t } from '../i18n'
 import { exName, muscleLabel } from '../i18n/exercises'
-import { bodySvg, FULL, partLoad, type BodyPart } from './muscleMap'
+import { bodySvg, FULL, partLoad, type BodyPart, type Shape } from './muscleMap'
 
 export interface WeekImageInput {
   client: string
@@ -30,7 +30,7 @@ function colours() {
     probe.style.color = `var(${v})`
     return getComputedStyle(probe).color
   }
-  const c = { bg: read('--bg'), surface: read('--surface'), text: read('--text'), muted: read('--text-muted'), border: read('--border'), accent: read('--accent-line'), pr: read('--pr-text') }
+  const c = { bg: read('--bg'), surface: read('--surface'), text: read('--text'), muted: read('--text-muted'), border: read('--border'), accent: read('--accent-line'), pr: read('--pr-text'), marble: read('--marble'), line: read('--marble-line'), hair: read('--marble-hair'), cloth: read('--marble-cloth') }
   probe.remove()
   return c
 }
@@ -159,11 +159,12 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
     ctx.fillStyle = c.muted
     ctx.fillText(t('Svaly za posledných 7 dní').toUpperCase(), PAD, y)
     const load = partLoad(input.muscles)
-    const paint = (side: Map<BodyPart, number>) => (p: BodyPart | undefined) => {
-      const n = p ? side.get(p) ?? 0 : 0
-      if (n <= 0) return c.border
+    const paint = (side: Map<BodyPart, number>) => ({ part, tone }: Shape) => {
+      if (!part) return c[tone ?? 'marble']
+      const n = side.get(part) ?? 0
+      if (n <= 0) return c.marble
       const share = Math.round(35 + 65 * Math.min(1, n / FULL))
-      return `color-mix(in srgb, ${c.accent} ${share}%, ${c.border})`
+      return `color-mix(in srgb, ${c.accent} ${share}%, ${c.marble})`
     }
     const fh = Math.min(300, H - 90 - (y + 24))
     const fw = (fh * 52) / 72

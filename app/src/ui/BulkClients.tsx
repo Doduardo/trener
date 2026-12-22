@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react'
+import { Busts } from './icons'
 import { useState } from 'react'
 import { createClients, parseNameList } from '../data/clients'
 import { plural } from '../lib/format'
@@ -46,7 +46,7 @@ export function BulkClientsSection() {
         <p role="status" className="mt-2 text-sm font-medium">{t('Pridaných {created} {plural}{extra}.', { created: done.created, plural: plural(done.created, 'klient', 'klienti', 'klientov'), extra: done.existing > 0 ? t(', {n} už v appke bolo', { n: done.existing }) : '' })}</p>
       )}
       <Button variant="secondary" size="lg" className="mt-3 w-full" loading={busy} disabled={names.length === 0} onClick={() => void run()}>
-        <Users className="size-5" aria-hidden />{t('Pridať klientov')}</Button>
+        <Busts className="size-5" aria-hidden />{t('Pridať klientov')}</Button>
     </div>
   )
 }

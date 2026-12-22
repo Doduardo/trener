@@ -1,6 +1,6 @@
 // The drawn exercise figure: a side view of a 170 cm body with segment lengths and masses from Winter's
 // anthropometric tables, an outline built from thickness profiles along each bone, and the worked muscles
-// lit. Drawn fresh here; nothing is taken from any other app or exercise library.
+// lit. It looks like the statues of the exercise pictures: a bearded athlete in marble with a loincloth. Drawn fresh here; nothing is taken from any other app or exercise library.
 
 export type Pt = [number, number]
 export interface Leg { Hp: Pt; K: Pt; A: Pt; rot: number }
@@ -151,8 +151,10 @@ function outline(P: Pt, D: Pt, profile: Profile, frontSign: number): Pt[] {
   const pt = (t: number, off: number): Pt => [P[0] + u[0] * t * l + nf[0] * off, P[1] + u[1] * t * l + nf[1] * off]
   return [...profile.map(([t, f]) => pt(t, f)), ...[...profile].reverse().map(([t, , b]) => pt(t, -b))]
 }
-/** a smooth closed curve through the points (Catmull-Rom as cubic Béziers) */
-function smooth(pts: Pt[]) {
+/** A smooth closed curve through the points (Catmull-Rom as cubic Béziers), always turning the same way, so overlapping ones make no hole. */
+function smooth(points: Pt[]) {
+  const turn = points.reduce((sum, p, i) => sum + p[0] * points[(i + 1) % points.length][1] - points[(i + 1) % points.length][0] * p[1], 0)
+  const pts = turn < 0 ? [...points].reverse() : points
   const n = pts.length, f = (v: number) => v.toFixed(1)
   let d = `M${f(pts[0][0])} ${f(pts[0][1])}`
   for (let i = 0; i < n; i++) {
@@ -161,47 +163,79 @@ function smooth(pts: Pt[]) {
   }
   return d + 'Z'
 }
-const FILL = { body: 'var(--sk-body)', far: 'var(--sk-far)', lit: 'var(--accent)' }
-type Cls = keyof typeof FILL
-const part = (cls: Cls, P: Pt, D: Pt, profile: Profile, frontSign: number) => `<path fill="${FILL[cls]}" d="${smooth(outline(P, D, profile, frontSign))}"/>`
+// The body is a marble statue: every group of parts is drawn once with a dark line around it and once without, so the
+// line runs around the whole limb and not through the joints; then the shade on the side away from the light.
+const BODY = 'var(--sk-body)', FAR_BODY = 'var(--sk-far)', LINE = 'var(--sk-line)', HAIR = 'var(--sk-hair)', LIT = 'var(--accent)'
+const shape = (P: Pt, D: Pt, profile: Profile, frontSign: number) => smooth(outline(P, D, profile, frontSign))
 export const f1 = (v: number) => v.toFixed(1)
+/** one carved piece: its paths as one shape with a line around it */
+const carved = (d: string, fill: string, width = 2.2) => `<path fill="${LINE}" stroke="${LINE}" stroke-width="${width}" stroke-linejoin="round" d="${d}"/><path fill="${fill}" d="${d}"/>`
+/** the back edge of a limb, in shade */
+const shade = (P: Pt, D: Pt, profile: Profile, frontSign: number) =>
+  `<path fill="${LINE}" opacity=".2" d="${shape(P, D, profile.filter(([t]) => t > 0 && t < 1).map(([t, , b]) => [t, -b * 0.35, b]), frontSign)}"/>`
 // the foot around the ankle (0 = flat on the ground, a positive angle tips the toes down)
 const FOOT: Pt[] = [[-7.2, 6.4], [-7.6, 3], [-4.6, -1.6], [-1, -2.4], [3.5, -0.6], [11, 3], [17.2, 4.2], [18.6, 6], [13, 6.6], [4, 5.7], [-2, 6.6]]
-const FOOT_D = smooth(FOOT)
 /** the tip of the toes relative to the ankle, for a foot turned by footRot */
 export const toeTip = (footRot: number) => rot([18.6, 6], [0, 0], footRot)
-const foot = (g: Leg, cls: Cls) => `<path fill="${FILL[cls]}" transform="translate(${f1(g.A[0])} ${f1(g.A[1])}) rotate(${f1(g.rot)})" d="${FOOT_D}"/>`
-const legSvg = (g: Leg, cls: Cls) => foot(g, cls) + part(cls, g.K, g.A, PROFILE.shin, 1) + part(cls, g.Hp, g.K, PROFILE.thigh, 1)
-const armSvg = (g: Arm, cls: Cls, flatHand?: boolean) =>
-  part(cls, g.S, g.E, PROFILE.upper, 1) +
-  part(cls, g.E, g.W, PROFILE.fore, 1) +
-  `<ellipse fill="${FILL[cls]}" cx="${f1(g.W[0])}" cy="${f1(g.W[1])}" rx="${flatHand ? 4.4 : 3.4}" ry="${flatHand ? 2.4 : 3}"/>`
-const dumbbell = (W: Pt) => `<circle cx="${f1(W[0])}" cy="${f1(W[1])}" r="6.2" fill="var(--surface-2)" stroke="var(--sk-iron)" stroke-width="2.2"/>`
-export const GROUND = `<line x1="-200" y1="0" x2="200" y2="0" stroke="var(--border)" stroke-width="1.5"/>`
+const footD = (g: Leg) => smooth(FOOT.map((p) => add(rot(p, [0, 0], g.rot), g.A)))
+const legSvg = (g: Leg, fill: string) =>
+  carved(footD(g) + shape(g.K, g.A, PROFILE.shin, 1) + shape(g.Hp, g.K, PROFILE.thigh, 1), fill) + shade(g.K, g.A, PROFILE.shin, 1) + shade(g.Hp, g.K, PROFILE.thigh, 1)
+const HAND: Pt[] = [[-3.4, 0], [-2.4, -2.6], [0, -3.2], [2.6, -2.4], [3.4, 0], [2.4, 2.6], [0, 3.2], [-2.6, 2.4]]
+const armSvg = (g: Arm, fill: string, flatHand?: boolean) =>
+  carved(
+    shape(g.S, g.E, PROFILE.upper, 1) + shape(g.E, g.W, PROFILE.fore, 1) + smooth(HAND.map(([x, y]) => [g.W[0] + x * (flatHand ? 1.3 : 1), g.W[1] + y * (flatHand ? 0.75 : 1)])),
+    fill,
+  ) + shade(g.S, g.E, PROFILE.upper, 1) + shade(g.E, g.W, PROFILE.fore, 1)
+// a short loincloth: around the hips and the top of the near thigh, with folds; it covers the glutes, so it lights up for them
+const CLOTH_HIP: Profile = [[-0.14, 6.5, 8.6], [-0.03, 9.2, 12.6], [0.08, 9.7, 13.1], [0.17, 9.6, 12.2]]
+const CLOTH_LEG: Profile = [[-0.04, 8.8, 9], [0.12, 9.2, 9.2], [0.24, 9.1, 8.8]]
+const clothSvg = (Hp: Pt, T: Pt, K: Pt, fill: string) => {
+  const u = unit(sub(K, Hp)), n: Pt = [u[1], -u[0]]
+  const fold = (x: number, x2: number) => {
+    const p = add(add(Hp, u, -3), n, x), q = add(add(Hp, u, L.thigh * 0.25), n, x2)
+    return `M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}`
+  }
+  return (
+    carved(shape(Hp, T, CLOTH_HIP, -1) + shape(Hp, K, CLOTH_LEG, 1), fill, 1.6) +
+    `<path fill="none" stroke="${LINE}" stroke-width="1" opacity=".6" d="${fold(5, 6)}${fold(1, 1)}${fold(-4, -5)}"/>`
+  )
+}
+// the head in its own box: the crown up, the face to the right; straight Greek nose, curls, beard and a bronze band
+const SKULL = smooth([[-8, -3], [-5, -9.5], [1, -11], [6.4, -8.6], [8.3, -4], [9.2, 0], [11, 3.2], [8.8, 4.6], [8.6, 7.6], [4, 10], [-2, 9], [-6.5, 5]])
+const CURLS = smooth([[-9.6, 4.5], [-11, 0], [-10.4, -4.6], [-8.4, -8.8], [-4.4, -12], [0.4, -13.2], [5, -12], [8.4, -8.6], [7, -6.6], [3, -7], [0.2, -4.4], [-0.6, 0], [-3, 1.6], [-3.6, 6.4], [-7, 8]])
+const BEARD = smooth([[-3.4, 1.4], [-0.6, 2.4], [2.6, 5.4], [6, 5], [9.4, 5.6], [9.6, 9], [7.6, 13], [3.4, 14.6], [-0.8, 11.6], [-3.4, 7]])
+const HEAD =
+  carved(SKULL, BODY) +
+  carved(BEARD, HAIR, 1.2) +
+  carved(CURLS, HAIR, 1.2) +
+  `<path fill="none" stroke="${LINE}" stroke-width=".9" opacity=".7" d="M-8 -1a2 2 0 1 0 2.4-2.6M-5.4 3.6a1.8 1.8 0 1 0-2.4-2M-2.6 -9.6a2 2 0 1 0 2.4 1.6M3.6 -9.8a1.7 1.7 0 1 0 1.8 1.6M1.6 8.6a1.8 1.8 0 1 0 2.4-1.4M5.6 11a1.6 1.6 0 1 0 1.4-2"/>` +
+  `<path fill="none" stroke="var(--sk-iron)" stroke-width="1.8" d="M-10.6 -2.2Q-2 -3.6 7.8 -6.6"/>` +
+  `<path fill="none" stroke="${LINE}" stroke-width="1.1" d="M4.6 -1.6Q6.4 -2.6 8 -1.8M5.4 0.2H7.2"/>`
+const dumbbell = (W: Pt) =>
+  `<circle cx="${f1(W[0])}" cy="${f1(W[1])}" r="6.4" fill="var(--sk-iron)" stroke="${LINE}" stroke-width="1.4"/><circle cx="${f1(W[0])}" cy="${f1(W[1])}" r="3.6" fill="none" stroke="${LINE}" stroke-width=".9" opacity=".7"/>`
+export const GROUND = `<line x1="-200" y1="1" x2="200" y2="1" stroke="var(--sk-ground)" stroke-width="2"/>`
 
 /** The SVG markup of the figure in one pose. */
 export function figureSvg(j: Joints, lit: Muscle[]) {
-  const T = j.T, hd = sub(j.N, T), hl = len(hd)
+  const T = j.T, hd = sub(j.N, T)
   const ang = (Math.atan2(hd[1], hd[0]) * 180) / Math.PI + 90
-  const fwd: Pt = [-hd[1] / hl, hd[0] / hl]
-  const nose = add(add(j.N, fwd, 9.6), hd, -0.5 / hl)
   const neckTop = at(T, j.N, 0.62)
   const litOn = (seg: string, P: Pt, D: Pt, fs: number) =>
-    lit.filter((m) => MUSCLE[m].seg === seg).map((m) => part('lit', P, D, MUSCLE[m].p, fs)).join('')
+    lit.filter((m) => MUSCLE[m].seg === seg).map((m) => `<path fill="${LIT}" d="${shape(P, D, MUSCLE[m].p, fs)}"/>`).join('')
   return (
     (j.back ?? '') +
-    armSvg(j.armF, 'far', j.flatHand) +
+    armSvg(j.armF, FAR_BODY, j.flatHand) +
     (j.dumbbells ? dumbbell(j.armF.W) : '') +
-    legSvg(j.legF, 'far') +
-    part('body', j.Hp, T, PROFILE.trunk, -1) +
-    part('body', T, neckTop, PROFILE.neck, -1) +
-    `<ellipse fill="${FILL.body}" cx="${f1(j.N[0])}" cy="${f1(j.N[1])}" rx="9.4" ry="11" transform="rotate(${f1(ang)} ${f1(j.N[0])} ${f1(j.N[1])})"/>` +
-    `<circle fill="${FILL.body}" cx="${f1(nose[0])}" cy="${f1(nose[1])}" r="2"/>` +
+    legSvg(j.legF, FAR_BODY) +
+    carved(shape(j.Hp, T, PROFILE.trunk, -1) + shape(T, neckTop, PROFILE.neck, -1), BODY) +
+    shade(j.Hp, T, PROFILE.trunk, -1) +
+    `<g transform="translate(${f1(j.N[0])} ${f1(j.N[1])}) rotate(${f1(ang)})">${HEAD}</g>` +
+    legSvg(j.leg, BODY) +
     litOn('trunk', j.Hp, T, -1) +
-    legSvg(j.leg, 'body') +
     litOn('thigh', j.leg.Hp, j.leg.K, 1) +
+    clothSvg(j.Hp, T, j.leg.K, lit.includes('glutes') ? LIT : 'var(--sk-cloth)') +
     (j.dumbbells ? dumbbell(j.arm.W) : '') +
-    armSvg(j.arm, 'body', j.flatHand) +
+    armSvg(j.arm, BODY, j.flatHand) +
     litOn('upper', j.arm.S, j.arm.E, 1) +
     litOn('fore', j.arm.E, j.arm.W, 1) +
     (j.front ?? '')

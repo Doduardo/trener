@@ -1,4 +1,5 @@
-import { ChevronRight, ClipboardPlus, Dumbbell, Plus, Settings2 } from 'lucide-react'
+import { ChevronRight, ClipboardPlus, Plus, Settings2 } from 'lucide-react'
+import { Halter } from '../ui/icons'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ClientError, setCurrentClient } from '../data/clients'
@@ -79,7 +80,7 @@ export function Training() {
           <AsideBlock title={t('Cviky')}>
             <p className="text-sm text-muted">{t('Knižnica a vlastné cviky')}</p>
             <Link to="/exercises" className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent-text">
-              <Dumbbell className="size-4" aria-hidden /> {t('Otvoriť knižnicu')}
+              <Halter className="size-4" aria-hidden /> {t('Otvoriť knižnicu')}
             </Link>
           </AsideBlock>
         </>
@@ -119,7 +120,7 @@ export function Training() {
 
       {!room && <Link to="/exercises" className="row-link mt-8 flex min-h-16 items-center gap-3 border-y border-border py-3">
         <span className="flex size-6 shrink-0 items-center justify-center text-accent-text" aria-hidden>
-          <Dumbbell className="size-5" />
+          <Halter className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="item-title block">{t('Cviky')}</span>

@@ -1,6 +1,7 @@
 import { useDay } from '../lib/day'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarPlus, ChevronLeft, Dumbbell, FileText, MoreHorizontal, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, FileText, MoreHorizontal, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
+import { Halter } from '../ui/icons'
 import { useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -386,7 +387,7 @@ export function ClientDetail() {
         <div className={['grid gap-2', client.is_self ? 'grid-cols-2' : 'grid-cols-3'].join(' ')}>
           <ActionTile icon={<CalendarPlus className="size-5" aria-hidden />} label={t('Naplánovať')} onClick={() => setScheduling({})} />
           {!client.is_self && <ActionTile icon={<Wallet className="size-5" aria-hidden />} label={t('Platba')} onClick={() => setSheet('payment')} />}
-          <ActionTile primary icon={<Dumbbell className="size-5" aria-hidden />} label={t('Rutiny a tréning')} onClick={() => void train()} />
+          <ActionTile primary icon={<Halter className="size-5" aria-hidden />} label={t('Rutiny a tréning')} onClick={() => void train()} />
         </div>
       )}
 

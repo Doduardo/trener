@@ -1,4 +1,5 @@
-import { Check, ChevronDown, ChevronUp, Dumbbell, History, LayoutDashboard, Lock, User, Users } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Lock } from 'lucide-react'
+import { Bust, Busts, Halter, Scroll, Temple } from './icons'
 import { FlipName } from './Roll'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
@@ -9,12 +10,12 @@ import { formatClock } from './Workout'
 
 export type Tab = 'home' | 'workout' | 'history' | 'clients' | 'profile'
 
-export const tabs: { id: Tab; label: string; Icon: typeof History }[] = [
-  { id: 'home', label: 'Prehľad', Icon: LayoutDashboard },
-  { id: 'workout', label: 'Tréning', Icon: Dumbbell },
-  { id: 'history', label: 'História', Icon: History },
-  { id: 'clients', label: 'Klienti', Icon: Users },
-  { id: 'profile', label: 'Profil', Icon: User },
+export const tabs: { id: Tab; label: string; Icon: typeof Scroll }[] = [
+  { id: 'home', label: 'Prehľad', Icon: Temple },
+  { id: 'workout', label: 'Tréning', Icon: Halter },
+  { id: 'history', label: 'História', Icon: Scroll },
+  { id: 'clients', label: 'Klienti', Icon: Busts },
+  { id: 'profile', label: 'Profil', Icon: Bust },
 ]
 
 /** The tabs this account sees: a client-less account has no Klienti. */

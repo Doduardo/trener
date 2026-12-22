@@ -1,19 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSync } from '../sync/SyncProvider'
 import { tap } from '../lib/device'
 import { t } from '../i18n'
 import { cycleMs, figureSvg, framePose, sample } from './sketch/figure'
+import { STATUE } from './ExerciseSketch'
 import { pullUp } from './sketch/exercises'
 
 const ROOM = 112 // px the list must be pulled down to sync; the figure and its line fit in it
 const STRETCH = 7 // how far the hanging body sinks (shoulders to the ears) at full pull
-
-// the figure stands alone above the list, so a little stronger than beside an exercise
-const COLORS = {
-  '--sk-body': 'color-mix(in srgb, var(--text-muted) 62%, var(--surface))',
-  '--sk-far': 'color-mix(in srgb, var(--text-muted) 34%, var(--surface))',
-  '--sk-iron': 'var(--text-muted)',
-} as CSSProperties
 
 type Phase = 'idle' | 'pull' | 'sync' | 'done'
 
@@ -132,7 +126,7 @@ export function PullToSync({ children }: { children: ReactNode }) {
           className="flex flex-col items-center justify-end overflow-hidden"
           style={{ height: pull, transition: phase === 'pull' ? 'none' : 'height 320ms var(--ease-out)' }}
         >
-          <svg ref={fig} viewBox={pullUp.view} className="h-[76px] w-7 shrink-0" style={COLORS} focusable="false" dangerouslySetInnerHTML={{ __html: svg }} />
+          <svg ref={fig} viewBox={pullUp.view} className="h-[76px] w-7 shrink-0" style={STATUE} focusable="false" dangerouslySetInnerHTML={{ __html: svg }} />
           <span className="pb-3 pt-1 text-xs text-muted">{line}</span>
         </div>
       )}

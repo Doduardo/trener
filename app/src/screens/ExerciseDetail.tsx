@@ -135,7 +135,7 @@ export function ExerciseDetail() {
         <TabPanel id="summary">
           {pics && <ExercisePictures pics={pics} moving />}
           {sketch && (
-            <div className="mb-4 rounded-md bg-surface-2 p-2">
+            <div className="mb-4 rounded-md border border-border bg-niche p-2">
               <ExerciseSketch sketch={sketch} animate className="block h-64 w-full" label={t('Animácia cviku {name}', { name })} />
             </div>
           )}

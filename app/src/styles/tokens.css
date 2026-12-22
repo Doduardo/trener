@@ -53,6 +53,14 @@
 }
 
 :root {
+  /* the statues, the same in both themes: the drawn athlete, the muscle map and the dark niche they stand in */
+  --marble: #d8ccb6;
+  --marble-far: #8f8472;
+  --marble-hair: #b3a58c;
+  --marble-cloth: #ece4d4;
+  --marble-line: #3a3226;
+  --bronze: #a5834f;
+  --niche: #13120e;
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-heading: 'Cinzel Variable', Cinzel, 'Times New Roman', serif;
   --font-editorial: 'Cormorant Garamond', 'Times New Roman', serif;
@@ -326,7 +334,7 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 @keyframes app-met { 0% { opacity: 0; transform: scale(1.5) rotate(-3deg); } 60% { opacity: 1; transform: scale(0.96); } 100% { transform: none; } }
 .week-met { animation: app-met 460ms var(--ease-out) both; }
 /* the muscle map: each worked part comes on in turn, the list beside it rises along */
-@keyframes app-muscle { from { fill: var(--border); } }
+@keyframes app-muscle { from { fill: var(--marble); } }
 .muscle-on { animation: app-muscle 360ms var(--ease-out) both; }
 .muscle-row { animation: app-enter 320ms var(--ease-out) both; }
 /* the rest's last seconds: the clock beats once a second */
@@ -465,10 +473,14 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 
 /* an exercise as a statue: two poses side by side; "moving" lays them over each other and fades between them */
 .statue-frames { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 560px; }
-.statue-frames img { width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; background: #13120e; }
+.statue-frames img { width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--niche); }
 @media (prefers-reduced-motion: no-preference) {
-  .statue-frames.moving { position: relative; display: block; max-width: none; height: 320px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #13120e; }
+  .statue-frames.moving { position: relative; display: block; max-width: none; height: 320px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--niche); }
   .statue-frames.moving img { position: absolute; inset: 0 auto 0 50%; width: auto; height: 100%; translate: -50% 0; border: 0; border-radius: 0; }
   .statue-frames.moving img + img { animation: app-poses 3.6s ease-in-out infinite; }
 }
 @keyframes app-poses { 0%, 32% { opacity: 0; } 46%, 78% { opacity: 1; } 94%, 100% { opacity: 0; } }
+
+/* icons cut like letters in stone: straight ends and sharp corners */
+.lucide { stroke-linecap: square; stroke-linejoin: miter; }
+.bg-niche { background: var(--niche); }
