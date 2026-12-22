@@ -20,6 +20,8 @@ import { clientName } from './i18n/clientName'
 const paths: Record<Tab, string> = { home: '/', workout: '/training', history: '/history', clients: '/clients', profile: '/profile' }
 
 const TAB_ROOTS = new Set(['/', '/training', '/history', '/clients', '/profile'])
+/** How far each screen was scrolled when it was left. */
+const places = new Map<string, number>()
 const TAB_ORDER: Tab[] = ['home', 'workout', 'history', 'clients', 'profile']
 
 /** The class the new screen comes in with, for each way of moving (lib/pageMotion plays the old one out). */
@@ -46,6 +48,15 @@ function tabOf(pathname: string): Tab {
   return 'home'
 }
 
+/** Scrolls a new screen to where it starts. It stands before the screen, so a screen that keeps its own place has the last word. */
+function StartAt({ place }: { place: React.RefObject<number | null> }) {
+  useLayoutEffect(() => {
+    if (place.current != null) window.scrollTo(0, place.current)
+    place.current = null
+  }, [place])
+  return null
+}
+
 export function Layout() {
   const { pathname } = useLocation()
   const navType = useNavigationType()
@@ -53,12 +64,16 @@ export function Layout() {
   const screen = useRef<HTMLDivElement>(null)
   const ghost = useRef<ReturnType<typeof takeGhost>>(null)
   const seen = useRef<{ path: string; kind: string; at?: { left: number; top: number } }>({ path: pathname, kind: 'page-fade' })
+  const startAt = useRef<number | null>(null)
   if (seen.current.path !== pathname) {
     // a workout flying to or from its detail is the animation itself (lib/flight): no slide on top of it
     const flew = takeFlight()
     const move = flew ? null : moveOf(seen.current.path, pathname, navType === 'POP')
     // the old screen is still on the page here, before React swaps it: copy it to play out
     ghost.current = takeGhost(screen.current, move)
+    places.set(seen.current.path, window.scrollY)
+    const out = navType === 'POP' || TAB_ROOTS.has(pathname) || (pathname === '/profile/settings' && seen.current.path.startsWith('/profile/'))
+    startAt.current = out ? (places.get(pathname) ?? 0) : 0
     seen.current = { path: pathname, kind: move ? ENTER[move] : '', at: ghost.current ?? undefined }
   }
   const kind = seen.current.kind
@@ -161,6 +176,7 @@ export function Layout() {
         // where the screen sits on the page, so the cover's page colour reaches the screen's edges
         style={seen.current.at ? ({ '--gx': -seen.current.at.left + 'px', '--gy': -seen.current.at.top + 'px' } as React.CSSProperties) : undefined}
       >
+        <StartAt place={startAt} />
         <Suspense fallback={null}>
           <Outlet />
         </Suspense>

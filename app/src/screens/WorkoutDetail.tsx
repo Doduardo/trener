@@ -15,7 +15,11 @@ import { addPastExercise, addPastSet, deleteWorkout, getWorkoutDetail, removePas
 import type { CompleteResult, WorkoutDetail as Detail } from '../data/workouts'
 import { db } from '../data/db'
 import { useUnit, useWorkoutNumbers } from '../hooks'
-import { fmtDate, fmtDuration, fmtMoney, fmtNo, fmtSet, fmtSetTime, fmtTime, fmtVolume, moneyToInput, parseSetTime, plural, toDateInput } from '../lib/format'
+import { useDay } from '../lib/day'
+import { useIsCoach } from '../lib/role'
+import { pastLabel } from '../lib/when'
+import { clientName } from '../i18n/clientName'
+import { fmtDuration, fmtMoney, fmtNo, fmtSet, fmtSetTime, fmtTime, fmtVolume, moneyToInput, parseSetTime, plural, toDateInput } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet } from '../ui/Chrome'
 import { Field, sanitize, TextArea } from '../ui/Inputs'
@@ -154,11 +158,13 @@ export function WorkoutDetail() {
   const unit = useUnit()
   // undefined while loading, null when there is no such finished workout
   const d = useLiveQuery(() => getWorkoutDetail(id), [id])
-  const isSelf = useLiveQuery(async () => {
-    const w = await getWorkoutDetail(id)
-    if (!w) return true
-    return (await db.clients.get(w.workout.client_id))?.is_self ?? true
+  const client = useLiveQuery(async () => {
+    const w = await db.workouts.get(id)
+    return w && db.clients.get(w.client_id)
   }, [id])
+  const isSelf = client?.is_self ?? true
+  const coach = useIsCoach() // someone who trains alone knows whose workout it is
+  const today = useDay()
   // The routine this workout already is: the one it was started from, or one of the same client with the same name
   const existingRoutine = useLiveQuery(
     () =>
@@ -248,8 +254,13 @@ export function WorkoutDetail() {
         </Button>
       </header>
 
+      {coach && client && (
+        <p className="-mt-2 mb-1 font-semibold [overflow-wrap:anywhere]">
+          {isSelf ? clientName(client) : <Link to={'/clients/' + client.id} className="inline-flex min-h-11 items-center">{clientName(client)}</Link>}
+        </p>
+      )}
       <p className="tnum text-sm text-muted" style={flightStyle(w.id, 'when')}>
-        {no != null && fmtNo(no) + ' · '}{fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
+        {no != null && fmtNo(no) + ' · '}{pastLabel(w.started_at, today)} · {fmtTime(w.started_at)} · {fmtDuration((w.ended_at ?? w.started_at) - w.started_at)}
       </p>
       <p className="tnum mt-1 text-sm">
         {d.exercises.length} {plural(d.exercises.length, 'cvik', 'cviky', 'cvikov')} · {d.setCount} {plural(d.setCount, 'séria', 'série', 'sérií')}
@@ -333,7 +344,7 @@ export function WorkoutDetail() {
       </div>
 
       <BottomSheet open={sheet === 'edit'} onClose={close} title={t('Upraviť tréning')}>
-        {sheet === 'edit' && <EditForm d={d} isSelf={isSelf ?? true} onDone={close} />}
+        {sheet === 'edit' && <EditForm d={d} isSelf={isSelf} onDone={close} />}
       </BottomSheet>
 
       <BottomSheet open={editing != null} onClose={close} title={t('Upraviť sériu')}>

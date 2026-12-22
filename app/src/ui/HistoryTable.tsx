@@ -9,7 +9,9 @@ import { useRoomForAllColumns } from '../lib/media'
 import { t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { flightFound, flightStyle, flyClick } from '../lib/flight'
-import { fmtDate, fmtDuration, fmtNo, fmtSet, fmtTime, fmtVolume } from '../lib/format'
+import { useDay } from '../lib/day'
+import { fmtDate, fmtDuration, fmtNo, fmtSessions, fmtSet, fmtTime, fmtVolume } from '../lib/format'
+import { pastLabel } from '../lib/when'
 
 /** The set of an exercise worth showing on one line: the heaviest, then the longest. */
 export const bestSet = <S extends { weight_kg: number | null; reps: number | null; duration_s: number | null }>(sets: S[]): S | undefined =>
@@ -18,6 +20,7 @@ export const bestSet = <S extends { weight_kg: number | null; reps: number | nul
 function TableRow({ item, unit, clientName, roomy, columns }: { item: HistoryItem; unit: Unit; clientName?: string; roomy: boolean; columns: number }) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
+  const today = useDay()
   const { workout, exercises } = item
   const no = useWorkoutNumbers().get(workout.id)
   const to = '/history/' + workout.id
@@ -28,7 +31,7 @@ function TableRow({ item, unit, clientName, roomy, columns }: { item: HistoryIte
       <tr className="row-link cursor-pointer" onClick={(e) => { if (!(e.target as Element).closest('a, button')) navigate(to) }}>
         <td className="num text-muted">{no != null ? fmtNo(no) : ''}</td>
         <td className="nums" style={flightStyle(workout.id, 'when')}>
-          <span className="whitespace-nowrap">{fmtDate(workout.started_at)}</span> <span className="text-muted">{fmtTime(workout.started_at)}</span>
+          <span className="whitespace-nowrap">{pastLabel(workout.started_at, today)}</span> <span className="text-muted">{fmtTime(workout.started_at)}</span>
         </td>
         <td className="w-full">
           <h3 className="workout-name min-w-40" data-flight={workout.id} style={flightStyle(workout.id, 'title')}>
@@ -70,8 +73,16 @@ function TableRow({ item, unit, clientName, roomy, columns }: { item: HistoryIte
   )
 }
 
+/** A month of the history. `count` is all its workouts, also those not loaded yet; undefined until that is known. */
+export interface MonthGroup {
+  key: string
+  month: string
+  count: number | undefined
+  items: HistoryItem[]
+}
+
 /** Finished workouts as one compact table with a heading row per month, for a wide window. */
-export function HistoryTable({ groups, unit, clientNames }: { groups: { month: string; items: HistoryItem[] }[]; unit: Unit; clientNames?: Map<string, string> }) {
+export function HistoryTable({ groups, unit, clientNames }: { groups: MonthGroup[]; unit: Unit; clientNames?: Map<string, string> }) {
   // on a narrower desktop the number of exercises gives its room to the title; the opened row lists them anyway
   const roomy = useRoomForAllColumns()
   // without the room, the client stands under the workout's name and the exercises are not counted
@@ -92,10 +103,13 @@ export function HistoryTable({ groups, unit, clientNames }: { groups: { month: s
         </tr>
       </thead>
       {groups.map((g) => (
-        <tbody key={g.month}>
+        <tbody key={g.key}>
           <tr>
-            <th scope="rowgroup" colSpan={columns} className="!pb-2 !pt-6">
-              <h2 className="meta slash">{g.month}</h2>
+            <th scope="rowgroup" colSpan={columns} className="sticky top-0 z-[5] bg-bg !pb-2 !pt-4">
+              <div className="flex items-baseline gap-3">
+                <h2 className="meta slash">{g.month}</h2>
+                {g.count != null && <span className="nums">{fmtSessions(g.count)}</span>}
+              </div>
             </th>
           </tr>
           {g.items.map((it) => (

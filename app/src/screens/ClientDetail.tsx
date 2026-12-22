@@ -22,7 +22,7 @@ import { db } from '../data/db'
 import { getAgenda, listPlans, listSessions, PlanError, planFromHistory, weekdayOfDay } from '../data/plans'
 import { listRoutines } from '../data/routines'
 import type { PlanStatus } from '../data/plans'
-import { listWorkouts } from '../data/workouts'
+import { countByMonth, listWorkouts } from '../data/workouts'
 import { musclesSince } from '../data/week'
 import { MuscleMap } from '../ui/BodyMap'
 import { useCredit, useUnit, useWeekOf } from '../hooks'
@@ -266,6 +266,7 @@ export function ClientDetail() {
   const rawTab: TabId = TAB_IDS.includes(asked) ? (asked as TabId) : 'prehlad'
   const muscles = useLiveQuery(() => musclesSince(id, 28), [id, today])
   const recent = useLiveQuery(() => listWorkouts(id, rawTab === 'historia' ? histLimit : 3), [id, rawTab, histLimit])
+  const monthCounts = useLiveQuery(() => countByMonth(id), [id])
   const [toDelete, setToDelete] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [planNote, setPlanNote] = useState<string | undefined>()
@@ -528,7 +529,7 @@ export function ClientDetail() {
             <p className="py-2 text-muted">{t('Zatiaľ žiadny odcvičený tréning.')}</p>
           ) : (
             <>
-              <WorkoutList items={recent} unit={unit} headingLevel={2} />
+              <WorkoutList items={recent} unit={unit} headingLevel={2} counts={monthCounts ?? null} />
               {recent.length === histLimit && (
                 <Button variant="secondary" className="w-full" onClick={() => setHistLimit(histLimit + 50)}>{t('Zobraziť staršie')}</Button>
               )}

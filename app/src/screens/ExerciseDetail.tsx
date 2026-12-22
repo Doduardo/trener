@@ -10,7 +10,9 @@ import { exerciseImages } from '../data/exerciseImages'
 import { fieldsOf } from '../data/exercises'
 import { baseName } from '../data/starterNames'
 import { useUnit } from '../hooks'
-import { fmtDate, fmtSet, fmtSetTime, fmtVolume } from '../lib/format'
+import { useDay } from '../lib/day'
+import { pastLabel } from '../lib/when'
+import { fmtSet, fmtSetTime, fmtVolume } from '../lib/format'
 import { lazyDate, t } from '../i18n'
 import { exName } from '../i18n/exercises'
 import { EmptyState } from '../ui/Chrome'
@@ -71,6 +73,7 @@ export function ExerciseDetail() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const unit = useUnit()
+  const today = useDay()
   const [tab, setTab] = useState<Tab>('summary')
   const exercise = useLiveQuery(() => (id ? db.exercises.get(id) : undefined), [id])
   const clientId = useLiveQuery(async () => params.get('client') ?? (await getCurrentClient()).id, [params])
@@ -177,7 +180,7 @@ export function ExerciseDetail() {
             <ol className="flex flex-col gap-3">
               {[...sessions].reverse().map((s) => (
                 <li key={s.workoutId} className="rounded-lg bg-surface px-4 py-3">
-                  <p className="font-semibold">{fmtDate(s.at)}</p>
+                  <p className="font-semibold">{pastLabel(s.at, today)}</p>
                   {s.title && <p className="text-sm text-muted">{s.title}</p>}
                   <ol className="tnum mt-2 flex flex-col gap-1 text-sm" aria-label={t('Série')}>
                     {s.sets.map((set, i) => (

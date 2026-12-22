@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-/** Dark is the main SOKRATES look. "system" follows the phone's own setting. */
+/** Dark is the main Sparta look. "system" follows the phone's own setting. */
 export type Theme = 'dark' | 'light' | 'system'
 
 const KEY = 'seria-theme'

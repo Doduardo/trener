@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon-180x180.png', 'favicon.ico'],
       manifest: {
-        name: 'SOKRATES',
-        short_name: 'SOKRATES',
+        name: 'Sparta',
+        short_name: 'Sparta',
         description: 'Systém pre tréningy, plánovanie a sledovanie výsledkov. Funguje aj bez internetu.',
         lang: 'sk',
         theme_color: '#151412',

@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { Logo } from './Logo'
+import { Logo, Motto } from './Logo'
 import { useTabs } from './Chrome'
 import type { Tab } from './Chrome'
 
@@ -38,7 +38,9 @@ export function SideNav({ current, onChange }: { current: Tab; onChange: (t: Tab
           })}
         </ul>
       </nav>
-      <p lang="en" className="editorial mt-auto px-3 text-lg leading-6 text-muted">The philosophy of strength.</p>
+      <div className="mt-auto px-3 pb-1 text-muted">
+        <Motto className="h-3" />
+      </div>
     </aside>
   )
 }

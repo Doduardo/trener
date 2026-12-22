@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Logo } from './Logo'
+import { Logo, Motto } from './Logo'
 import { davidPortrait, herculesPortrait } from './Sculpture'
 
 /** The frame of every screen before the app: the brand with a sculpture above the form, or beside it on a wide window. */
@@ -14,9 +14,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <Logo size="lg" />
           </h1>
           <span aria-hidden className="mt-4 h-0.5 w-12 bg-accent-line" />
-          <p lang="en" className="editorial mt-3 max-w-[7.5em] text-2xl leading-7 lg:max-w-none lg:text-[32px] lg:leading-10">
-            The philosophy of strength.
-          </p>
+          <Motto className="mt-4 h-3.5 self-start lg:h-5" />
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-[420px] flex-col justify-center px-6 py-8">{children}</div>

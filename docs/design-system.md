@@ -1,6 +1,6 @@
-# SOKRATES design system
+# Sparta design system
 
-*The philosophy of strength.* Classical sculpture, marble and bronze on near-black. Live sample of every part: open the app at `#/design`.
+*ΜΟΛΩΝ ΛΑΒΕ*, "come and take them": what Leonidas answered at Thermopylae. Classical sculpture, marble and bronze on near-black. Live sample of every part: open the app at `#/design`.
 
 ## Tokens
 
@@ -42,12 +42,14 @@ Cinzel for the logo, screen titles, section titles (`.meta.slash`) and workout n
 - **Active workout:** set rows 60 px, weight and reps 24 px, rest timer 34 px. Finishing is possible at the top and after the last set. No sculptures here.
 - **Sculptures:** `SculpturePanel` and `SculptureCrop` pick the figure from the workout's name or its muscles (`src/lib/sculpture.ts`). All are cut out and graded to one light from the upper right; they stand on `.obsidian`, dark in both themes. Replace a file in `app/src/assets/sculptures/` to swap one.
 - **Exercises as statues:** listed in `STATUES` (`src/data/exerciseImages.ts`), so far the barbell squat and the bench press. Files are `public/exercises/statue-<id>-0`, `-1` (600 × 800, same statue, camera and base) and `-thumb` (square). Have a coach check the technique before adding one.
+- **Long lists** are grouped (history by month, routines by client on a phone): `.group-head` stays at the top with the number of its rows. The two latest days read “Dnes” and “Včera” (`pastLabel`).
 - **Lines** stand only between the rows of a list: none above the first row, none below the last. A group of figures keeps its two. A sentence such as “nothing planned” stands without them, and icon buttons beside a section title have no frame.
 - **Workout and routine names** in lists: `.workout-name` (Cinzel 20 px, accent text) comes first, then whose and when, then the figures, both muted (`ui/WorkoutLines`). Names wrap to two lines; a long client name is cut before the date is.
+- **Start of the app:** `ui/Splash` raises a worn bronze shield with the red lambda (`shield.webp`, generated for the app, cut to a circle so it works on both grounds), then the name and the motto.
 - **Empty screens:** `ui/Niche` puts one marble statue in a dark arch (`niche-*.webp`, 400 px high, kept offline).
 - **Drawn statues:** the moving athlete (`src/ui/sketch`), the muscle map (`src/ui/muscleMap.ts`) and the small pictures share `--marble*`, `--bronze` and `--niche`, the same in both themes. Untrained muscles are marble, trained ones turn terracotta. Exercises stand in the dark niche (`bg-niche`), like the statue photos.
 - **Icons:** the main sections use our own set in `src/ui/icons.tsx` (temple, dumbbell, scroll, crested Spartan helmets); tools stay Lucide. `.lucide` gives both straight ends and sharp corners.
-- **Logo:** `app/brand/` has the sigma mark and the wordmark (its E is a Greek sigma, SOKRATΣS; plain text stays SOKRATES) as SVG for dark and light grounds and in one colour, drawn from the Cinzel outlines (SIL Open Font License). App icons come from `app/public/icon.svg` with `npx pwa-assets-generator`.
+- **Logo:** `app/brand/` has the mark (the Spartan lambda, on its own, no ring) and the wordmark (both A are a lambda, SPΛRTΛ; plain text says Sparta) as SVG for dark and light grounds and in one colour, drawn from the Cinzel outlines (SIL Open Font License). The motto is drawn too (`Motto` in `ui/Logo`), because the fonts kept offline have no Greek. App icons come from `app/public/icon.svg` with `npx pwa-assets-generator`.
 
 ## Words
 

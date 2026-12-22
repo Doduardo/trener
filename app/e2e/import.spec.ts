@@ -74,7 +74,7 @@ test('the Workout tab lists every routine in one list, opening one shows it firs
   await page.goto('/#/training')
   const list = page.getByRole('list', { name: 'Všetky rutiny' })
   await expect(list.getByRole('link')).toHaveCount(2) // no folders to open: everything is there
-  await expect(list.getByRole('link', { name: /Plán A.*Klient Domovský/ })).toBeVisible()
+  await expect(list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Klient Domovský' }) }).getByRole('link', { name: /Plán A/ })).toBeVisible()
   await list.getByRole('link', { name: /Plán A/ }).click()
 
   // tapping a routine shows it, it does not start
@@ -151,4 +151,27 @@ test('a workout that already is a routine shows a link to it instead of "Uloži�
   await page.goto('/#/history')
   await page.getByRole('link', { name: /Plán A/ }).first().click()
   await expect(page.getByRole('button', { name: 'Uložiť ako rutinu' })).toBeVisible()
+})
+
+test('the month stays at the top of a long history with its number of workouts, and a workout says whose it is', async ({ page }) => {
+  await page.goto('/#/profile/import')
+  const [head, line] = CSV.split('\n')
+  const rows = Array.from({ length: 28 }, (_, i) => line.replace(/^"[^"]*","[^"]*","[^"]*"/, `"Tréning ${i + 1}","Oct ${i + 1}, 2025, 4:10 PM","Oct ${i + 1}, 2025, 5:00 PM"`))
+  await page.getByLabel('Vybrať súbor CSV s tréningami').setInputFiles({ name: 'Dlhá História.csv', mimeType: 'text/csv', buffer: Buffer.from([head, ...rows].join('\n')) })
+  await page.getByRole('button', { name: 'Importovať' }).click()
+  await expect(page.getByText(/Hotovo/)).toBeVisible()
+  await page.goto('/#/history')
+  const month = page.getByRole('heading', { name: 'október 2025' })
+  await expect(page.getByRole('region', { name: 'október 2025' }).getByText('28 tréningov')).toBeVisible()
+  await page.getByRole('heading', { name: 'Tréning 10', exact: true }).scrollIntoViewIfNeeded()
+  await expect(month).toBeInViewport()
+  await page.getByRole('heading', { name: 'Tréning 10', exact: true }).click()
+  // the workout opens at its top, and going back returns to the same place in the list
+  const owner = page.getByRole('link', { name: 'Dlhá História', exact: true })
+  await expect(owner).toBeInViewport()
+  await page.getByRole('button', { name: 'Späť na históriu' }).click()
+  await expect(page.getByRole('heading', { name: 'Tréning 10', exact: true })).toBeInViewport()
+  await page.getByRole('heading', { name: 'Tréning 10', exact: true }).click()
+  await owner.click()
+  await expect(page.getByRole('heading', { name: 'Dlhá História', level: 1 })).toBeVisible()
 })

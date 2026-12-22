@@ -22,7 +22,8 @@ function preview(s: RoutineSummary): string {
 }
 
 /**
- * The routines of every client in one list, or of the one chosen. With everyone, each shows whose it is. Tapping one opens
+ * The routines of every client, or of the one chosen. With everyone they are grouped by client: on a phone under the
+ * client's name, which stays at the top; as cards each says whose it is, so clients with one routine leave no gaps. Tapping one opens
  * it to look through and start; nothing starts from the list itself.
  */
 export function ClientRoutines({ clientId, onNew }: { clientId: string | null; onNew: () => void }) {
@@ -31,7 +32,7 @@ export function ClientRoutines({ clientId, onNew }: { clientId: string | null; o
     const clients = (await listClients()).filter((c) => (coach || c.is_self) && (clientId == null || c.id === clientId))
     // clients as the client list has them (you first); inside a client, as they are kept
     const groups = await Promise.all(clients.map(async (c) => ({ client: c, routines: (await listRoutines(c.id)).routines })))
-    return groups.flatMap((g) => g.routines.map((r) => ({ client: g.client, r })))
+    return groups.filter((g) => g.routines.length > 0)
   }, [clientId, coach])
 
   if (items === undefined) return null
@@ -44,23 +45,36 @@ export function ClientRoutines({ clientId, onNew }: { clientId: string | null; o
       />
     )
 
+  const named = coach && clientId == null
   return (
-    <ul className="ledger card-grid grid grid-cols-1 md:grid-cols-2 md:gap-4 2xl:grid-cols-3" aria-label={t('Všetky rutiny')}>
-      {items.map(({ client, r }) => (
-        <li key={r.routine.id}>
-          {/* a row of the list on a phone; from a tablet up a card with the sculpture of its kind */}
-          <Link to={'/routines/' + r.routine.id} className="row-link flex min-h-16 items-center gap-3 py-3 md:h-full md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border md:py-0 md:hover:border-border-input">
-            <SculptureCrop theme={workoutTheme(r.routine.name, r.muscles)} className="hidden h-32 md:block" />
-            <span className="min-w-0 flex-1 md:p-4">
-              <span className="workout-name block">{r.routine.name}</span>
-              <span className="line-clamp-3 break-words text-sm text-muted">
-                {coach && clientId == null && <><span className="font-semibold text-text">{clientName(client)}</span> · </>}
-                {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
-                {r.exerciseCount > 0 && ' · ' + preview(r)}
-              </span>
-            </span>
-            <ChevronRight className="size-5 shrink-0 text-muted md:hidden" aria-hidden />
-          </Link>
+    <ul className="flex flex-col gap-4 md:grid md:grid-cols-2 2xl:grid-cols-3" aria-label={t('Všetky rutiny')}>
+      {items.map(({ client, routines }) => (
+        <li key={client.id} className="md:contents">
+          {named && (
+            <div className="group-head flex md:hidden">
+              <h3 className="min-w-0 truncate text-base font-semibold">{clientName(client)}</h3>
+              <span className="meta nums shrink-0">{routines.length} {plural(routines.length, 'rutina', 'rutiny', 'rutín')}</span>
+            </div>
+          )}
+          <ul className="ledger card-grid md:contents">
+            {routines.map((r) => (
+              <li key={r.routine.id}>
+                {/* a row of the list on a phone; from a tablet up a card with the sculpture of its kind */}
+                <Link to={'/routines/' + r.routine.id} className="row-link flex min-h-16 items-center gap-3 py-3 md:h-full md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border md:py-0 md:hover:border-border-input">
+                  <SculptureCrop theme={workoutTheme(r.routine.name, r.muscles)} className="hidden h-32 md:block" />
+                  <span className="min-w-0 flex-1 md:p-4">
+                    <span className="workout-name block">{r.routine.name}</span>
+                    <span className="line-clamp-3 break-words text-sm text-muted">
+                      {named && <span className="hidden md:inline"><span className="font-semibold text-text">{clientName(client)}</span> · </span>}
+                      {r.exerciseCount} {plural(r.exerciseCount, 'cvik', 'cviky', 'cvikov')}
+                      {r.exerciseCount > 0 && ' · ' + preview(r)}
+                    </span>
+                  </span>
+                  <ChevronRight className="size-5 shrink-0 text-muted md:hidden" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </li>
       ))}
     </ul>

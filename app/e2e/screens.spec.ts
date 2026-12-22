@@ -160,7 +160,7 @@ test('a workout in progress shows its volume and how many sets are done', async 
   await page.getByRole('button', { name: 'Importovať' }).click()
   await expect(page.getByText(/Hotovo/)).toBeVisible()
   await page.goto('/#/training')
-  await page.getByRole('link', { name: /Plán A.*Metrika Klient/ }).click()
+  await page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Metrika Klient' }) }).getByRole('link', { name: /Plán A/ }).click()
   await page.getByRole('button', { name: 'Spustiť tréning' }).click()
   await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Hotové série: 0 z 3' })).toBeVisible() // the figures roll, their text is for screen readers
@@ -323,14 +323,14 @@ test("editing another client's routine keeps it with that client", async ({ page
   await expect(page.getByText(/Hotovo/)).toBeVisible()
   await page.goto('/#/training')
   // the open client is "Ja"; the routine belongs to the imported client
-  await page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Plán A.*Cudzí Klient/ }).click()
+  await page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Cudzí Klient' }) }).getByRole('link', { name: /Plán A/ }).click()
   await page.getByRole('link', { name: 'Upraviť' }).click()
   await expect(page.getByLabel('Názov rutiny')).toHaveValue('Plán A') // loaded
   await page.getByLabel('Názov rutiny').fill('Plán Z')
   await page.getByRole('button', { name: 'Uložiť' }).click()
   await expect(page).toHaveURL(/#\/training$/) // saved
   await page.goto('/#/training')
-  await expect(page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('link', { name: /Plán Z.*Cudzí Klient/ })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Všetky rutiny' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Cudzí Klient' }) }).getByRole('link', { name: /Plán Z/ })).toBeVisible()
 })
 
 test('a past date writes the workout into the history instead of planning it', async ({ page }) => {

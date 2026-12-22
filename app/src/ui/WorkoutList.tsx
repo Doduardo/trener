@@ -4,11 +4,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { flightFound, flightStyle, flyClick, isFresh } from '../lib/flight'
 import { fieldsOf } from '../data/exercises'
 import type { HistoryItem } from '../data/workouts'
-import { fmtDate, fmtMonth, fmtSet } from '../lib/format'
+import { monthKey } from '../data/workouts'
+import { fmtDate, fmtMonth, fmtSessions, fmtSet } from '../lib/format'
 import { WorkoutLines } from './WorkoutLines'
 import { useDesktop } from '../lib/media'
 import { t } from '../i18n'
 import { bestSet, HistoryTable } from './HistoryTable'
+import type { MonthGroup } from './HistoryTable'
 import { exName } from '../i18n/exercises'
 
 function Card({ item, unit }: { item: HistoryItem; unit: 'kg' | 'lb' }) {
@@ -92,36 +94,43 @@ function Row({ item, unit, clientName }: { item: HistoryItem; unit: 'kg' | 'lb';
 
 /**
  * Finished workouts, newest first, grouped by month. With `clientNames` every card says whose workout it is,
- * which the overall history needs and a single client's does not.
+ * which the overall history needs and a single client's does not. The month stays at the top while its workouts scroll by.
+ * `counts` are the whole months when `items` is only a part of them (null while they load); without it the items are counted.
  */
 export function WorkoutList({
   items,
   unit,
   clientNames,
+  counts,
   headingLevel = 2,
 }: {
   items: HistoryItem[]
   unit: 'kg' | 'lb'
   clientNames?: Map<string, string>
+  counts?: Map<string, number> | null
   headingLevel?: 2 | 3
 }) {
-  const groups: { month: string; items: HistoryItem[] }[] = []
+  const groups: MonthGroup[] = []
   for (const it of items) {
-    const month = fmtMonth(it.workout.started_at)
+    const key = monthKey(it.workout.started_at)
     const last = groups[groups.length - 1]
-    if (last?.month === month) last.items.push(it)
-    else groups.push({ month, items: [it] })
+    if (last?.key === key) last.items.push(it)
+    else groups.push({ key, month: fmtMonth(it.workout.started_at), count: undefined, items: [it] })
   }
+  for (const g of groups) g.count = counts === undefined ? g.items.length : counts?.get(g.key)
   const desktop = useDesktop()
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
   if (desktop) return <HistoryTable groups={groups} unit={unit} clientNames={clientNames} />
   return (
     <>
       {groups.map((g) => (
-        <section key={g.month} className="mb-6" aria-labelledby={'m-' + g.month}>
-          <Heading id={'m-' + g.month} className="meta slash mb-2">
-            {g.month}
-          </Heading>
+        <section key={g.key} className="mb-6" aria-labelledby={'m-' + g.key}>
+          <div className="group-head flex">
+            <Heading id={'m-' + g.key} className="meta slash">
+              {g.month}
+            </Heading>
+            {g.count != null && <span className="meta nums shrink-0">{fmtSessions(g.count)}</span>}
+          </div>
           <div className="flex flex-col">
             {g.items.map((it) => (
               <Row key={it.workout.id} item={it} unit={unit} clientName={clientNames?.get(it.workout.client_id)} />

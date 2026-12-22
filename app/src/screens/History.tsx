@@ -7,7 +7,7 @@ import { foldName } from '../data/clients'
 import { db } from '../data/db'
 import { dayOfDate } from '../data/plans'
 import type { HistoryItem } from '../data/workouts'
-import { listAllWorkouts, listWorkouts } from '../data/workouts'
+import { countByMonth, listAllWorkouts, listWorkouts } from '../data/workouts'
 import { useUnit, useVisibleClients } from '../hooks'
 import { Button } from '../ui/Button'
 import { ClientFilter } from '../ui/ClientFilter'
@@ -65,6 +65,7 @@ export function History() {
   const filter = clients?.length === 1 ? clients[0]!.id : clients && chosen !== ALL && !clients.some((c) => c.id === chosen) ? ALL : chosen
   const reach = wide ? WIDE : limit
   const loaded = useKeptQuery('history:' + filter + ':' + reach, async () => (clients ? (filter === ALL ? listAllWorkouts(reach) : listWorkouts(filter, reach)) : undefined), [clients, filter, reach])
+  const monthCounts = useKeptQuery('month-counts:' + filter, () => countByMonth(filter === ALL ? undefined : filter), [filter])
   const several = (clients?.length ?? 0) > 1
   const counts = new Map<number, number>()
   for (const it of loaded ?? []) counts.set(dayOf(it), (counts.get(dayOf(it)) ?? 0) + 1)
@@ -198,7 +199,7 @@ export function History() {
         />
       ) : (
         <>
-          <WorkoutList items={shownItems ?? items} unit={unit} clientNames={filter === ALL && several ? names : undefined} />
+          <WorkoutList items={shownItems ?? items} unit={unit} clientNames={filter === ALL && several ? names : undefined} counts={view === 'list' && needle === '' ? (monthCounts ?? null) : undefined} />
           {view === 'list' && needle === '' && items.length >= limit && (
             <Button variant="secondary" className="w-full" onClick={() => setLimit(limit + PAGE)}>{t('Zobraziť staršie')}</Button>
           )}

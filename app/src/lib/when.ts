@@ -1,6 +1,6 @@
 import type { Reason } from '../data/overview'
-import { weekdayOfDay } from '../data/plans'
-import { fmtDayMonth, fmtMoney, plural, weekdayShort } from './format'
+import { dayOfDate, weekdayOfDay } from '../data/plans'
+import { fmtDate, fmtDayMonth, fmtMoney, plural, weekdayShort } from './format'
 import { t } from '../i18n'
 
 /** "Dnes", "Zajtra", or the weekday and date, for a calendar day counted from today. */
@@ -8,6 +8,14 @@ export function dayLabel(day: number, today: number): string {
   if (day === today) return t('Dnes')
   if (day === today + 1) return t('Zajtra')
   return weekdayShort()[weekdayOfDay(day) - 1] + ' ' + fmtDayMonth(day)
+}
+
+/** "Dnes", "Včera", or the weekday and date, for something that already happened. */
+export function pastLabel(ms: number, today: number): string {
+  const day = dayOfDate(new Date(ms))
+  if (day === today) return t('Dnes')
+  if (day === today - 1) return t('Včera')
+  return fmtDate(ms)
 }
 
 /** One short phrase for each reason a client needs a look. The words carry the meaning, the colour only backs it. */

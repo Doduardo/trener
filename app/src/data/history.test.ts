@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { getClientStats } from './clients'
 import { initData } from './core'
 import { CoachDb, switchDatabase } from './db'
-import { listAllWorkouts, listWorkouts } from './workouts'
+import { countByMonth, listAllWorkouts, monthKey, listWorkouts } from './workouts'
 import { applyImport, parseWorkoutCsv } from './workoutImport'
 
 const HEAD = '"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"'
@@ -16,6 +16,14 @@ beforeEach(async () => {
 })
 
 describe('history across clients', () => {
+  it('counts the workouts of each month, for everyone or one client', async () => {
+    const a = await applyImport(parseWorkoutCsv([HEAD, row('A1', 1), row('A2', 5), row('A3', 5).replaceAll('Dec', 'Nov')].join('\n')), { newClientName: 'Ala' }, { makeRoutines: false })
+    await applyImport(parseWorkoutCsv([HEAD, row('B1', 3)].join('\n')), { newClientName: 'Boris' }, { makeRoutines: false })
+    expect([...(await countByMonth())].sort()).toEqual([['2026-11', 1], ['2026-12', 3]])
+    expect((await countByMonth(a.clientId)).get('2026-12')).toBe(2)
+    expect(monthKey(new Date(2026, 0, 31, 23, 59).getTime())).toBe('2026-01')
+  })
+
   it('lists every client\'s workouts newest first, and one client\'s on their own', async () => {
     const a = await applyImport(parseWorkoutCsv([HEAD, row('A1', 1), row('A2', 5)].join('\n')), { newClientName: 'Ala' }, { makeRoutines: false })
     const b = await applyImport(parseWorkoutCsv([HEAD, row('B1', 3), row('B2', 9)].join('\n')), { newClientName: 'Boris' }, { makeRoutines: false })

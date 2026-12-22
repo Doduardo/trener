@@ -124,7 +124,7 @@ test('isolation: a second client sees none of the first client\'s routines, and 
   // everyone together: the routine is there, and says whose it is
   await page.getByRole('button', { name: /^Čie rutiny zobraziť/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Všetci' }).click()
-  await expect(page.getByRole('link', { name: /Len pre Cyrila.*Cyril Prvý/ })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Cyril Prvý' }) }).getByRole('link', { name: /Len pre Cyrila/ })).toBeVisible()
 
   // back to the first client: copy the routine to Dana
   await page.goto('/#/clients')

@@ -247,6 +247,23 @@ export function listAllWorkouts(limit = 50, except?: string): Promise<HistoryIte
   })
 }
 
+/** The local month a moment falls in, as a key: "2026-12". */
+export function monthKey(ms: number): string {
+  const d = new Date(ms)
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+}
+
+/** How many finished workouts each month has, for one client or everyone: a list that loads page by page can't count them itself. */
+export async function countByMonth(clientId?: string): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+  await (clientId ? db.workouts.where('client_id').equals(clientId) : db.workouts.toCollection()).each((w) => {
+    if (w.status !== 'done') return
+    const key = monthKey(w.started_at)
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  })
+  return counts
+}
+
 // ---------- writing ----------
 
 /**

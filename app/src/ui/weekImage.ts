@@ -196,7 +196,7 @@ export async function weekImage(input: WeekImageInput): Promise<Blob> {
 
   ctx.font = body(24)
   ctx.fillStyle = c.muted
-  ctx.fillText(t('Tréningový denník SOKRATES'), PAD, H - 56)
+  ctx.fillText(t('Tréningový denník Sparta'), PAD, H - 56)
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'))
 }

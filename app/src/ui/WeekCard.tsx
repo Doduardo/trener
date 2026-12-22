@@ -29,7 +29,7 @@ async function shareWeek(client: Client, week: WeekSummary, unit: Unit) {
   const report = await clientReport(client.id, localStart(monday), now.getTime())
   const { weekImage } = await import('./weekImage')
   const blob = await weekImage({ client: clientName(client), monday, done: week.done, goal: week.goal, streak: week.streak, report, muscles: week.muscles, unit })
-  const file = new File([blob], 'SOKRATES ' + clientName(client) + ' ' + fmtDayMonth(monday).replace(/\s/g, '') + '.png', { type: 'image/png' })
+  const file = new File([blob], 'Sparta ' + clientName(client) + ' ' + fmtDayMonth(monday).replace(/\s/g, '') + '.png', { type: 'image/png' })
   if (canShareFile(file)) await shareFile(file)
   else downloadFile(file)
 }

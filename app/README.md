@@ -1,4 +1,4 @@
-# SOKRATES
+# Sparta
 
 A workout log for a coach and their clients. It runs in the phone's browser, installs to the home screen, and works offline. Data lives on the device (IndexedDB) first. With a server configured (see "Sign-in and sync" below) it also signs in and syncs to Supabase, so a new phone only needs a login. Without a server there is no account. Backups to a file are in Profile, Záloha.
 

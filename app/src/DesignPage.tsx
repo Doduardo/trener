@@ -5,7 +5,7 @@ import { Button } from './ui/Button'
 import { BottomSheet, ClientSwitcher, EmptyState, WorkoutDock } from './ui/Chrome'
 import { Field, SegmentedControl, useDraft } from './ui/Inputs'
 import { LineChart } from './ui/LineChart'
-import { Logo, LogoMark } from './ui/Logo'
+import { Logo, LogoMark, Motto } from './ui/Logo'
 import { GalleryRow, SculpturePanel } from './ui/Sculpture'
 import type { Theme as SculptureTheme } from './lib/sculpture'
 import medalConsistency from './assets/sculptures/medal-consistency.webp'
@@ -82,7 +82,7 @@ export function DesignPage() {
           <LogoMark mono className="size-8" />
           <Logo size="lg" />
         </div>
-        <p lang="en" className="editorial text-2xl">The philosophy of strength.</p>
+        <Motto className="h-4" />
       </Section>
 
       <Section title="Galéria">
