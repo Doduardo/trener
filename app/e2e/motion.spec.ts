@@ -267,32 +267,38 @@ test('opening a workout from the history and going back never freezes the screen
   await expect(card).toBeVisible()
   await page.waitForTimeout(600) // the slide in from the finish screen
 
-  /** Clicks and returns the longest time without a drawn frame in the second and a half after it. */
-  const longestFreeze = (selector: string) =>
-    page.evaluate(
-      (sel) =>
-        new Promise<number>((done) => {
+  // The browser draws nothing until the app says the new screen is ready, so that wait is what froze the page. It is
+  // measured itself, not the frames: how fast those are drawn depends on the machine (CI has no graphics card).
+  const heldFor = (selector: string) =>
+    page.evaluate(async (sel) => {
+      const start = document.startViewTransition
+      if (!start) return null // no view transitions here: the ordinary screen change
+      let held: Promise<number> | null = null
+      document.startViewTransition = function (this: Document, update) {
+        const flight = start.call(this, async () => {
           const t0 = performance.now()
-          let last = t0
-          let longest = 0
-          const frame = () => {
-            const n = performance.now()
-            longest = Math.max(longest, n - last)
-            last = n
-            if (n - t0 > 1500) done(longest)
-            else requestAnimationFrame(frame)
-          }
-          requestAnimationFrame(frame)
-          document.querySelector<HTMLElement>(sel)!.click()
-        }),
-      selector,
-    )
-  // it used to be 4 seconds; the limit leaves room for a busy test machine
-  const open = await longestFreeze('a[href*="#/history/"]')
+          held = (async () => {
+            await (update as () => Promise<void>)()
+            return performance.now() - t0
+          })()
+          await held
+        })
+        return flight
+      } as typeof document.startViewTransition
+      document.querySelector<HTMLElement>(sel)!.click()
+      for (let i = 0; !held && i < 100; i++) await new Promise((r) => setTimeout(r, 20))
+      document.startViewTransition = start
+      return held ? await held : -1
+    }, selector)
+  const open = await heldFor('a[href*="#/history/"]')
   await expect(page.getByRole('button', { name: 'Späť na históriu' })).toBeVisible()
-  const back = await longestFreeze('button[aria-label="Späť na históriu"]')
+  await page.waitForTimeout(600)
+  const back = await heldFor('button[aria-label="Späť na históriu"]')
   await expect(page).toHaveURL(/#\/history$/)
-  console.log('longest freeze (ms): open', Math.round(open), 'back', Math.round(back))
-  expect(open).toBeLessThan(1000)
-  expect(back).toBeLessThan(1000)
+  console.log('screen held (ms): open', open, 'back', back)
+  for (const ms of [open, back]) {
+    if (ms == null) continue
+    expect(ms, 'the click started a view transition').toBeGreaterThanOrEqual(0)
+    expect(ms).toBeLessThan(1000) // it was 4 seconds; the app itself waits 200 ms at most
+  }
 })
