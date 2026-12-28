@@ -41,6 +41,21 @@ export interface ActiveWorkoutBase<E extends ActiveExerciseBase = ActiveExercise
   othersActive: Workout[]
 }
 
+/** A running workout with no set ticked for this long was most likely forgotten. The server's reminder uses the same time (supabase/0005_workout_reminder.sql). */
+export const FORGOTTEN_MS = 90 * 60_000
+
+/** When a set of this workout was last ticked, or null when none is. */
+export function lastTick(active: ActiveWorkoutBase): number | null {
+  const at = active.exercises.flatMap((e) => e.sets).flatMap((s) => (s.completed && s.completed_at != null ? [s.completed_at] : []))
+  return at.length ? Math.max(...at) : null
+}
+
+/** Is the workout still running only because nobody ended it? */
+export const isForgotten = (active: ActiveWorkoutBase, at = now()) => at - Math.max(active.workout.started_at, lastTick(active) ?? 0) >= FORGOTTEN_MS
+
+/** When a forgotten workout really ended: with its last ticked set, or an hour after the start when nothing was ticked. */
+export const forgottenEnd = (active: ActiveWorkoutBase) => lastTick(active) ?? active.workout.started_at + 60 * 60_000
+
 /** The running workout with each exercise's history (last time, best so far). */
 export type ActiveWorkout = ActiveWorkoutBase<ActiveExercise> & {
   /** false while the earlier workouts are still being read: no "previous" values or records yet */
@@ -832,7 +847,8 @@ export async function saveWorkoutText(workoutId: string, text: { title?: string;
 /** `charge: false` saves the session as free (a trial, a gift) without touching the client's price. */
 export async function finishWorkout(
   workoutId: string,
-  input: { title: string; notes: string; charge?: boolean },
+  /** `endedAt`: when it really ended, for a workout nobody stopped in time; now when left out */
+  input: { title: string; notes: string; charge?: boolean; endedAt?: number },
 ): Promise<FinishSummary> {
   return db.transaction('rw', [db.workouts, db.workout_exercises, db.workout_sets, db.clients], async () => {
     const workout = await activeOrThrow(workoutId)
@@ -844,17 +860,18 @@ export async function finishWorkout(
     const wes = await db.workout_exercises.where('workout_id').equals(workoutId).toArray()
     await db.workout_exercises.bulkDelete(wes.filter((e) => !usedWe.has(e.id)).map((e) => e.id))
     const t = now()
+    const endedAt = Math.min(t, Math.max(workout.started_at, input.endedAt ?? t))
     const priceCents = input.charge === false ? 0 : await priceOf(workout.client_id)
     await db.workouts.update(workoutId, {
       status: 'done',
       price_cents: priceCents,
       title: input.title.trim(),
       notes: input.notes.trim(),
-      ended_at: t,
+      ended_at: endedAt,
       rest_ends_at: null,
       updated_at: t,
     })
-    return { exerciseCount: usedWe.size, setCount: kept.length, volumeKg: volumeOf(kept), durationMs: t - workout.started_at, priceCents }
+    return { exerciseCount: usedWe.size, setCount: kept.length, volumeKg: volumeOf(kept), durationMs: endedAt - workout.started_at, priceCents }
   })
 }
 

@@ -3,7 +3,7 @@ import { narrow, playGhost, takeGhost } from './lib/pageMotion'
 import type { PageMove } from './lib/pageMotion'
 import { takeFlight } from './lib/flight'
 import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { adjustRest, skipRest } from './data/workouts'
+import { adjustRest, isForgotten, skipRest } from './data/workouts'
 import { useActiveWorkout, useCurrentClient, useKeepScreenOn } from './hooks'
 import { playBeep, useWakeLock, vibrate } from './lib/device'
 import { cancelRestPush, cancelStaleRestPush, scheduleRestPush } from './lib/restPush'
@@ -194,7 +194,7 @@ export function Layout() {
       {docked && active && (
         <div className="no-print rest-in fixed inset-x-0 z-10 mx-auto max-w-[432px] px-4 lg:mx-0 lg:max-w-[624px] lg:px-8 2xl:px-10" style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}>
           <WorkoutDock
-            info={dockInfo(active)}
+            info={{ ...dockInfo(active), forgotten: isForgotten(active) }}
             client={client && !client.is_self ? clientName(client) : ''}
             startedAt={active.workout.started_at}
             restEndsAt={endsAt}

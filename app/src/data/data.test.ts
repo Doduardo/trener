@@ -45,6 +45,9 @@ import {
   deleteWorkout,
   discardWorkout,
   finishWorkout,
+  forgottenEnd,
+  FORGOTTEN_MS,
+  isForgotten,
   getWorkoutDetail,
   removePastSet,
   updateWorkout,
@@ -152,6 +155,30 @@ describe('workout lifecycle', () => {
     expect(history[0].exercises).toHaveLength(1)
     expect(history[0].exercises[0].sets).toHaveLength(1)
     expect(await db.workout_sets.count()).toBe(1)
+  })
+
+  it('a workout left running is forgotten, and ends with its last ticked set', async () => {
+    const id = await startWorkout(selfId)
+    await addExercises(id, [(await exercise('Kliky')).id])
+    const start = Date.now() - 48 * 3_600_000
+    await db.workouts.update(id, { started_at: start })
+    let view = (await getActiveWorkout())!
+    expect(isForgotten(view)).toBe(true)
+    expect(forgottenEnd(view)).toBe(start + 3_600_000) // nothing ticked: an hour
+
+    await updateSet(view.exercises[0].sets[0].id, { reps: 10 })
+    await setCompleted(view.exercises[0].sets[0].id, true)
+    view = (await getActiveWorkout())!
+    expect(isForgotten(view)).toBe(false) // a set just now: someone is training, however long ago it started
+
+    const last = start + 50 * 60_000
+    await db.workout_sets.update(view.exercises[0].sets[0].id, { completed_at: last })
+    view = (await getActiveWorkout())!
+    expect(isForgotten(view, last + FORGOTTEN_MS - 1)).toBe(false)
+    expect(isForgotten(view, last + FORGOTTEN_MS)).toBe(true)
+    const summary = await finishWorkout(id, { title: '', notes: '', endedAt: forgottenEnd(view) })
+    expect(summary.durationMs).toBe(50 * 60_000)
+    expect((await db.workouts.get(id))?.ended_at).toBe(last)
   })
 
   it('refuses to save a workout with nothing done, and can discard it', async () => {

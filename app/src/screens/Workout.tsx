@@ -8,16 +8,16 @@ import type { Unit } from '../data/core'
 import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
 import { allowExtraWeight } from '../data/exercises'
-import { addSet, addToSuperset, discardWorkout, leaveSuperset, moveExercise, moveExerciseTo, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
+import { addSet, addToSuperset, discardWorkout, isForgotten, lastTick, leaveSuperset, moveExercise, moveExerciseTo, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import { buzz, primeAudio, tap } from '../lib/device'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkoutWithHistory, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
-import { fmtDate, fmtRecord, fmtSet, fmtSetTime, fmtTime, fmtVolume, parseSetTime } from '../lib/format'
+import { fmtDate, fmtDuration, fmtRecord, fmtSet, fmtSetTime, fmtTime, fmtVolume, parseSetTime } from '../lib/format'
 import { Button } from '../ui/Button'
 import { BottomSheet, EmptyState, Toast } from '../ui/Chrome'
 import { TextArea, useDraft } from '../ui/Inputs'
 import { WheelPicker } from '../ui/WheelPicker'
-import { ElapsedClock, ExerciseCard, RpePicker, SetRow, SetTypePicker } from '../ui/Workout'
+import { ElapsedClock, ExerciseCard, RpePicker, SetRow, SetTypePicker, useTick } from '../ui/Workout'
 import { Roll } from '../ui/Roll'
 import { AsideBlock, Page } from '../ui/Page'
 import { t } from '../i18n'
@@ -329,6 +329,9 @@ export function WorkoutScreen() {
     return () => clearTimeout(id)
   }, [undo])
 
+  // a workout left running says so without anything else changing on the screen
+  useTick(60_000, active != null)
+
   if (active === undefined) return null // still loading from the database
   if (active === null) return <Navigate to="/" replace />
 
@@ -459,6 +462,13 @@ export function WorkoutScreen() {
           </div>
         )}
       </div>
+
+      {isForgotten(active) && (
+        <div role="status" className="mb-4 rounded-md bg-warning-soft p-3 text-sm text-warning">
+          <p>{t('Tréning stále beží, hoci už {time} nepribudla žiadna séria. Ak je po ňom, dokonči ho.', { time: fmtDuration(Date.now() - Math.max(workout.started_at, lastTick(active) ?? 0)) })}</p>
+          <Button variant="secondary" className="mt-3 w-full" onClick={() => { rememberScrollSpot(workout.id); navigate('/workout/finish') }}>{t('Ukončiť tréning')}</Button>
+        </div>
+      )}
 
       {active.othersActive.length > 0 && (
         <p role="status" className="mb-4 rounded-md bg-warning-soft p-3 text-sm text-warning">

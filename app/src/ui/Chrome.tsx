@@ -135,6 +135,8 @@ export interface WorkoutDockInfo {
   /** ticked sets of the whole workout, and all of them */
   done: number
   total: number
+  /** no set ticked for a long time: probably nobody ended it */
+  forgotten?: boolean
 }
 
 /** The running workout, docked above the tab bar on every other screen: what is next, the time, the rest. Tap to go back. */
@@ -157,7 +159,7 @@ export function WorkoutDock({
   // for a moment after the rest ends the strip says so, like the bar on the workout screen
   const restOver = restEndsAt != null && !resting && now - restEndsAt < 3000
   const line = info.exercise == null ? t('Zatiaľ bez cvikov') : info.set > info.sets ? t('Všetky série hotové') : t('{exercise} · séria {n}/{of}', { exercise: info.exercise, n: info.set, of: info.sets })
-  const sub = resting ? t('Oddych {time}', { time: formatClock(Math.ceil((restEndsAt - now) / 1000)) }) : restOver ? t('Oddych skončil') : client
+  const sub = resting ? t('Oddych {time}', { time: formatClock(Math.ceil((restEndsAt - now) / 1000)) }) : restOver ? t('Oddych skončil') : info.forgotten ? t('Stále beží. Nezabudni ho ukončiť.') : client
   return (
     <button
       type="button"
@@ -169,7 +171,7 @@ export function WorkoutDock({
         {/* read out with what is on it, so a screen reader hears the exercise and the rest too */}
         <span className="sr-only">{t('Späť do prebiehajúceho tréningu')}: </span>
         <span className="block truncate text-sm font-semibold">{line}</span>
-        {sub && <span className={['block truncate text-xs', resting || restOver ? 'tnum font-semibold text-text' : 'text-muted'].join(' ')}>{sub}</span>}
+        {sub && <span className={['block truncate text-xs', resting || restOver ? 'tnum font-semibold text-text' : info.forgotten ? 'font-semibold text-warning' : 'text-muted'].join(' ')}>{sub}</span>}
       </span>
       <span className="tnum shrink-0 text-base font-semibold">{formatClock((now - startedAt) / 1000)}</span>
       <ChevronUp className="size-5 shrink-0 text-muted" aria-hidden />

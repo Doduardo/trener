@@ -187,6 +187,7 @@ const part: Part = {
     'Na iPhone najprv pridaj appku na plochu (Zdieľať, Pridať na plochu) a otvor ju odtiaľ. Potom sa tu dá upozornenie zapnúť.': 'On iPhone, first add the app to the home screen (Share, Add to Home Screen) and open it from there. Then you can turn the notification on here.',
     'Upozornenia sú v nastaveniach telefónu pre túto appku zakázané. Povoľ ich tam a vráť sa sem.': 'Notifications are blocked for this app in the phone settings. Allow them there and come back.',
     'Keď skončí prestávka, telefón ťa upozorní, aj keď je zamknutý alebo appka nie je otvorená.': 'When the rest is over your phone notifies you, even when it is locked or the app is not open.',
+    'Pripomenie ti aj tréning, ktorý ostal spustený.': 'It also reminds you of a workout left running.',
     'Zapnúť upozornenie': 'Turn on notification',
     'Upozornenie sa nepodarilo zapnúť. Skús to znova.': 'Could not turn the notification on. Try again.',
     'Zapnuté na tomto telefóne.': 'On for this phone.',

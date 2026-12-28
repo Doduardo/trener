@@ -92,6 +92,13 @@ const part: Part = {
     'Skrátiť oddych o 15 sekúnd': 'Shorten the rest by 15 seconds',
     'Predĺžiť oddych o 15 sekúnd': 'Extend the rest by 15 seconds',
     'Preskočiť oddych': 'Skip rest',
+    // a workout nobody ended
+    'Stále beží. Nezabudni ho ukončiť.': 'Still running. Remember to end it.',
+    'Tréning stále beží, hoci už {time} nepribudla žiadna séria. Ak je po ňom, dokonči ho.': 'The workout is still running, though no set was added for {time}. If it is over, finish it.',
+    'Ukončiť tréning': 'End workout',
+    'Tréning ostal spustený. Trvanie počítame po poslednú odškrtnutú sériu ({when}).': 'The workout was left running. Its duration counts up to the last ticked set ({when}).',
+    'Tréning ostal spustený bez odškrtnutej série, preto mu počítame hodinu.': 'The workout was left running with no set ticked, so it counts as one hour.',
+    'Po uložení ho môžeš upraviť v histórii.': 'You can edit it in the history after saving.',
     // WorkoutList
     '+ ďalšie ({p0})': '+ {p0} more',
   },

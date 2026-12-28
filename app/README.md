@@ -133,6 +133,20 @@ How it works: when a rest starts, the phone writes an alarm (the end time plus 3
 then and sends the notification only if the alarm is still there. Skipping or changing the rest removes or moves the alarm,
 and an app that is open at the end of the rest removes it too, so you are not told twice.
 
+### Notification when a workout was left running
+
+A running workout with no set ticked for 90 minutes counts as forgotten: the workout screen and the strip above the tab bar
+say so, and finishing it counts its duration only up to the last ticked set. That works without a server. For a notification
+with the app closed, the steps above must be done, and then:
+
+1. Supabase, Edge Functions, Secrets: `WEBHOOK_SECRET`, a long random text (skip it if it is there already for `new-signup`).
+2. Deploy the function `workout-reminder` from `supabase/functions/workout-reminder/index.ts` with "Verify JWT" **off**.
+3. SQL editor: `select vault.create_secret('<the same text as WEBHOOK_SECRET>', 'webhook_secret');`
+4. SQL editor: run `supabase/0005_workout_reminder.sql`. It checks every 5 minutes (pg_cron) and reports each forgotten workout once.
+
+It goes to the phones where the rest notification is turned on. The workout must have reached the server, so one started and
+left without a connection is not reported. To stop it: `select cron.unschedule('workout-reminder');`
+
 ## Exercise pictures
 
 The starter exercises have two pictures each (start and end of the movement) in `public/exercises/`, 79 exercises, about 1.5 MB scaled down. They come from the free [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which declares itself public domain (Unlicense); we rely on that declaration and did not check where the original photos came from. Exercises are matched by the starter name in `src/data/exerciseImages.ts`, so custom or renamed exercises show the muscle figure. The pictures are fetched when first shown and kept for offline use (runtime cache in `vite.config.ts`).

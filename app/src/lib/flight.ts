@@ -16,15 +16,24 @@ export function takeFlight(): boolean {
 
 const canFly = () => typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Make the navigation `go` a view transition, which waits (briefly) until `landed` finds the new screen drawn. */
+/** The page stands still while the transition waits for the new screen, so it never waits longer than this. */
+const LAND_MS = 200
+
+/**
+ * Make the navigation `go` a view transition, which waits (briefly) until `landed` finds the new screen drawn.
+ * The wait must be a timer: the browser draws no frames until this callback is done, so requestAnimationFrame never
+ * comes in here and the page froze until the browser gave up (4 s in Chrome).
+ */
 export function fly(go: () => void, landed: () => boolean) {
   if (!canFly()) return go()
   flying = true
-  document.startViewTransition(async () => {
+  const flight = document.startViewTransition(async () => {
     flushSync(go)
     const t0 = performance.now()
-    while (!landed() && performance.now() - t0 < 350) await new Promise((r) => requestAnimationFrame(r))
+    while (!landed() && performance.now() - t0 < LAND_MS) await new Promise((r) => setTimeout(r, 8))
   })
+  // skipped by the browser (the app went to the background, another flight began): the screen has changed all the same
+  flight.ready.catch(() => {})
 }
 
 /** The parts of one workout that fly, by name: its title and its date line. */

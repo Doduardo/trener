@@ -249,3 +249,50 @@ test('"Uložené" sits just above the tab bar with a tick, then slides away', as
   await expect(note).toHaveCount(0, { timeout: 4000 })
   expect((await page.evaluate(() => (window as unknown as { worn: string[] }).worn)).some((c) => String(c).includes('toast-out'))).toBe(true)
 })
+
+test('opening a workout from the history and going back never freezes the screen', { tag: '@safari' }, async ({ page }) => {
+  await page.goto('/#/training')
+  await page.getByRole('button', { name: 'Začať prázdny tréning' }).click()
+  await expect(page.getByRole('timer', { name: 'Uplynutý čas' })).toBeVisible()
+  await page.goto('/#/exercises')
+  await page.getByLabel('Hľadať cvik').fill('kliky')
+  await page.getByRole('checkbox', { name: /^Kliky/ }).first().check()
+  await page.getByRole('button', { name: /^Pridať \(1\)/ }).click()
+  await page.getByRole('textbox', { name: /^Opakovania, Séria 1/ }).first().fill('10')
+  await page.getByRole('checkbox', { name: /^Hotovo, Séria 1/ }).first().click()
+  await page.getByRole('button', { name: 'Dokončiť', exact: true }).click()
+  await page.getByRole('button', { name: 'Uložiť tréning' }).click()
+  await expect(page).toHaveURL(/#\/history$/)
+  const card = page.locator('a[href*="#/history/"]').first()
+  await expect(card).toBeVisible()
+  await page.waitForTimeout(600) // the slide in from the finish screen
+
+  /** Clicks and returns the longest time without a drawn frame in the second and a half after it. */
+  const longestFreeze = (selector: string) =>
+    page.evaluate(
+      (sel) =>
+        new Promise<number>((done) => {
+          const t0 = performance.now()
+          let last = t0
+          let longest = 0
+          const frame = () => {
+            const n = performance.now()
+            longest = Math.max(longest, n - last)
+            last = n
+            if (n - t0 > 1500) done(longest)
+            else requestAnimationFrame(frame)
+          }
+          requestAnimationFrame(frame)
+          document.querySelector<HTMLElement>(sel)!.click()
+        }),
+      selector,
+    )
+  // it used to be 4 seconds; the limit leaves room for a busy test machine
+  const open = await longestFreeze('a[href*="#/history/"]')
+  await expect(page.getByRole('button', { name: 'Späť na históriu' })).toBeVisible()
+  const back = await longestFreeze('button[aria-label="Späť na históriu"]')
+  await expect(page).toHaveURL(/#\/history$/)
+  console.log('longest freeze (ms): open', Math.round(open), 'back', Math.round(back))
+  expect(open).toBeLessThan(1000)
+  expect(back).toBeLessThan(1000)
+})

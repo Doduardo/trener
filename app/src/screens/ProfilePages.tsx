@@ -151,7 +151,7 @@ function RestPushField() {
         {state === 'denied' && <p className="text-sm">{t('Upozornenia sú v nastaveniach telefónu pre túto appku zakázané. Povoľ ich tam a vráť sa sem.')}</p>}
         {state === 'off' && (
           <>
-            <p className="mb-3 text-sm text-muted">{t('Keď skončí prestávka, telefón ťa upozorní, aj keď je zamknutý alebo appka nie je otvorená.')}</p>
+            <p className="mb-3 text-sm text-muted">{t('Keď skončí prestávka, telefón ťa upozorní, aj keď je zamknutý alebo appka nie je otvorená.')} {t('Pripomenie ti aj tréning, ktorý ostal spustený.')}</p>
             <Button variant="secondary" className="w-full" loading={busy} onClick={() => void run(enableRestPush, t('Upozornenie sa nepodarilo zapnúť. Skús to znova.'))}>{t('Zapnúť upozornenie')}</Button>
           </>
         )}

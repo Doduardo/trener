@@ -6,9 +6,9 @@ import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { db } from '../data/db'
 import { markFresh } from '../lib/flight'
-import { filledUnticked, finishWorkout, saveWorkoutText, tickFilledSets, volumeOf, WorkoutError } from '../data/workouts'
+import { filledUnticked, finishWorkout, forgottenEnd, isForgotten, lastTick, saveWorkoutText, tickFilledSets, volumeOf, WorkoutError } from '../data/workouts'
 import { useActiveWorkoutWithHistory, useCredit, useUnit } from '../hooks'
-import { fmtDuration, fmtMoney, fmtRecord, fmtSessions, fmtVolume, plural, suggestedTitle } from '../lib/format'
+import { fmtDate, fmtDuration, fmtMoney, fmtRecord, fmtSessions, fmtTime, fmtVolume, plural, suggestedTitle } from '../lib/format'
 import { fieldsOf } from '../data/exercises'
 import { exName } from '../i18n/exercises'
 import { Button } from '../ui/Button'
@@ -50,12 +50,16 @@ export function Finish() {
   const [charge, setCharge] = useState(true)
   const credit = useCredit(active?.workout.client_id)
   const saved = useRef(false)
+  // a workout nobody ended in time: decided once, when the screen opens, so ticking the filled sets here does not move it
+  const late = useRef<{ end: number; ticked: boolean } | null | undefined>(undefined)
 
   if (saved.current) return null
   if (active === undefined) return null
   if (active === null) return <Navigate to="/" replace />
   // everything at once: the credit and the records showing up a moment later would push the save button away from a tap
   if (!active.historyLoaded || credit === undefined) return null
+  if (late.current === undefined) late.current = isForgotten(active) ? { end: forgottenEnd(active), ticked: lastTick(active) != null } : null
+  const forgotten = late.current
   const title = typedTitle ?? (active.workout.title || routineName || suggestedTitle(active.workout.started_at))
   const notes = typedNotes ?? active.workout.notes
 
@@ -65,7 +69,7 @@ export function Finish() {
   // numbers typed in but never ticked: one tap keeps them instead of losing them
   const filled = filledUnticked(active).length
   const exerciseCount = new Set(done.map((s) => s.workout_exercise_id)).size
-  const durationMs = Date.now() - active.workout.started_at
+  const durationMs = (forgotten?.end ?? Date.now()) - active.workout.started_at
   // the sets of this workout that beat everything done before, one per exercise
   const records = active.exercises.flatMap((ae) => {
     const set = ae.sets.find((s) => s.id === ae.prSetId)
@@ -87,7 +91,7 @@ export function Finish() {
     setError(null)
     try {
       setKept(active)
-      await finishWorkout(active.workout.id, { title, notes, charge })
+      await finishWorkout(active.workout.id, { title, notes, charge, endedAt: forgotten?.end })
       markFresh(active.workout.id)
       // the button turns into a tick for a moment, then the history greets the workout
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -117,6 +121,15 @@ export function Finish() {
         <Stat label={t('Objem')} value={volumeOf(done)} format={(v) => fmtVolume(v, unit)} />
         <Stat label={t('Trvanie')} value={durationMs} format={(v) => fmtDuration(v)} />
       </dl>
+
+      {forgotten && (
+        <p role="status" className="mb-4 rounded-md bg-warning-soft p-3 text-sm text-warning">
+          {forgotten.ticked
+            ? t('Tréning ostal spustený. Trvanie počítame po poslednú odškrtnutú sériu ({when}).', { when: fmtDate(forgotten.end) + ' ' + fmtTime(forgotten.end) })
+            : t('Tréning ostal spustený bez odškrtnutej série, preto mu počítame hodinu.')}{' '}
+          {t('Po uložení ho môžeš upraviť v histórii.')}
+        </p>
+      )}
 
       {records.length > 0 && (
         <section aria-label={t('Nové rekordy')} className="mb-4 flex flex-col gap-2">
