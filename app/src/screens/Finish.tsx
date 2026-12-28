@@ -7,11 +7,14 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { db } from '../data/db'
 import { markFresh } from '../lib/flight'
 import { filledUnticked, finishWorkout, forgottenEnd, isForgotten, lastTick, saveWorkoutText, tickFilledSets, volumeOf, WorkoutError } from '../data/workouts'
+import { routineChange, saveRoutine } from '../data/routines'
+import type { RoutineChange } from '../data/routines'
 import { useActiveWorkoutWithHistory, useCredit, useUnit } from '../hooks'
 import { fmtDate, fmtDuration, fmtMoney, fmtRecord, fmtSessions, fmtTime, fmtVolume, plural, suggestedTitle } from '../lib/format'
 import { fieldsOf } from '../data/exercises'
 import { exName } from '../i18n/exercises'
 import { Button } from '../ui/Button'
+import { BottomSheet } from '../ui/Chrome'
 import { Field, TextArea } from '../ui/Inputs'
 import { t } from '../i18n'
 
@@ -48,6 +51,9 @@ export function Finish() {
   const [stored, setStored] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [charge, setCharge] = useState(true)
+  // exercises were added or removed: the question whether the routine should change too
+  const [change, setChange] = useState<RoutineChange | null>(null)
+  const [asking, setAsking] = useState(false)
   const credit = useCredit(active?.workout.client_id)
   const saved = useRef(false)
   // a workout nobody ended in time: decided once, when the screen opens, so ticking the filled sets here does not move it
@@ -85,11 +91,23 @@ export function Finish() {
     if (n > 0) muscles[ae.exercise.muscle_primary] = (muscles[ae.exercise.muscle_primary] ?? 0) + n
   }
 
-  async function save() {
+  /** `routine`: what to do with changed exercises. Not decided yet = ask first, if there is anything to ask. */
+  async function save(routine?: 'update' | 'leave') {
     if (!active || busy) return
     setBusy(true)
     setError(null)
+    setAsking(false)
     try {
+      if (routine !== 'leave') {
+        const now = await routineChange(active.workout.id)
+        if (now && !routine) {
+          setChange(now)
+          setAsking(true)
+          setBusy(false)
+          return
+        }
+        if (now) await saveRoutine(now.draft)
+      }
       setKept(active)
       await finishWorkout(active.workout.id, { title, notes, charge, endedAt: forgotten?.end })
       markFresh(active.workout.id)
@@ -195,7 +213,7 @@ export function Finish() {
       )}
 
       <div className="mt-6 flex flex-col gap-2">
-        <Button size="lg" onClick={save} loading={busy && !stored} disabled={done.length === 0} className={stored ? 'save-ok' : undefined}>
+        <Button size="lg" onClick={() => void save()} loading={busy && !stored} disabled={done.length === 0} className={stored ? 'save-ok' : undefined}>
           {stored ? (
             <>
               <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -209,6 +227,26 @@ export function Finish() {
         </Button>
         <Button variant="secondary" size="lg" onClick={() => navigate('/workout')}>{t('Späť do tréningu')}</Button>
       </div>
+
+      <BottomSheet open={asking} onClose={() => setAsking(false)} title={t('Uložiť zmeny aj do rutiny?')}>
+        {change && (
+          <>
+            <p className="text-muted">{t('V tréningu sú iné cviky ako v rutine „{name}".', { name: change.draft.name })}</p>
+            <dl className="mt-4 flex flex-col gap-3">
+              {([[t('Pridané'), change.added], [t('Odobraté'), change.removed]] as const).map(([label, list]) => list.length > 0 && (
+                <div key={label}>
+                  <dt className="meta">{label}</dt>
+                  {list.map((e, i) => <dd key={i} className="font-medium">{exName(e.name)}</dd>)}
+                </div>
+              ))}
+            </dl>
+            <div className="mt-6 flex flex-col gap-2">
+              <Button size="lg" onClick={() => void save('update')}>{t('Uložiť do rutiny')}</Button>
+              <Button variant="secondary" size="lg" onClick={() => void save('leave')}>{t('Nechať rutinu bez zmeny')}</Button>
+            </div>
+          </>
+        )}
+      </BottomSheet>
     </main>
   )
 }

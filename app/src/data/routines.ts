@@ -272,6 +272,63 @@ export async function routineFromWorkout(workoutId: string, name?: string): Prom
   })
 }
 
+export interface RoutineChange {
+  /** the routine as it would be with the change */
+  draft: RoutineDraft
+  added: Exercise[]
+  removed: Exercise[]
+}
+
+/**
+ * How the exercises of the running workout differ from the routine it was started from: added ones (with a ticked set,
+ * the others are not saved with the workout either) and removed ones. One that was only skipped is still in the workout,
+ * so it is not removed. Null when nothing differs, and when the routine was edited since the workout started: then the
+ * difference may be that edit, not something done in the workout.
+ */
+export async function routineChange(workoutId: string): Promise<RoutineChange | null> {
+  const workout = await db.workouts.get(workoutId)
+  if (!workout?.routine_id) return null
+  const routine = await db.routines.get(workout.routine_id)
+  const draft = await getRoutine(workout.routine_id)
+  if (!routine || !draft || routine.client_id !== workout.client_id || routine.updated_at > workout.started_at) return null
+
+  const wes = (await db.workout_exercises.where('workout_id').equals(workoutId).toArray()).sort((a, b) => a.position - b.position)
+  const sets = (await db.workout_sets.where('workout_id').equals(workoutId).toArray()).filter((s) => s.completed).sort((a, b) => a.position - b.position)
+  const kept = new Set<number>()
+  // added exercises by the routine's exercise they come after in the workout; -1 is the start
+  const after = new Map<number, RoutineExerciseDraft[]>()
+  let last = -1
+  for (const we of wes) {
+    const i = draft.exercises.findIndex((e, n) => e.exercise_id === we.exercise_id && !kept.has(n))
+    if (i >= 0) {
+      kept.add(i)
+      last = i
+      continue
+    }
+    const mine = sets.filter((s) => s.workout_exercise_id === we.id)
+    if (mine.length === 0) continue
+    after.set(last, [
+      ...(after.get(last) ?? []),
+      {
+        exercise_id: we.exercise_id,
+        rest_seconds: we.rest_seconds || null, // 0, no rest timer, is only for a workout
+        notes: we.notes,
+        sets: mine.map((s) => ({ set_type: s.set_type, target_weight_kg: s.weight_kg, target_reps_min: s.reps, target_reps_max: s.reps, target_duration_s: s.duration_s })),
+      },
+    ])
+  }
+  const added = await loadExercises([...after.values()].flat().map((e) => e.exercise_id))
+  // an exercise that no longer exists never got into the workout, so nobody removed it there
+  const removed = await loadExercises(draft.exercises.filter((_, i) => !kept.has(i)).map((e) => e.exercise_id))
+  if (added.length === 0 && removed.length === 0) return null
+  const gone = new Set(removed.map((e) => e.id))
+  const exercises = [
+    ...(after.get(-1) ?? []),
+    ...draft.exercises.flatMap((e, i) => [...(kept.has(i) || !gone.has(e.exercise_id) ? [e] : []), ...(after.get(i) ?? [])]),
+  ]
+  return { draft: { ...draft, exercises }, added, removed }
+}
+
 // ---------- copying to other clients ----------
 
 /**

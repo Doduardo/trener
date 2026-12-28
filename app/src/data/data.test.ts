@@ -13,6 +13,7 @@ import {
   getRoutine,
   listRoutines,
   renameFolder,
+  routineChange,
   routineFromWorkout,
   saveRoutine,
 } from './routines'
@@ -904,13 +905,63 @@ describe('routines', () => {
     expect(w).toBe(view.workout.id)
   })
 
-  it('fills an empty ticked set from the goal first (lower end of the range), not from last time', async () => {
-    await doWorkout(selfId, 'Tlak na rovnej', [[50, 12]])
+  it('fills an empty ticked set from last time first, not from the goal', async () => {
+    await doWorkout(selfId, 'Tlak na rovnej', [[85, 7], [82.5, 6]]) // no warm-up last time
+    const id = await saveRoutine(await draft(selfId))
+    await startWorkout(selfId, id)
+    const sets = (await getActiveWorkout())!.exercises[0].sets
+    for (const s of sets) expect(await setCompleted(s.id, true)).toEqual({ ok: true })
+    // the warm-up has no last time: its goal; the working sets get last time's working sets in order
+    expect((await getActiveWorkout())!.exercises[0].sets.map((s) => [s.weight_kg, s.reps])).toEqual([[40, 10], [85, 7], [82.5, 6]])
+  })
+
+  it('fills an empty ticked set from the goal (lower end of the range) when there is no last time', async () => {
     const id = await saveRoutine(await draft(selfId))
     await startWorkout(selfId, id)
     const sets = (await getActiveWorkout())!.exercises[0].sets
     expect(await setCompleted(sets[1].id, true)).toEqual({ ok: true })
     expect(await db.workout_sets.get(sets[1].id)).toMatchObject({ weight_kg: 80, reps: 6, completed: true })
+  })
+
+  it('finds the exercises added and removed in the workout, and puts them into the routine in their place', async () => {
+    const id = await saveRoutine(await draft(selfId)) // bench press, plank
+    await db.routines.update(id, { updated_at: Date.now() - 1000 })
+    const w = await startWorkout(selfId, id)
+    expect(await routineChange(w)).toBeNull() // nothing ticked is only skipped, not removed
+
+    await addExercises(w, [(await exercise('Drep s činkou')).id, (await exercise('Kliky')).id])
+    let ex = (await getActiveWorkout())!.exercises
+    expect(await routineChange(w)).toBeNull() // added but never done: not saved with the workout either
+    await updateSet(ex[2].sets[0].id, { weight_kg: 100, reps: 5 })
+    await setCompleted(ex[2].sets[0].id, true)
+    await db.workout_exercises.update(ex[2].we.id, { rest_seconds: 0 }) // no rest timer: a routine cannot hold that
+    await moveExerciseTo(ex[2].we.id, 1)
+    ex = (await getActiveWorkout())!.exercises
+    await removeExercise(ex.find((e) => e.exercise.name === 'Plank')!.we.id)
+
+    const change = (await routineChange(w))!
+    expect(change.added.map((e) => e.name)).toEqual(['Drep s činkou'])
+    expect(change.removed.map((e) => e.name)).toEqual(['Plank'])
+    const before = (await getRoutine(id))!
+    expect(before.exercises).toHaveLength(2) // asking changes nothing
+
+    await saveRoutine(change.draft)
+    const after = (await getRoutine(id))!
+    expect(after.exercises).toHaveLength(2)
+    expect(after.exercises[0]).toEqual(before.exercises[0]) // the kept exercise keeps its goals, rest and note
+    expect(after.exercises[1]).toMatchObject({ rest_seconds: null, sets: [{ target_weight_kg: 100, target_reps_min: 5, target_reps_max: 5 }] })
+  })
+
+  it('a routine edited during the workout, or no routine, asks about nothing', async () => {
+    const id = await saveRoutine(await draft(selfId))
+    const w = await startWorkout(selfId, id)
+    await removeExercise((await getActiveWorkout())!.exercises[1].we.id)
+    await db.routines.update(id, { updated_at: Date.now() + 1000 })
+    expect(await routineChange(w)).toBeNull()
+    await discardWorkout(w)
+    const free = await startWorkout(selfId)
+    await addExercises(free, [(await exercise('Kliky')).id])
+    expect(await routineChange(free)).toBeNull()
   })
 
   it('does not copy later routine edits into a workout that already started', async () => {

@@ -8,7 +8,7 @@ import type { Unit } from '../data/core'
 import type { ActiveExercise } from '../data/workouts'
 import { fieldsOf } from '../data/exercises'
 import { allowExtraWeight } from '../data/exercises'
-import { addSet, addToSuperset, discardWorkout, isForgotten, lastTick, leaveSuperset, moveExercise, moveExerciseTo, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
+import { addSet, addToSuperset, discardWorkout, isForgotten, lastTick, leaveSuperset, moveExercise, moveExerciseTo, previousOf, removeExercise, removeSet, restoreExercise, restoreSet, setCompleted, setExerciseRest, startSetTimer, stopSetTimer, suggestionFor, updateExerciseNote, updateSet, volumeOf } from '../data/workouts'
 import { buzz, primeAudio, tap } from '../lib/device'
 import type { WorkoutSet } from '../data/types'
 import { useActiveWorkoutWithHistory, useCurrentClient, useRestSeconds, useUnit } from '../hooks'
@@ -78,8 +78,9 @@ function SetLine({
   nudge: boolean
 }) {
   const f = fieldsOf(ae.exercise.type)
-  const previous = ae.previous[index]
-  // what an empty set shows as a hint: last time's set, or the one before it for a set added on top
+  const previous = previousOf(ae.sets, index, ae.previous)
+  // what an empty set shows as a hint: last time's set, or the one before it for a set added on top; the routine's goal
+  // only where there is no last time. Ticking the set takes the same (setCompleted)
   const hint = suggestionFor(ae.sets, index, ae.previous)
   const [enter] = useState(() => known.current != null && !known.current.has(set.id))
   const weight = useDraft(toDisplay(set.weight_kg, unit), (text) => {
@@ -105,10 +106,10 @@ function SetLine({
       weight={weight}
       reps={reps}
       time={f.duration ? time : undefined}
-      timePlaceholder={set.target_duration_s != null ? fmtSetTime(set.target_duration_s) : hint?.duration_s != null ? fmtSetTime(hint.duration_s) : undefined}
+      timePlaceholder={hint?.duration_s != null ? fmtSetTime(hint.duration_s) : set.target_duration_s != null ? fmtSetTime(set.target_duration_s) : undefined}
       rpe={set.rpe}
-      weightPlaceholder={set.target_weight_kg != null ? toDisplay(set.target_weight_kg, unit) : hint?.weight_kg != null ? toDisplay(hint.weight_kg, unit) : undefined}
-      repsPlaceholder={targetReps(set) ?? (hint?.reps != null ? String(hint.reps) : undefined)}
+      weightPlaceholder={hint?.weight_kg != null ? toDisplay(hint.weight_kg, unit) : set.target_weight_kg != null ? toDisplay(set.target_weight_kg, unit) : undefined}
+      repsPlaceholder={hint?.reps != null ? String(hint.reps) : targetReps(set)}
       invalid={invalid[set.id]?.field ?? null}
       invalidTick={invalid[set.id]?.n}
       enter={enter}

@@ -16,6 +16,8 @@ export class WorkoutError extends Error {
 }
 
 export interface PreviousSet {
+  /** set only on a warm-up */
+  warm_up?: true
   weight_kg: number | null
   reps: number | null
   duration_s: number | null
@@ -81,7 +83,7 @@ export async function lastValues(clientId: string, exerciseId: string, before: n
     .equals(last.workout_id)
     .filter((s) => s.exercise_id === exerciseId && s.completed)
     .toArray()
-  return sets.sort((a, b) => a.position - b.position).map((s) => ({ weight_kg: s.weight_kg, reps: s.reps, duration_s: s.duration_s }))
+  return sets.sort((a, b) => a.position - b.position).map((s) => ({ weight_kg: s.weight_kg, reps: s.reps, duration_s: s.duration_s, ...(s.set_type === 'warm_up' ? { warm_up: true as const } : {}) }))
 }
 
 /**
@@ -135,16 +137,27 @@ export function prSetOf(sets: WorkoutSet[], history: { count: number; best: numb
 }
 
 /**
+ * The same set of last session: the first working set goes with the first working set, a warm-up with a warm-up, so
+ * a warm-up left out last time does not move the weights by one row.
+ */
+export function previousOf(sets: WorkoutSet[], index: number, previous: PreviousSet[]): PreviousSet | undefined {
+  const warm = sets[index]?.set_type === 'warm_up'
+  const nth = sets.slice(0, index).filter((s) => (s.set_type === 'warm_up') === warm).length
+  return previous.filter((p) => (p.warm_up === true) === warm)[nth]
+}
+
+/**
  * What an empty set can borrow: the same set of last session; failing that (a set added on top of last time's) the
- * set before it in this workout, or the last set of last session.
+ * set before it in this workout, or the last working set of last session. A warm-up borrows only from a warm-up.
  */
 export function suggestionFor(sets: WorkoutSet[], index: number, previous: PreviousSet[]): PreviousSet | undefined {
-  if (previous[index]) return previous[index]
+  const same = previousOf(sets, index, previous)
+  if (same || sets[index]?.set_type === 'warm_up') return same
   for (let i = index - 1; i >= 0; i--) {
     const s = sets[i]
     if (s.set_type !== 'warm_up' && (s.weight_kg != null || s.reps != null || s.duration_s != null)) return { weight_kg: s.weight_kg, reps: s.reps, duration_s: s.duration_s }
   }
-  return previous[previous.length - 1]
+  return previous.findLast((p) => !p.warm_up)
 }
 
 /**
@@ -733,10 +746,10 @@ export async function setCompleted(setId: string, done: boolean): Promise<Comple
     )
     const previous = suggestionFor(siblings, siblings.findIndex((s) => s.id === set.id), await lastValues(workout.client_id, exercise.id, workout.started_at))
     const f = fieldsOf(exercise.type)
-    // An empty field takes the routine's goal first (the lower end of a rep range), then last time's value
-    const weight = f.weight ? (set.weight_kg ?? set.target_weight_kg ?? previous?.weight_kg ?? null) : null
-    const reps = f.reps ? (set.reps ?? set.target_reps_min ?? previous?.reps ?? null) : null
-    const duration = f.duration ? (set.duration_s ?? set.target_duration_s ?? previous?.duration_s ?? null) : null
+    // An empty field takes last time's value first, then the routine's goal (the lower end of a rep range). The screen shows the same as a hint
+    const weight = f.weight ? (set.weight_kg ?? previous?.weight_kg ?? set.target_weight_kg ?? null) : null
+    const reps = f.reps ? (set.reps ?? previous?.reps ?? set.target_reps_min ?? null) : null
+    const duration = f.duration ? (set.duration_s ?? previous?.duration_s ?? set.target_duration_s ?? null) : null
 
     const missing = missingValue(f, { weight_kg: weight, reps, duration_s: duration })
     if (missing) return { ok: false, reason: missing }

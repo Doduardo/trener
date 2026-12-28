@@ -92,6 +92,13 @@ const part: Part = {
     'Skrátiť oddych o 15 sekúnd': 'Shorten the rest by 15 seconds',
     'Predĺžiť oddych o 15 sekúnd': 'Extend the rest by 15 seconds',
     'Preskočiť oddych': 'Skip rest',
+    // exercises differ from the routine
+    'Uložiť zmeny aj do rutiny?': 'Save the changes to the routine too?',
+    'V tréningu sú iné cviky ako v rutine „{name}".': 'This workout has different exercises than the routine "{name}".',
+    Pridané: 'Added',
+    Odobraté: 'Removed',
+    'Uložiť do rutiny': 'Save to the routine',
+    'Nechať rutinu bez zmeny': 'Leave the routine as it is',
     // a workout nobody ended
     'Stále beží. Nezabudni ho ukončiť.': 'Still running. Remember to end it.',
     'Tréning stále beží, hoci už {time} nepribudla žiadna séria. Ak je po ňom, dokonči ho.': 'The workout is still running, though no set was added for {time}. If it is over, finish it.',
