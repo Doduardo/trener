@@ -81,6 +81,11 @@ export async function updateClient(id: string, patch: Partial<ClientInput>): Pro
   await db.clients.update(id, next)
 }
 
+/** The coach's note on the printed report, saved as it is typed. */
+export async function saveReportNote(id: string, note: Partial<Pick<Client, 'report_title' | 'report_note'>>): Promise<void> {
+  await db.clients.update(id, { ...note, updated_at: now() })
+}
+
 export async function archiveClient(id: string, archived: boolean): Promise<void> {
   const c = await db.clients.get(id)
   if (!c) return

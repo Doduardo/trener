@@ -231,7 +231,7 @@ const part: Part = {
     'Zadaj čas od 0:10 do 10:00, napríklad 1:30 alebo 90.': 'Enter a time from 0:10 to 10:00, for example 1:30 or 90.',
     'Po odškrtnutí série sa spustí odpočet. Čas môžeš zadať ako 1:30 alebo 90 sekúnd.': 'Ticking a set starts the countdown. You can enter the time as 1:30 or 90 seconds.',
     'Tvoje meno na reportoch': 'Your name on reports',
-    'Nepovinné. Zobrazí sa v hlavičke výkazu klienta.': 'Optional. Shown in the header of the client report.',
+    'Nepovinné. Zobrazí sa v pätičke výkazu klienta.': 'Optional. Shown at the foot of the client report.',
     Jazyk: 'Language',
     'Jazyk aplikácie': 'App language',
     'Mení sa jazyk rozhrania, dátumov a názvov základných cvikov. Tvoje vlastné cviky, klienti a rutiny ostanú tak, ako si ich pomenoval.': 'This changes the language of the interface, dates and the built-in exercise names. Your own exercises, clients and routines stay as you named them.',
@@ -242,7 +242,7 @@ const part: Part = {
     'Libry (lb)': 'Pounds (lb)',
     'Váhy sa ukladajú v kilogramoch, takže prepnutie nič nepokazí. Mení sa len zobrazenie.': 'Weights are stored in kilograms, so switching breaks nothing. Only the display changes.',
     'Názov fitka': 'Gym name',
-    'Nepovinné, napríklad ZAUKO GYM. Pridá sa ako miesto v Google Kalendári, pred adresu.': 'Optional, for example MAIN STREET GYM. Added to the place in Google Calendar, before the address.',
+    'Nepovinné, napríklad ZAUKO GYM. Zobrazí sa na výkaze a v Google Kalendári pred adresou.': 'Optional, for example ZAUKO GYM. Shown on the report and in Google Calendar before the address.',
     'Adresa fitka': 'Gym address',
     'Nepovinné. Názov a adresa spolu tvoria miesto udalosti v Google Kalendári.': 'Optional. The name and address together make the event location in Google Calendar.',
     // Sync

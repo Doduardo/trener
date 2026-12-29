@@ -20,6 +20,9 @@ export interface Client {
   is_self: boolean
   /** For calendar invitations. Missing or empty: none. */
   email?: string
+  /** The coach's words on the printed report. Missing or empty: not printed. */
+  report_title?: string
+  report_note?: string
   /** Price of one session in euro cents. null = this client is not charged per session. */
   session_price_cents: number | null
   archived: boolean

@@ -8,34 +8,10 @@ body {
   color: var(--text);
 }
 
-/* A sheet of paper inside the app: always the light palette, so a printed or saved report
-   is dark text on white whatever the phone's theme is. */
-.paper {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #f1ece3;
-  --border: #d8cfc0;
-  --text: #151412;
-  --text-muted: #514a42;
-  --text-faint: #675f55;
-  --accent: #97372a;
-  --accent-line: #97372a;
-  --accent-text: #97372a;
-  --accent-soft: #f3ddd6;
-  --success: #3f6539;
-  --danger: #9c1f3f;
-  --danger-text: #9c1f3f;
-  --pr: #856234;
-  --pr-text: #75542a;
-  --on-pr: #ffffff;
-  background: #ffffff;
-  color: #151412;
-}
-
 @media print {
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 0; /* the report's pages carry their own margins */
   }
   html,
   body {
@@ -48,14 +24,5 @@ body {
     max-width: none !important;
     min-height: 0 !important;
     padding: 0 !important;
-  }
-  .paper {
-    box-shadow: none !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    padding: 0 !important;
-  }
-  .avoid-break {
-    break-inside: avoid;
   }
 }

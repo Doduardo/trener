@@ -1,12 +1,13 @@
 import { ChevronLeft, ChevronRight, HardDriveDownload, Moon, Smartphone, Sun, Upload, UserCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getSetting, setSetting } from '../data/core'
 import type { Unit } from '../data/core'
 import { useKeepScreenOn, useRestSeconds, useUnit } from '../hooks'
 import { fmtSetTime, parseRest } from '../lib/format'
+import { readLogo } from '../lib/logo'
 import { setLang, t, useLang } from '../i18n'
 import type { Lang } from '../i18n'
 import { BackupSection } from '../ui/Backup'
@@ -83,7 +84,7 @@ function CoachField({ onSaved }: { onSaved: () => void }) {
         void setSetting('coach_name', e.target.value.trim()).then(onSaved)
       }}
       onBlur={() => setText(null)}
-      helper={t('Nepovinné. Zobrazí sa v hlavičke výkazu klienta.')}
+      helper={t('Nepovinné. Zobrazí sa v pätičke výkazu klienta.')}
     />
   )
 }
@@ -104,6 +105,43 @@ function GymField({ setting, label, helper, autoComplete, onSaved }: { setting: 
       onBlur={() => setText(null)}
       helper={helper}
     />
+  )
+}
+
+/** The gym's logo for the printed report. Kept as data, never in the app's own files. */
+function LogoField({ onSaved }: { onSaved: () => void }) {
+  const logo = useLiveQuery(async () => (await getSetting('report_logo')) ?? '', [], '')
+  const picker = useRef<HTMLInputElement>(null)
+  const [failed, setFailed] = useState(false)
+
+  async function pick(file: File | undefined) {
+    if (!file) return
+    setFailed(false)
+    try {
+      await setSetting('report_logo', await readLogo(file))
+      onSaved()
+    } catch {
+      setFailed(true)
+    }
+  }
+
+  return (
+    <div>
+      <p className="mb-1 text-sm font-medium">{t('Logo na výkaze')}</p>
+      {logo && (
+        <div className="mb-2 flex h-24 items-center justify-center rounded-md bg-white p-3">
+          <img src={logo} alt={t('Logo fitka')} className="max-h-full max-w-full object-contain" />
+        </div>
+      )}
+      <input ref={picker} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" aria-label={t('Vybrať obrázok loga')} tabIndex={-1} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
+      <div className="flex gap-2">
+        <Button variant="secondary" className="flex-1" onClick={() => picker.current?.click()}>
+          <Upload className="size-4" aria-hidden />{' '}{logo ? t('Zmeniť logo') : t('Nahrať logo')}</Button>
+        {logo && <Button variant="ghost" onClick={() => void setSetting('report_logo', '').then(onSaved)}>{t('Odstrániť logo')}</Button>}
+      </div>
+      {failed && <p role="alert" className="mt-1 text-sm text-danger-text">{t('Tento obrázok sa nepodarilo načítať. Skús PNG alebo JPG.')}</p>}
+      <p className="mt-1 text-sm text-muted">{t('Nepovinné. Vytlačí sa na bielom papieri, najlepšie je tmavé logo na priehľadnom pozadí. Bez loga sa vypíše názov fitka.')}</p>
+    </div>
   )
 }
 
@@ -331,8 +369,9 @@ export function ProfileSettings() {
           </label>
           <div className="flex flex-col gap-4">
             <CoachField onSaved={saved} />
-            <GymField onSaved={saved} setting="gym_name" label={t('Názov fitka')} autoComplete="off" helper={t('Nepovinné, napríklad ZAUKO GYM. Pridá sa ako miesto v Google Kalendári, pred adresu.')} />
+            <GymField onSaved={saved} setting="gym_name" label={t('Názov fitka')} autoComplete="off" helper={t('Nepovinné, napríklad ZAUKO GYM. Zobrazí sa na výkaze a v Google Kalendári pred adresou.')} />
             <GymField onSaved={saved} setting="gym_address" label={t('Adresa fitka')} autoComplete="street-address" helper={t('Nepovinné. Názov a adresa spolu tvoria miesto udalosti v Google Kalendári.')} />
+            <LogoField onSaved={saved} />
           </div>
         </div>
       </section>
