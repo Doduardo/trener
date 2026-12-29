@@ -240,7 +240,7 @@ export function SetRow({
       style={{ transform: `translateX(${offset}px)`, transition: dragging ? 'none' : 'transform 0.18s ease-out', touchAction: onRemove ? 'pan-y' : undefined }}
       data-done={done}
       data-set-id={setId}
-      className={['set-row relative isolate grid min-h-[var(--set-row-h)] items-center gap-2 rounded-none px-2', done && popped ? 'row-flash' : '', gridCols(usesWeight, !!time)].join(' ')}
+      className={['set-row relative isolate grid min-h-[var(--set-row-h)] items-center gap-x-2 gap-y-1 rounded-none px-2', done && popped ? 'row-flash' : '', gridCols(usesWeight, !!time)].join(' ')}
     >
       <button
         type="button"
@@ -272,7 +272,7 @@ export function SetRow({
           onClick={running ? timer.onStop : timer.onStart}
           aria-label={(running ? t('Pozastaviť časomieru, ') : t('Spustiť časomieru, ')) + label}
           className={[
-            'flex size-11 items-center justify-center rounded-md',
+            'relative flex h-9 w-11 items-center justify-center rounded-sm before:absolute before:-inset-y-1 before:inset-x-0',
             running ? 'border-2 border-accent text-accent-text' : 'bg-surface-2 text-text',
           ].join(' ')}
         >
@@ -286,7 +286,7 @@ export function SetRow({
           <span
             role="timer"
             aria-label={t('Časomiera, ') + label}
-            className="tnum flex h-11 w-full items-center justify-center rounded-sm bg-surface-2 text-num font-semibold text-accent-text outline-2 outline-accent"
+            className="tnum flex h-9 w-full items-center justify-center rounded-sm bg-surface-2 text-num font-semibold text-accent-text outline-2 outline-accent"
           >
             {fmtSetTime((Date.now() - timer!.startedAt!) / 1000)}
           </span>
@@ -321,14 +321,20 @@ export function SetRow({
           setPopped(true)
           onToggle()
         }}
-        className={[
-          'flex h-12 w-full items-center justify-center rounded-md transition active:scale-90',
-          done && popped ? 'flash-ok' : '',
-          nudge && !done ? 'set-nudge' : '',
-          done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted',
-        ].join(' ')}
+        // The tap area is the whole row; the 36 px box is drawn inside it. Only the box shrinks when pressed: if the button
+        // did, a tap at its edge would end outside it and not count.
+        className="group flex h-11 w-full items-center"
       >
-        <Check key={String(done)} className={['size-6', done && popped ? 'pop-in check-draw' : ''].join(' ')} aria-hidden />
+        <span
+          className={[
+            'flex h-9 w-full items-center justify-center rounded-sm transition group-active:scale-90',
+            done && popped ? 'flash-ok' : '',
+            nudge && !done ? 'set-nudge' : '',
+            done ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted',
+          ].join(' ')}
+        >
+          <Check key={String(done)} className={['size-5', done && popped ? 'pop-in check-draw' : ''].join(' ')} aria-hidden />
+        </span>
       </button>
       {usesWeight && time && previous && (
         <span className="tnum col-span-full -mt-1 mb-1 pl-9 text-xs text-faint">{t('Minule {previous}', { previous })}</span>
@@ -454,7 +460,7 @@ export function ExerciseCard({
         <span className="text-center">{timed ? t('Čas') : t('Opak.')}</span>
         <span />
       </div>
-      <div className="flex flex-col gap-1.5">{children}</div>
+      <div className="flex flex-col">{children}</div>
       <Button variant="ghost" className="mt-3 w-full !justify-start" onClick={onAddSet}>
         <Plus className="size-4" aria-hidden />{' '}{t('Pridať sériu')}</Button>
     </section>

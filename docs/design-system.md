@@ -39,7 +39,7 @@ Cinzel for the logo, screen titles, section titles (`.meta.slash`) and workout n
 
 - Lists are ledgers (`.ledger`), not boxes; `.data-table` is the compact table. No cards inside cards.
 - State is said in words (`ui/Reasons`), colour only backs it. Avoid new badges.
-- **Active workout:** set rows 60 px, weight and reps 24 px, rest timer 34 px. Finishing is possible at the top and after the last set. No sculptures here.
+- **Active workout:** set rows 44 px with 36 px fields (the tap area is the whole row height), weight and reps 20 px, rest timer 34 px. Finishing is possible at the top and after the last set. No sculptures here.
 - **Sculptures:** `SculpturePanel` and `SculptureCrop` pick the figure from the workout's name or its muscles (`src/lib/sculpture.ts`). All are cut out and graded to one light from the upper right; they stand on `.obsidian`, dark in both themes. Replace a file in `app/src/assets/sculptures/` to swap one.
 - **Exercises as statues:** listed in `STATUES` (`src/data/exerciseImages.ts`), so far the barbell squat and the bench press. Files are `public/exercises/statue-<id>-0`, `-1` (600 × 800, same statue, camera and base) and `-thumb` (square). Have a coach check the technique before adding one.
 - **Long lists** are grouped (history by month, routines by client on a phone): `.group-head` stays at the top with the number of its rows. The two latest days read “Dnes” and “Včera” (`pastLabel`).

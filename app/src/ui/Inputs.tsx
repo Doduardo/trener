@@ -121,7 +121,7 @@ export function sanitize(text: string, kind: 'decimal' | 'numeric' | 'time'): st
   return first === -1 ? cleaned : cleaned.slice(0, first + 1) + cleaned.slice(first + 1).replace(/[.,]/g, '')
 }
 
-/** Set input: big, centred, tabular figures. No spin buttons. */
+/** Set input: centred, tabular figures. No spin buttons. The box is 36 px high; the label around it makes the tap area 44 px. */
 export function NumberInput({ draft, label, kind = 'decimal', placeholder, done, invalid, shake }: NumberProps) {
   const ref = useRef<HTMLInputElement>(null)
   // a failed attempt to finish the set: two short nudges sideways (transform only, skipped with reduced motion)
@@ -133,6 +133,7 @@ export function NumberInput({ draft, label, kind = 'decimal', placeholder, done,
     )
   }, [shake])
   return (
+    <label className="block w-full min-w-0 cursor-text py-1">
     <input
       ref={ref}
       type="text"
@@ -159,12 +160,13 @@ export function NumberInput({ draft, label, kind = 'decimal', placeholder, done,
       onBlur={draft.onBlur}
       onChange={(e) => draft.onChange(sanitize(e.target.value, kind))}
       className={[
-        'tnum h-12 w-full min-w-0 rounded-sm text-center text-[length:var(--type-set)] font-semibold tracking-tight max-[339px]:text-num',
+        'tnum block h-9 w-full min-w-0 rounded-sm text-center text-num font-semibold tracking-tight',
         'placeholder:font-normal placeholder:text-muted',
         done ? 'bg-transparent text-text' : 'border border-border-input bg-transparent text-text',
         invalid ? 'outline-2 outline-danger' : '',
       ].join(' ')}
     />
+    </label>
   )
 }
 
