@@ -10,6 +10,7 @@ import type { RoutineSetDraft } from '../data/routines'
 import type { SetType } from '../data/types'
 import { useStartFor, useUnit } from '../hooks'
 import { fmtSetTime, plural } from '../lib/format'
+import { ExerciseNote } from '../ui/ExerciseNote'
 import { Button } from '../ui/Button'
 import { MuscleMap } from '../ui/BodyMap'
 import { AsideBlock, Page } from '../ui/Page'
@@ -126,7 +127,7 @@ export function RoutineView() {
               <MuscleIcon muscle={muscles.get(e.exercise_id) ?? ''} name={rawNames.get(e.exercise_id)} className="size-10" />
               <h2 className="min-w-0 break-words text-lg font-semibold leading-6">{names.get(e.exercise_id) ?? t('Cvik')}</h2>
             </div>
-            {e.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{e.notes}</p>}
+            {e.notes && <ExerciseNote text={e.notes} className="mt-2" />}
             <ol className="mt-2 flex flex-col gap-1" aria-label={t('Série')}>
               {e.sets.map((s, j) => (
                 <li key={j} className="tnum flex items-baseline gap-3 text-base">

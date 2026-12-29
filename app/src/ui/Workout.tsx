@@ -2,6 +2,7 @@ import { Check, MoreHorizontal, Pause, Play, Plus, SkipForward, StickyNote, Time
 import { tap } from '../lib/device'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { ExerciseNote } from './ExerciseNote'
 import { Button } from './Button'
 import { NumberInput } from './Inputs'
 import type { Draft } from './Inputs'
@@ -444,7 +445,7 @@ export function ExerciseCard({
           )}
         </div>
       )}
-      {note && <p className="mb-3 text-sm text-muted">{note}</p>}
+      {note && <ExerciseNote text={note} className="mb-3" />}
       <div className={['meta mb-2 grid gap-2 px-2 !text-faint max-[339px]:!text-[11px]', gridCols(usesWeight, timed)].join(' ')} aria-hidden>
         <span>{t('Séria')}</span>
         {!(usesWeight && timed) && <span className="text-center">{t('Minule')}</span>}

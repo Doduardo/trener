@@ -20,6 +20,7 @@ import { useIsCoach } from '../lib/role'
 import { pastLabel } from '../lib/when'
 import { clientName } from '../i18n/clientName'
 import { fmtDuration, fmtMoney, fmtNo, fmtSet, fmtSetTime, fmtTime, fmtVolume, moneyToInput, parseSetTime, plural, toDateInput } from '../lib/format'
+import { ExerciseNote } from '../ui/ExerciseNote'
 import { Button } from '../ui/Button'
 import { BottomSheet } from '../ui/Chrome'
 import { Field, sanitize, TextArea } from '../ui/Inputs'
@@ -279,7 +280,7 @@ export function WorkoutDetail() {
                 <MuscleIcon muscle={exercise.muscle_primary} name={baseName(exercise)} className="size-10" />
                 <h2 className="min-w-0 break-words text-lg font-semibold leading-6">{exName(exercise.name)}</h2>
               </div>
-              {we.notes && <p className="whitespace-pre-wrap break-words text-sm text-muted">{we.notes}</p>}
+              {we.notes && <ExerciseNote text={we.notes} className="mt-2" />}
               <ul className="mt-2 flex flex-col">
                 {sets.map((s) => {
                   if (s.set_type !== 'warm_up') worked++
