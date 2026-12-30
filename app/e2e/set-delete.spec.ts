@@ -126,7 +126,7 @@ test('the name and notes typed on the finish screen survive going back to change
   await expect(page.getByLabel('Poznámky')).toHaveValue('ľahký deň')
 })
 
-test('the rest banner hides itself shortly after it ends, and does not cover the button that adds exercises', async ({ page }) => {
+test('the rest banner hides itself when it ends, and does not cover the button that adds exercises', async ({ page }) => {
   await page.goto('/#/profile/settings')
   await page.getByLabel('Oddych medzi sériami').fill('0:10')
   await page.getByLabel('Oddych medzi sériami').blur()
@@ -147,7 +147,7 @@ test('the rest banner hides itself shortly after it ends, and does not cover the
   const b = (await bar.boundingBox())!
   expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1)
 
-  // it ends ("Oddych skončil"), and a few seconds later the banner is gone
+  // it ends, and the banner is gone
   await expect(bar).toBeHidden({ timeout: 20000 })
   await expect(add).toBeVisible()
 })

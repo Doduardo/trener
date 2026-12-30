@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-test('when the rest is over the phone beeps and vibrates, and the bar says so', { tag: '@safari' }, async ({ page }) => {
+test('when the rest is over the phone beeps and vibrates, and the bar goes away without a word', { tag: '@safari' }, async ({ page }) => {
   // Count what the app asks the device for: beeps (oscillators) and vibration
   await page.addInitScript(() => {
     const w = window as unknown as { __beeps: number; __vibrations: number[][]; __hasAudio: boolean }
@@ -39,8 +39,9 @@ test('when the rest is over the phone beeps and vibrates, and the bar says so', 
   await expect(bar).toContainText(/0:\d\d/)
   expect(await page.evaluate(() => (window as unknown as { __beeps: number }).__beeps)).toBe(0)
 
-  // when it ends: two beeps, a light tap with each of the last seconds, one vibration pattern, and the bar says it is over
-  await expect(bar).toContainText('Oddych skončil', { timeout: 15000 })
+  // when it ends: two beeps, a light tap with each of the last seconds, one vibration pattern, and the bar goes away
+  await expect(bar).toHaveCount(0, { timeout: 15000 })
+  await expect(page.getByText('Oddych skončil')).toHaveCount(0)
   if (await page.evaluate(() => (window as unknown as { __hasAudio: boolean }).__hasAudio)) {
     await expect.poll(() => page.evaluate(() => (window as unknown as { __beeps: number }).__beeps)).toBe(2)
   }

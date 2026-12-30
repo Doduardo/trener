@@ -10,7 +10,7 @@ import { fmtSetTime } from '../lib/format'
 import { decimalMark, t } from '../i18n'
 import { muscleLabel } from '../i18n/exercises'
 import { MuscleIcon } from './MuscleIcon'
-import { Roll } from './Roll'
+import { ClockText } from './Roll'
 
 export function Badge({
   tone = 'neutral',
@@ -487,10 +487,10 @@ export function useTick(ms: number, enabled = true) {
 
 /** The workout's running time. Ticks on its own, so the rest of the workout screen is not redrawn every second. */
 export function ElapsedClock({ startedAt }: { startedAt: number }) {
-  useTick(1000)
+  useTick(250) // more often than a second, so a late tick never skips one
   return (
     <span role="timer" aria-label={t('Uplynutý čas')}>
-      <Roll text={formatClock((Date.now() - startedAt) / 1000)} />
+      <ClockText text={formatClock((Date.now() - startedAt) / 1000)} />
     </span>
   )
 }
@@ -499,18 +499,6 @@ export function ElapsedClock({ startedAt }: { startedAt: number }) {
  * Shows endsAt - now. Never counts ticks, so it stays right after the phone
  * was locked or the tab was frozen. The interval only forces a re-render.
  */
-const REST_OVER_SHOWN_MS = 3000 // "Oddych skončil" stays this long, then the bar goes away by itself
-
-/** The rest is over: the ring snaps shut and a tick draws in it. */
-function RestDone() {
-  return (
-    <svg viewBox="0 0 32 32" className="rest-done relative -ml-2 mr-1 size-8 shrink-0" aria-hidden>
-      <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="3.5" />
-      <path d="M10 16.5l4 4 8-8.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
-    </svg>
-  )
-}
-
 export function RestTimerBar({
   endsAt,
   onAdd,
@@ -530,13 +518,6 @@ export function RestTimerBar({
     const adjusted = prevEnd != null && prevEnd > Date.now() && Math.abs(endsAt - prevEnd) === 15000
     span.current = { end: endsAt, total: adjusted ? Math.max(span.current.total, endsAt - Date.now()) : endsAt - Date.now() }
   }
-  const skip = useRef(onSkip)
-  skip.current = onSkip
-  useEffect(() => {
-    if (endsAt == null) return
-    const id = setTimeout(() => skip.current(), Math.max(0, endsAt + REST_OVER_SHOWN_MS - Date.now()))
-    return () => clearTimeout(id)
-  }, [endsAt])
   // a light tap with each of the last three seconds, along with the beat of the clock
   const beatNow = endsAt != null ? Math.ceil((endsAt - Date.now()) / 1000) : 0
   const lastBeat = beatNow > 0 && beatNow <= 3 ? beatNow : 0
@@ -545,29 +526,23 @@ export function RestTimerBar({
   }, [lastBeat])
   if (endsAt == null) return null
   const left = (endsAt - Date.now()) / 1000
-  const over = left <= 0
-  const secs = Math.ceil(left)
-  const ratio = over || span.current.total <= 0 ? 0 : Math.min(1, (left * 1000) / span.current.total)
-  const ghost = over ? '!text-on-accent' : '!text-text'
+  const secs = Math.max(0, Math.ceil(left))
+  const ratio = left <= 0 || span.current.total <= 0 ? 0 : Math.min(1, (left * 1000) / span.current.total)
   return (
-    <div role="timer" aria-label={t('Časovač oddychu')} className={['glass glass-text relative flex min-h-[68px] items-center gap-1 overflow-hidden rounded-float pl-5 pr-2', over ? 'text-on-accent' : 'text-text'].join(' ')}>
-      {/* the rest is over: an accent layer fades in over the bar */}
-      <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent transition-opacity duration-[120ms] ease-out" style={{ opacity: over ? 1 : 0 }} />
+    <div role="timer" aria-label={t('Časovač oddychu')} className="glass glass-text relative flex min-h-[68px] items-center gap-1 overflow-hidden rounded-float pl-5 pr-2 text-text">
       {/* what is left of the rest: a thin line that shortens towards the right */}
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] origin-left bg-accent-line transition-transform duration-[250ms] ease-linear" style={{ transform: 'scaleX(' + ratio + ')' }} />
-      {over && <RestDone />}
-      {/* the last three seconds beat once each, so the end is felt coming without watching the clock */}
-      <span key={over ? 'over' : secs <= 3 ? secs : 'run'} className={['tnum relative inline-block text-[length:var(--type-timer)] font-semibold leading-10', !over && secs <= 3 ? 'rest-beat' : ''].join(' ')}>
-        {over ? <span className="text-lg">{t('Oddych skončil')}</span> : <Roll text={formatClock(secs)} />}
+      <span className="tnum relative inline-block text-[length:var(--type-timer)] font-semibold leading-10">
+        <ClockText text={formatClock(secs)} down />
       </span>
       <span className="flex-1" />
-      <Button variant="ghost" size="icon" className={'relative !size-12 ' + ghost} aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>
+      <Button variant="ghost" size="icon" className="relative !size-12 !text-text" aria-label={t('Skrátiť oddych o 15 sekúnd')} onClick={() => onAdd(-15)}>
         -15
       </Button>
-      <Button variant="ghost" size="icon" className={'relative !size-12 ' + ghost} aria-label={t('Predĺžiť oddych o 15 sekúnd')} onClick={() => onAdd(15)}>
+      <Button variant="ghost" size="icon" className="relative !size-12 !text-text" aria-label={t('Predĺžiť oddych o 15 sekúnd')} onClick={() => onAdd(15)}>
         +15
       </Button>
-      <Button variant="ghost" size="icon" className={'relative !size-12 ' + ghost} aria-label={t('Preskočiť oddych')} onClick={onSkip}>
+      <Button variant="ghost" size="icon" className="relative !size-12 !text-text" aria-label={t('Preskočiť oddych')} onClick={onSkip}>
         <SkipForward className="size-5" aria-hidden />
       </Button>
     </div>

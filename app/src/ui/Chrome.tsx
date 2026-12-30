@@ -37,11 +37,11 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab)
   return (
     <>
     {/* Under the floating bar (and the strip or rest bar above it) the page dims a little towards the bottom edge. */}
-    <div aria-hidden className="tab-scrim no-print pointer-events-none fixed inset-x-0 bottom-0 z-[9] lg:hidden" />
+    <div aria-hidden className="tab-scrim pin-bottom no-print pointer-events-none fixed inset-x-0 bottom-0 z-[9] lg:hidden" />
     <nav
       aria-label={t('Hlavná navigácia')}
       // floats above the bottom edge; what scrolls under it shows through blurred, so the icons stay readable
-      className="no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] glass rounded-pill lg:hidden"
+      className="pin-bottom no-print fixed inset-x-4 z-10 mx-auto max-w-[400px] glass rounded-pill lg:hidden"
       style={{ bottom: 'var(--tabbar-gap)' }}
     >
       <ul className="relative flex h-[60px] items-stretch px-1.5">
@@ -156,10 +156,8 @@ export function WorkoutDock({
 }) {
   const now = Date.now()
   const resting = restEndsAt != null && restEndsAt > now
-  // for a moment after the rest ends the strip says so, like the bar on the workout screen
-  const restOver = restEndsAt != null && !resting && now - restEndsAt < 3000
   const line = info.exercise == null ? t('Zatiaľ bez cvikov') : info.set > info.sets ? t('Všetky série hotové') : t('{exercise} · séria {n}/{of}', { exercise: info.exercise, n: info.set, of: info.sets })
-  const sub = resting ? t('Oddych {time}', { time: formatClock(Math.ceil((restEndsAt - now) / 1000)) }) : restOver ? t('Oddych skončil') : info.forgotten ? t('Stále beží. Nezabudni ho ukončiť.') : client
+  const sub = resting ? t('Oddych {time}', { time: formatClock(Math.ceil((restEndsAt - now) / 1000)) }) : info.forgotten ? t('Stále beží. Nezabudni ho ukončiť.') : client
   return (
     <button
       type="button"
@@ -171,7 +169,7 @@ export function WorkoutDock({
         {/* read out with what is on it, so a screen reader hears the exercise and the rest too */}
         <span className="sr-only">{t('Späť do prebiehajúceho tréningu')}: </span>
         <span className="block truncate text-sm font-semibold">{line}</span>
-        {sub && <span className={['block truncate text-xs', resting || restOver ? 'tnum font-semibold text-text' : info.forgotten ? 'font-semibold text-warning' : 'text-muted'].join(' ')}>{sub}</span>}
+        {sub && <span className={['block truncate text-xs', resting ? 'tnum font-semibold text-text' : info.forgotten ? 'font-semibold text-warning' : 'text-muted'].join(' ')}>{sub}</span>}
       </span>
       <span className="tnum shrink-0 text-base font-semibold">{formatClock((now - startedAt) / 1000)}</span>
       <ChevronUp className="size-5 shrink-0 text-muted" aria-hidden />
@@ -206,7 +204,7 @@ export function Toast({ message, action, done = false }: { message: string | nul
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-4"
+      className="pin-bottom pointer-events-none fixed inset-x-0 z-20 flex justify-center px-4"
       // just above the tab bar, and above the workout strip or rest bar when one is there
       style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + var(--rest-h, 0px) + 12px)' }}
     >

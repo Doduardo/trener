@@ -219,7 +219,7 @@ export function ExerciseBrowser({
       {picking && selected.length > 0 && (
         <div
           ref={addBox}
-          className="fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4"
+          className="pin-bottom fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4"
           style={{ bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px + var(--rest-h, 0px))' }}
         >
           <Button

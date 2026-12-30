@@ -293,6 +293,10 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 .page-fade { animation: app-fade var(--dur-2) ease-out; }
 /* a screen sliding in from beside the page must not widen it (a phone would zoom out); clip, unlike hidden, keeps sticky headers */
 .app-shell { overflow-x: clip; }
+/* what is fixed to the bottom edge: moved to the visible one when iOS leaves the page shifted (lib/pinBars). Without the
+   value there is no translate at all. */
+.pin-bottom { translate: 0 var(--vv-shift); }
+@media (max-width: 1023px) { .sheet { translate: 0 var(--vv-shift); } }
 /* the add button catches a ticked exercise flying in */
 .add-bump > * { animation: app-bump 300ms cubic-bezier(0.3, 1.4, 0.5, 1); }
 @keyframes app-bump { 40% { transform: scale(1.04); } }
@@ -354,13 +358,6 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 @keyframes app-muscle { from { fill: var(--marble); } }
 .muscle-on { animation: app-muscle 360ms var(--ease-out) both; }
 .muscle-row { animation: app-enter 320ms var(--ease-out) both; }
-/* the rest's last seconds: the clock beats once a second */
-@keyframes app-beat { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
-.rest-beat { animation: app-beat 420ms var(--ease-out); transform-origin: left center; }
-/* the rest is over: the ring snaps shut and the tick draws in */
-@keyframes app-snap { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
-.rest-done { animation: app-snap 360ms var(--ease-out); }
-.rest-done path { stroke-dasharray: 1; animation: app-draw 300ms 140ms var(--ease-out) both; }
 .set-unfold { animation: app-unfold 240ms var(--ease-out); }
 .set-fold { animation: app-fold 220ms var(--ease-in) forwards; }
 .rest-in { animation: app-rest-in 200ms var(--ease-out); }
@@ -447,6 +444,13 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 .roll-d { position: relative; display: inline-block; height: 1.1em; line-height: 1.1em; clip-path: inset(0); vertical-align: baseline; }
 .roll-col { position: absolute; inset: 0 0 auto 0; display: flex; flex-direction: column; text-align: center; transition: transform 320ms var(--ease-out); }
 .roll-col > span { height: 1.1em; line-height: 1.1em; }
+/* a running clock: the old digit slides out while the new one slides in, one step, no bounce */
+.digit-still, .digit-in, .digit-out { position: absolute; inset: 0; text-align: center; }
+.digit-in { animation: app-digit-in 240ms var(--ease-out); }
+.digit-out { opacity: 0; animation: app-digit-out 240ms var(--ease-out); }
+.clock-down { --from: -100%; --to: 100%; }
+@keyframes app-digit-in { from { opacity: 0; transform: translateY(var(--from, 100%)); } to { opacity: 1; transform: none; } }
+@keyframes app-digit-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(var(--to, -100%)); } }
 /* an exercise whose sets are all ticked: its badge pops in and the tick draws itself */
 .ex-done { animation: app-ex-done 380ms var(--ease-out) both; }
 .ex-done path { stroke-dasharray: 1; animation: app-draw 260ms 180ms var(--ease-out) both; }
@@ -483,7 +487,7 @@ h1 { font-family: var(--font-heading); letter-spacing: 0.02em; }
 .set-nudge { animation: app-nudge 600ms ease-in-out 3; }
 @keyframes app-nudge { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); color: var(--accent-text); } }
 @media (prefers-reduced-motion: reduce) {
-  .page-push, .page-back, .page-fade, .page-tab-r, .page-tab-l, .page-cover, .page-cover::before, .page-uncover, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .rest-beat, .rest-done, .rest-done path, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .cal-pick, .chart-pick, .set-nudge, .add-bump > *, .ex-done, .ex-done path, .row-new, .row-new-lit::after, .save-ok, .save-ok path, .name-flip, .splash-shield, .splash-word, .splash-out, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card { animation: none !important; }
+  .page-push, .page-back, .page-fade, .page-tab-r, .page-tab-l, .page-cover, .page-cover::before, .page-uncover, .sheet.closing, .sheet.closing::backdrop, .sheet[open], .sheet[open]::backdrop, .pop-in, .rise-in, .flash-ok::after, .set-enter, .set-unfold, .digit-in, .digit-out, .week-fill, .week-met, .muscle-on, .muscle-row, .cal-next, .cal-prev, .cal-day, .cal-pick, .chart-pick, .set-nudge, .add-bump > *, .ex-done, .ex-done path, .row-new, .row-new-lit::after, .save-ok, .save-ok path, .name-flip, .splash-shield, .splash-word, .splash-out, .rest-in, .rest-out, .tick, .pr-tag, nav button[aria-current='page'] .tab-icon, .tab-liquid, .check-draw path, .set-row.row-flash::after, .chart-draw, .chart-dot, .pr-card { animation: none !important; }
   .page-cover::before { content: none; }
   .tab-slide { transition: none !important; }
   /* still say where to go on, without the blinking */

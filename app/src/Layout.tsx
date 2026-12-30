@@ -19,6 +19,9 @@ import { clientName } from './i18n/clientName'
 
 const paths: Record<Tab, string> = { home: '/', workout: '/training', history: '/history', clients: '/clients', profile: '/profile' }
 
+/** The clock is seen reaching 0:00 for this long, then the rest bar slides away. */
+const REST_ZERO_MS = 250
+
 const TAB_ROOTS = new Set(['/', '/training', '/history', '/clients', '/profile'])
 /** How far each screen was scrolled when it was left. */
 const places = new Map<string, number>()
@@ -120,6 +123,22 @@ export function Layout() {
     return () => clearTimeout(id)
   }, [endsAt])
 
+  // A rest that is over is cleared, so the bar goes away by itself. Only while the app is on the screen: clearing it
+  // also takes back the notification, which must still come when the app is in the background.
+  const restOf = active?.workout.id
+  useEffect(() => {
+    if (!restOf || endsAt == null) return
+    const clear = () => {
+      if (document.visibilityState === 'visible' && Date.now() >= endsAt) void skipRest(restOf)
+    }
+    const id = setTimeout(clear, Math.max(0, endsAt + REST_ZERO_MS - Date.now()))
+    document.addEventListener('visibilitychange', clear)
+    return () => {
+      clearTimeout(id)
+      document.removeEventListener('visibilitychange', clear)
+    }
+  }, [restOf, endsAt])
+
   // A notification for when the phone is locked: the server sends it unless the app is open when the rest ends
   const workoutId = active?.workout.id
   const noWorkout = active === null
@@ -185,14 +204,14 @@ export function Layout() {
 
       {(restShown || leaving != null) && active && (
         <div
-          className={['no-print fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4 md:max-w-[720px] lg:mx-0 lg:max-w-[824px] lg:px-8 2xl:px-10', restShown ? 'rest-in' : 'rest-out'].join(' ')}
+          className={['pin-bottom no-print fixed inset-x-0 z-10 mx-auto max-w-[560px] px-4 md:max-w-[720px] lg:mx-0 lg:max-w-[824px] lg:px-8 2xl:px-10', restShown ? 'rest-in' : 'rest-out'].join(' ')}
           style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}
         >
           <RestTimerBar endsAt={restShown ? endsAt : leaving} onAdd={(s) => void adjustRest(active.workout.id, s)} onSkip={() => { if (restShown) void skipRest(active.workout.id) }} />
         </div>
       )}
       {docked && active && (
-        <div className="no-print rest-in fixed inset-x-0 z-10 mx-auto max-w-[432px] px-4 lg:mx-0 lg:max-w-[624px] lg:px-8 2xl:px-10" style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}>
+        <div className="pin-bottom no-print rest-in fixed inset-x-0 z-10 mx-auto max-w-[432px] px-4 lg:mx-0 lg:max-w-[624px] lg:px-8 2xl:px-10" style={{ left: 'var(--side-w)', bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 8px)' }}>
           <WorkoutDock
             info={{ ...dockInfo(active), forgotten: isForgotten(active) }}
             client={client && !client.is_self ? clientName(client) : ''}

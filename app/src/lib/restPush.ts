@@ -1,5 +1,6 @@
 import { supabase, syncConfigured } from '../sync/supabase'
 import { t } from '../i18n'
+import { isIOS } from './device'
 
 // A notification when the rest is over, even with the phone locked: Web Push, sent by the `rest-push`
 // function in the Supabase project (see supabase/functions/rest-push). It needs the public VAPID key in
@@ -14,7 +15,6 @@ const GRACE_MS = 3000
 export type PushState = 'unavailable' | 'needs-install' | 'denied' | 'off' | 'on'
 
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
 export function restPushState(): PushState {

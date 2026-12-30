@@ -88,7 +88,6 @@ const part: Part = {
     'Možnosti, ': 'Options, ',
     Minule: 'Last time',
     'Časovač oddychu': 'Rest timer',
-    'Oddych skončil': 'Rest is over',
     'Skrátiť oddych o 15 sekúnd': 'Shorten the rest by 15 seconds',
     'Predĺžiť oddych o 15 sekúnd': 'Extend the rest by 15 seconds',
     'Preskočiť oddych': 'Skip rest',
